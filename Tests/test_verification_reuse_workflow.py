@@ -166,6 +166,8 @@ def context(paths=('TeachingTimer/ContentView.swift',), event='push', mode=None,
     if values['release_verify']:
         needed['source']['result'] = 'success'
         needed['verify-reused' if event == 'push' else 'verify']['result'] = 'success'
+    if event == 'push':
+        needed['verify-reused']['outputs'] = {'reused': 'true'}
     if mode is None:
         mode = '' if event == 'push' else 'publish'
     return {'github': {'event_name': event, 'ref': ref}, 'inputs': {'mode': mode}, 'needs': needed,
@@ -193,18 +195,41 @@ class VerificationReuseRoutingChecks(unittest.TestCase):
                 self.assertEqual(eligible(WATCH, 'verify', data), watch_expected)
                 self.assertEqual(eligible(RELEASE, 'tooling-checks', data), path != 'README.md')
 
-    def test_manual_modes_require_a_fresh_full_check_and_skip_reuse(self):
+    def test_manual_modes_choose_trusted_reuse_or_fresh_verification(self):
         environment = field(job(RELEASE, 'release'), 'environment')
         for mode in ('rehearsal', 'publish', 'store-candidate'):
             with self.subTest(mode=mode):
                 data = context(event='workflow_dispatch', mode=mode)
                 self.assertTrue(eligible(RELEASE, 'source', data))
-                self.assertFalse(eligible(RELEASE, 'verify-reused', data))
+                self.assertEqual(eligible(RELEASE, 'verify-reused', data), mode != 'rehearsal')
                 self.assertTrue(eligible(RELEASE, 'verify', data))
                 self.assertTrue(eligible(RELEASE, 'release', data))
                 self.assertEqual(Expression(environment, data).value(),
                                  'testflight-rehearsal' if mode == 'rehearsal' else 'testflight-maintainer')
                 self.assertIn('python3 scripts/change-impact.py --all', job(RELEASE, 'changes'))
+                if mode == 'rehearsal':
+                    continue
+                data['needs']['verify-reused'] = {'result': 'success', 'outputs': {'reused': 'false'}}
+                self.assertTrue(eligible(RELEASE, 'verify', data))
+                self.assertTrue(eligible(RELEASE, 'release', data))
+                data['needs']['verify']['result'] = 'skipped'
+                self.assertFalse(eligible(RELEASE, 'release', data))
+                data['needs']['verify-reused']['outputs']['reused'] = 'true'
+                self.assertEqual(eligible(RELEASE, 'verify', data), mode == 'store-candidate')
+                self.assertEqual(eligible(RELEASE, 'release', data), mode == 'publish')
+                full_check = step(job(RELEASE, 'verify'), 'Verify application models, Simulator and unsigned archives')
+                condition = re.search(r'^        if: (.+)$', full_check, re.M)[1]
+                self.assertFalse(Expression(condition, data).value())
+                archive = step(job(RELEASE, 'verify'), 'Verify the production archive without signing')
+                condition = re.search(r'^        if: (.+)$', archive, re.M)[1]
+                self.assertEqual(bool(Expression(condition, data).value()), mode == 'store-candidate')
+                if mode == 'store-candidate':
+                    data['needs']['verify']['result'] = 'success'
+                    self.assertTrue(eligible(RELEASE, 'release', data))
+
+        feature = context(event='workflow_dispatch', mode='publish', ref='refs/heads/feature')
+        self.assertFalse(eligible(RELEASE, 'verify-reused', feature))
+        self.assertTrue(eligible(RELEASE, 'verify', feature))
 
     def test_rehearsal_cannot_execute_credential_or_publication_steps(self):
         release = job(RELEASE, 'release')
@@ -320,27 +345,31 @@ class VerificationReuseReceiptChecks(unittest.TestCase):
     def test_receipt_outputs_are_exported_only_after_successful_reuse(self):
         code = shell(step(job(RELEASE, 'verify-reused'),
                           'Require completed exact-source Watch checks and evidence'))
-        for exit_code in (0, 3):
-            with self.subTest(exit_code=exit_code), tempfile.TemporaryDirectory() as directory:
+        for event, exit_code in (('push', 0), ('push', 3), ('workflow_dispatch', 0), ('workflow_dispatch', 3)):
+            with self.subTest(event=event, exit_code=exit_code), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
                 (root / 'scripts').mkdir()
                 (root / 'reused-verification').mkdir()
-                receipt = dict(runID=123, runAttempt=2, artifactID=456, artifactDigest='sha256:' + 'a' * 64)
+                receipt = dict(runID=123, runAttempt=2, artifactID=456, artifactDigest='sha256:' + 'a' * 64,
+                               verified=True, status='verified', sourceSHA='b' * 40)
                 (root / 'reused-verification/receipt.json').write_text(json.dumps(receipt))
                 # Even a pre-existing receipt must not be exported when the gate fails.
                 (root / 'scripts/reuse-watch-verification.py').write_text(f'raise SystemExit({exit_code})\n')
                 output = root / 'github-output'
                 env = dict(os.environ, GITHUB_REPOSITORY='owner/repo', GITHUB_REPOSITORY_ID='99',
-                           SOURCE_SHA='b' * 40, RUNNER_TEMP=str(root), GITHUB_OUTPUT=str(output))
+                           SOURCE_SHA='b' * 40, RUNNER_TEMP=str(root), GITHUB_OUTPUT=str(output),
+                           EVENT_NAME=event, GITHUB_STEP_SUMMARY=str(root / 'summary'))
                 result = subprocess.run(['/bin/bash', '-e', '-c', code], cwd=root, env=env,
                                         capture_output=True, text=True, timeout=10)
-                self.assertEqual(result.returncode, exit_code, result.stderr)
-                if exit_code:
+                self.assertEqual(result.returncode, 1 if event == 'push' and exit_code else 0, result.stderr)
+                if event == 'push' and exit_code:
                     self.assertFalse(output.exists())
+                elif exit_code:
+                    self.assertEqual(output.read_text(), 'reused=false\n')
                 else:
                     values = dict(line.split('=', 1) for line in output.read_text().splitlines())
                     self.assertEqual(values, dict(run_id='123', run_attempt='2', artifact_id='456',
-                                                  artifact_digest=receipt['artifactDigest']))
+                                                  artifact_digest=receipt['artifactDigest'], reused='true'))
 
     def test_signing_preflight_records_exact_identity_and_rejects_missing_fields(self):
         timing = step(job(RELEASE, 'release'), 'Record workflow timings and prepare notes')
@@ -352,17 +381,18 @@ class VerificationReuseReceiptChecks(unittest.TestCase):
                               dict(created_at='start', run_started_at='start', html_url='https://example.invalid/run'))
         identity = dict(WATCH_VERIFY_RUN='123', WATCH_VERIFY_ATTEMPT='2',
                         WATCH_VERIFY_ARTIFACT='456', WATCH_VERIFY_DIGEST='sha256:' + 'a' * 64)
-        for event in ('push', 'workflow_dispatch'):
+        for event, reused in (('push', True), ('workflow_dispatch', True), ('workflow_dispatch', False)):
             for missing in (None, *identity):
-                if event == 'workflow_dispatch' and missing is not None:
+                if not reused and missing is not None:
                     continue
                 with self.subTest(event=event, missing=missing), tempfile.TemporaryDirectory() as directory:
                     env = dict(os.environ, RUNNER_TEMP=directory, TESTING_NOTES='fixture',
                                GITHUB_REPOSITORY='owner/repo', GITHUB_RUN_ID='9',
-                               GITHUB_EVENT_NAME=event, GITHUB_SHA='b' * 40, **identity)
+                               GITHUB_EVENT_NAME=event, GITHUB_SHA='b' * 40,
+                               WATCH_VERIFY_REUSED=str(reused).lower(), **identity)
                     if missing:
                         env[missing] = ''
-                    if event == 'workflow_dispatch':
+                    if not reused:
                         env.update({key: '' for key in identity})
                     notes_dir = Path(directory) / 'testflight-notes'
                     notes_dir.mkdir()
@@ -377,8 +407,8 @@ class VerificationReuseReceiptChecks(unittest.TestCase):
                         exec(compile(script, 'workflow-timing-preflight', 'exec'), {})
                     value = json.loads(target.read_text())['verification']
                     self.assertEqual(value['source'], 'b' * 40)
-                    self.assertEqual(value['mode'], 'watch-checks' if event == 'push' else 'manual-full')
-                    if event == 'push':
+                    self.assertEqual(value['mode'], 'watch-checks' if reused else 'manual-full')
+                    if reused:
                         self.assertEqual((value['runID'], value['runAttempt'], value['artifactID']), (123, 2, 456))
                         self.assertEqual(value['artifactDigest'], identity['WATCH_VERIFY_DIGEST'])
         release = job(RELEASE, 'release')

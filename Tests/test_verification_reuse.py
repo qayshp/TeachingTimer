@@ -157,6 +157,29 @@ class VerificationReuseChecks(unittest.TestCase):
                 self.assertEqual(saved['status'], 'failed')
                 self.assertEqual(saved['elapsedSeconds'], 31)
 
+    def test_existing_only_neither_waits_nor_downloads_pending_or_missing_runs(self):
+        for values in ([], [dict(RUN, status='queued', conclusion=None)]):
+            with self.subTest(values=values), tempfile.TemporaryDirectory() as directory:
+                client = GitHub()
+                client.runs = [values]
+                clock = Clock()
+                with self.assertRaisesRegex(reuse.VerificationError, 'No completed exact-source'):
+                    self.run_reuse(client, directory, clock, existing_only=True)
+                self.assertEqual(clock.value, 0)
+                self.assertEqual(client.downloads, 0)
+
+    def test_existing_only_requires_the_same_trust_and_success_gates(self):
+        for change in ({}, dict(conclusion='failure'), dict(event='pull_request'), dict(head_sha='f' * 40)):
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as directory:
+                client = GitHub()
+                client.runs = [[dict(RUN, **change)]]
+                if change:
+                    with self.assertRaises(reuse.VerificationError):
+                        self.run_reuse(client, directory, existing_only=True)
+                    self.assertEqual(client.downloads, 0)
+                else:
+                    self.assertTrue(self.run_reuse(client, directory, existing_only=True)['verified'])
+
     def test_newest_failed_or_cancelled_run_never_falls_back_to_old_success(self):
         for conclusion in ('failure', 'cancelled', 'timed_out', 'neutral', 'skipped', 'action_required'):
             with self.subTest(conclusion=conclusion), tempfile.TemporaryDirectory() as directory:

@@ -67,7 +67,9 @@ retained artifacts. CI does not touch physical devices.
 
 Native-tooling changes request full Mac verification in Watch checks without
 publishing. Automatic app releases require the completed Watch verification for
-their exact commit; manual TestFlight rehearsals/publishes run fresh full checks.
+their exact commit. Manual TestFlight publishes on `main` can reuse the same
+verified evidence. Rehearsals and publications without reusable evidence require
+fresh full verification.
 See the
 [measured timing review](CI_EFFICIENCY.md) for the gate, savings and next options;
 the change does not remove native fixtures, real runtime observations or security
@@ -312,7 +314,10 @@ before selecting expensive checks or publishing.
 - Only app inputs, or an unrecognized path handled conservatively as an app
   input, can trigger automatic TestFlight publishing. CI/workflow configuration
   changes and non-bundled docs alone cannot publish.
-- A manual release rehearsal or publish still runs the full verification path.
+- A manual release rehearsal runs fresh full checks. Manual main-branch
+  publications require either trusted completed Watch checks for the exact
+  source or a fresh full pass. The extra production archive check applies to
+  Store candidates on both paths.
 
 `scripts/change-impact.py` is the shared classifier. Its unit tests cover
 documentation-only, app, mixed, tooling, Swift-test and unknown-path cases. Keep

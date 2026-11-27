@@ -49,7 +49,8 @@ The change classifier now distinguishes `mac_verify` from `release_verify`.
 Watch checks retain their existing Mac gate. Release verification is required
 only for an app candidate (`mac_verify && publish`) or a manual rehearsal/publish
 using `--all`. Automatic candidates now reuse exact-source Watch evidence as
-described below; manual requests still perform a fresh full pass.
+described below. Manual main-branch publications can reuse completed exact-source
+evidence. A rehearsal runs the full pass independently.
 
 Native-tooling pushes still get the complete Watch verification and cheap
 release-side repository/Python checks, but no second Mac matrix/archive pass.
@@ -133,8 +134,9 @@ Automatic main-branch app releases no longer repeat the Watch workflow's complet
 Mac verification. The release workflow resolves immutable source and inputs on
 Ubuntu, then uses `scripts/reuse-watch-verification.py` to wait for the trusted
 `.github/workflows/check.yml` **push to main** at that exact full SHA. Manual
-rehearsal and publish keep fresh full Mac verification, including branch
-rehearsals; PR results are never promoted into main-release evidence.
+main-branch publishes can reuse completed evidence through the same checks.
+Rehearsals retain a fresh independent run. PR results are never promoted into
+main-release evidence.
 
 Reuse requires a completed successful workflow, successful Mac/required/repository
 jobs, and applicable workflow lint. It binds the repository and head-repository
@@ -152,9 +154,11 @@ expired evidence stops publication. A newer failed attempt cannot be replaced
 by an older green result. The consumer rechecks the selected run/attempt after
 download and records its origin, digest and wait duration in a receipt.
 
-Pending work may be awaited for up to 40 minutes. An unavailable API or invalid
-result fails visibly, with no automatic fallback that could bypass a failed
-Watch run. Rerun the relevant checks or use a manual fresh-verification release.
+Automatic releases may await pending work for up to 40 minutes and stop if the
+verification cannot be reused. Manual main-branch publications check for already
+completed evidence and require a fresh full Mac pass when no trusted result is
+available. A Store candidate also verifies its production archive without signing
+before the separate signed publication step.
 No new signing credentials or privileged workflow trigger is involved. The
 release job still requires validated source, the appropriate verification path,
 and release-side checks before entering its environment. Signing, immutable-source
@@ -231,9 +235,11 @@ coverage or establish physical installation.
    parallel host checks or independent builds with isolated outputs; avoid
    competing heavy compilation during timing-sensitive smoke observations.
 
-Automatic build numbers now use fixed Pacific Standard Time (UTC−08:00) and
-retain the workflow run number as their suffix. Publisher serialization and
-source ordering remain in [#24](https://github.com/qayshp/TeachingTimer/issues/24).
+Automatic build numbers use the original workflow run creation time in fixed
+Pacific Standard Time (UTC−08:00) and the workflow run number as the suffix.
+The publisher runs serially and checks automatic source freshness before signing.
+The first hosted queue run is still an operational check for
+[#24](https://github.com/qayshp/TeachingTimer/issues/24).
 
 Keep the real OCR and outline checks: they exercise failure paths compilation
 missed. Keep both packaging archives, cross-OS Python checks, fresh-process
