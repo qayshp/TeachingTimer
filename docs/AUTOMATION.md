@@ -67,7 +67,9 @@ retained artifacts. CI does not touch physical devices.
 
 Native-tooling changes request full Mac verification in Watch checks without
 publishing. Automatic app releases require the completed Watch verification for
-their exact commit; manual TestFlight rehearsals/publishes run fresh full checks.
+their exact commit. Manual TestFlight publishes on `main` can reuse the same
+verified evidence. Rehearsals and publications without reusable evidence require
+fresh full verification.
 See the
 [measured timing review](CI_EFFICIENCY.md) for the gate, savings and next options;
 the change does not remove native fixtures, real runtime observations or security
@@ -223,7 +225,23 @@ CodeQL workflow/configuration and either routing-script changes also force Swift
 Ordinary docs, tests and standalone diagnostic helpers alone may skip Swift;
 their existing app/tool verification gates are independent.
 
-Tuesday 09:23 UTC schedules and **Run workflow** always scan all three languages.
+The Tuesday 09:23 UTC schedule and **Run workflow** always scan all three languages.
+The Wednesday 08:41 UTC recovery slot runs Python and Actions and retries Swift
+unless a completed run of the same scheduled CodeQL workflow already uploaded a
+successful Swift analysis for the exact main commit in the last 48 hours.
+Missing, stale or unreadable history triggers the full scan. The recovery lookup
+reads GitHub Actions results for a specific attempt and uses a read-only token.
+The two slots use independent concurrency groups. A delayed recovery run can
+still overlap the primary while its analysis is pending.
+
+GitHub reported macOS arm64 capacity constraints and assigned no runner to the
+[November 17](https://github.com/qayshp/TeachingTimer/actions/runs/44150328047/job/134276631805)
+or [November 24](https://github.com/qayshp/TeachingTimer/actions/runs/45478692109/job/138745780659)
+scheduled Swift jobs, while the [November 20 app-change scan](https://github.com/qayshp/TeachingTimer/actions/runs/44707327287/job/136190107519)
+ran successfully on the same runner label. The recovery slot gives GitHub another
+time to acquire a Mac. If both slots miss, **Run workflow** requests a full scan.
+See [GitHub's scheduled-workflow troubleshooting guidance](https://docs.github.com/en/actions/how-tos/troubleshoot-workflows#scheduled-workflows-running-at-unexpected-times).
+
 When Swift runs it keeps full-target Autobuild, default queries and the remote
 threat model, without source filters or cached build products. Analysis jobs have
 read access plus `security-events: write`; they do not receive release credentials.
@@ -312,7 +330,10 @@ before selecting expensive checks or publishing.
 - Only app inputs, or an unrecognized path handled conservatively as an app
   input, can trigger automatic TestFlight publishing. CI/workflow configuration
   changes and non-bundled docs alone cannot publish.
-- A manual release rehearsal or publish still runs the full verification path.
+- A manual release rehearsal runs fresh full checks. Manual main-branch
+  publications require either trusted completed Watch checks for the exact
+  source or a fresh full pass. The extra production archive check applies to
+  Store candidates on both paths.
 
 `scripts/change-impact.py` is the shared classifier. Its unit tests cover
 documentation-only, app, mixed, tooling, Swift-test and unknown-path cases. Keep

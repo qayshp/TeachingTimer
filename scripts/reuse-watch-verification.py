@@ -184,7 +184,7 @@ def validate_report(report, run, repository, repository_id, sha):
 
 
 def reuse(client, repository, repository_id, sha, output, timeout_seconds=2400, poll_seconds=15,
-          clock=time.monotonic, sleep=time.sleep):
+          clock=time.monotonic, sleep=time.sleep, existing_only=False):
     require(isinstance(repository, str) and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+', repository)
             is not None and repository.split('/')[1] not in ('.', '..'), 'Invalid repository name')
     require(identifier(repository_id) and isinstance(sha, str)
@@ -226,6 +226,9 @@ def reuse(client, repository, repository_id, sha, output, timeout_seconds=2400, 
         while True:
             require(clock() < deadline, 'Timed out waiting for exact-source Watch verification')
             run = newest_run(client, workflow_id, repository, repository_id, sha)
+            if existing_only:
+                require(run is not None and run.get('status') == 'completed',
+                        'No completed exact-source main-push verification is available')
             if run is not None:
                 receipt.update(runID=run['id'], runAttempt=run['run_attempt'],
                                runURL=f'https://github.com/{repository}/actions/runs/{run["id"]}')
@@ -277,10 +280,12 @@ def main():
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--timeout-seconds', type=float, default=2400)
     parser.add_argument('--poll-seconds', type=float, default=15)
+    parser.add_argument('--existing-only', action='store_true',
+                        help='Check the current completed run without polling for new verification')
     args = parser.parse_args()
     try:
         receipt = reuse(GitHubClient(args.repository), args.repository, args.repository_id, args.sha,
-                        args.output, args.timeout_seconds, args.poll_seconds)
+                        args.output, args.timeout_seconds, args.poll_seconds, existing_only=args.existing_only)
     except (VerificationError, OSError, KeyError, TypeError) as error:
         raise SystemExit('Watch verification reuse refused: ' + str(error)) from error
     print('Verified exact-source Watch run ' + str(receipt['runID']) + ', attempt ' + str(receipt['runAttempt']))

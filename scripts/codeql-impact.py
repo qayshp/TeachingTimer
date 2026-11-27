@@ -4,8 +4,12 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Route complete Swift CodeQL scans without skipping unknown build inputs."""
 import argparse
+from datetime import datetime, timedelta, timezone
 import importlib.util
+import json
+import os
 from pathlib import Path
+import re
 import subprocess
 
 
@@ -87,6 +91,51 @@ def classify_range(base, head):
         return result(True, "diff-unavailable")
 
 
+def actions_api(path, **fields):
+    arguments = ["gh", "api", "--method", "GET", path]
+    for name, value in fields.items():
+        arguments.extend(["-f", f"{name}={value}"])
+    return json.loads(subprocess.check_output(arguments, text=True, stderr=subprocess.PIPE, timeout=15))
+
+
+def classify_weekly_retry(repository, head, ref, now=None):
+    """Skip only a redundant recovery scan with recent same-source proof."""
+    if (ref != "refs/heads/main" or not re.fullmatch(r"[\w.-]+/[\w.-]+", repository)
+            or not re.fullmatch(r"[0-9a-f]{40}", head)):
+        return result(True, "weekly-retry-evidence-unavailable")
+    now = now or datetime.now(timezone.utc)
+    cutoff = now - timedelta(hours=48)
+    try:
+        runs = actions_api(
+            f"repos/{repository}/actions/workflows/codeql.yml/runs",
+            event="schedule", status="success", branch="main", head_sha=head,
+            created=f">={cutoff.isoformat()}", per_page=5,
+        )["workflow_runs"]
+        for run in runs[:5]:
+            if (run["head_sha"] != head or run["head_branch"] != "main"
+                    or run["head_repository"]["full_name"] != repository
+                    or run["path"] != ".github/workflows/codeql.yml" or run["event"] != "schedule"
+                    or run["status"] != "completed" or run["conclusion"] != "success"):
+                continue
+            run_id, attempt = run["id"], run["run_attempt"]
+            if type(run_id) is not int or type(attempt) is not int or min(run_id, attempt) < 1:
+                continue
+            # Pin the attempt so a rerun cannot swap the inspected jobs underneath us.
+            jobs = actions_api(f"repos/{repository}/actions/runs/{run_id}/attempts/{attempt}/jobs")["jobs"]
+            for job in jobs:
+                if (job["name"] != "Analyze swift" or job["status"] != "completed"
+                        or job["conclusion"] != "success" or not any(
+                            step["name"] == "Analyze and upload" and step["status"] == "completed"
+                            and step["conclusion"] == "success" for step in job["steps"])):
+                    continue
+                completed = datetime.fromisoformat(job["completed_at"].replace("Z", "+00:00"))
+                if cutoff <= completed <= now:
+                    return result(False, "weekly-swift-already-passed")
+    except (AttributeError, KeyError, OSError, subprocess.SubprocessError, TypeError, ValueError):
+        return result(True, "weekly-retry-evidence-unavailable")
+    return result(True, "weekly-retry-needed")
+
+
 def format_outputs(values):
     scan = "true" if values["swift_changed"] else "false"
     return f"swift_changed={scan}\nreason={values['reason']}\n"
@@ -97,11 +146,15 @@ def main():
     parser.add_argument("--base", help="base commit for git diff")
     parser.add_argument("--head", help="head commit for git diff")
     parser.add_argument("--all", action="store_true", help="force a complete Swift scan")
+    parser.add_argument("--weekly-retry", action="store_true", help="check recent scheduled Swift coverage")
     parser.add_argument("--paths", nargs="*", help="classify explicit paths instead of a git range")
     parser.add_argument("--output", help="append GitHub Actions output variables to this file")
     args = parser.parse_args()
     if args.all:
         values = result(True, "forced-full")
+    elif args.weekly_retry:
+        values = classify_weekly_retry(os.getenv("GITHUB_REPOSITORY", ""), os.getenv("GITHUB_SHA", ""),
+                                       os.getenv("GITHUB_REF", ""))
     elif args.paths is not None:
         values = classify_paths(args.paths)
     else:

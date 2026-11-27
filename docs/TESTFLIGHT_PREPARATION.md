@@ -492,29 +492,44 @@ and CI/tooling-only changes do not sign or upload an app; workflow changes run
 `actionlint`, and other tooling changes run Python tooling tests. Swift test-harness
 changes receive Mac verification without an upload. The Watch-check workflow's
 stable required-result job reports whether its applicable checks passed. Manual
-rehearsals and publishes always run full verification. See
+rehearsals run fresh full verification. Manual main-branch publishes can reuse
+complete verification for the exact source revision. See
 [automation check boundaries](AUTOMATION.md#maintainer-testflight-release).
 
 For automatic main pushes, the credential-free verification gate waits for the
 trusted Watch-check workflow's successful run at that exact source SHA. It checks
 the run attempt, required jobs, artifact digest, clean before/after source and
 complete stage report. A PR result, skipped Mac job or older source cannot be
-substituted. Failed, missing, expired or malformed evidence stops the release;
-manual dispatch remains a fresh full-verification fallback. The receipt and
+substituted. Failed, missing, expired or malformed evidence stops an automatic
+release. Manual main-branch publishes check for a completed reusable run once
+and require fresh full verification if evidence cannot be reused. A Store
+candidate still checks the production archive without signing, then builds and
+verifies the signed archive. The receipt and
 release timing record identify the originating Watch run, attempt and artifact.
 See the [verification contract](CI_EFFICIENCY.md#implemented-exact-source-verification-reuse).
 
 After app verification passes, the workflow automatically signs, uploads, waits
 for Apple processing and assigns that build to the internal Maintainer pilot.
-Failed verification never reaches the publishing job. Each published workflow
-run gets an automatic build string in Pacific local time:
-`YYMMDD.HHmm.sequence` (for example, `261104.1602.17` means November 4, 2026,
-at 4:02 p.m. Pacific, workflow run 17). The final component is the workflow's
-unique increasing run number, so builds created in the same minute remain
-distinct without a race-prone lookup. Daylight-saving time follows Pacific
-local time. Manual releases may still use an explicit positive integer.
+Failed verification never reaches the publishing job. Each automatic build
+gets `YYMMDD.HHmm.sequence` from the workflow run's original creation time in
+Pacific Standard Time (UTC−08:00 year-round).
+For example, `261104.1602.17` means November 4, 2026, at 4:02 p.m. PST,
+workflow run 17. The final component is the workflow's increasing run number,
+so builds generated in the same minute remain distinct. Rerunning a workflow
+uses the original build string. The fixed offset keeps
+the timestamp advancing when Pacific local time repeats an hour in November.
+Manual releases may still use an explicit positive integer.
 App Store Connect's duplicate-build check remains an additional safeguard.
-There is no concurrency policy that silently replaces queued `main` builds.
+
+Credential-bearing releases share one publishing lane through Apple processing
+and Maintainer pilot assignment. A later job cannot cancel the running publisher.
+GitHub's one-pending-job policy may replace an older waiting job, and admission
+order can differ from source order. When an automatic release enters the lane,
+it skips signing if the current `main` contains newer release-affecting changes.
+Docs-only and non-publishing tooling changes do not supersede it. A non-ancestor
+source stops the release. Manual publishing uses its selected reviewed source,
+subject to the protected environment and existing Apple checks. Rehearsals use
+separate concurrency groups. [GitHub concurrency behavior](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
 
 The workflow also retains a manual `workflow_dispatch` trigger. Choose **Use
 workflow from: main**, then provide an unused build number, optional testing notes,

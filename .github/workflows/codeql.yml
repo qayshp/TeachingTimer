@@ -11,18 +11,23 @@ on:
     branches: [main]
   schedule:
     - cron: '23 9 * * 2'
+    - cron: '41 8 * * 3'
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   # Never cancel an earlier app scan with a later docs-only main push.
   # Each PR comparison includes its complete proposed diff.
-  group: codeql-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  # Keep the two scheduled slots independent even when they scan the same SHA.
+  group: codeql-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}-${{ github.event.schedule || 'on-demand' }}
   cancel-in-progress: true
 jobs:
   changes:
     name: Select Swift scan
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
       swift_changed: ${{ steps.impact.outputs.swift_changed }}
       reason: ${{ steps.impact.outputs.reason }}
@@ -30,20 +35,25 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Classify complete change range
         id: impact
         env:
           EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
           PUSH_BEFORE: ${{ github.event.before }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.event_name == 'schedule' && github.event.schedule == '41 8 * * 3' && github.token || '' }}
         run: |
           if [ "$EVENT_NAME" = pull_request ]; then
             python3 scripts/codeql-impact.py --base "$PR_BASE" --head "$PR_HEAD" --output "$GITHUB_OUTPUT"
           elif [ "$EVENT_NAME" = push ]; then
             python3 scripts/codeql-impact.py --base "$PUSH_BEFORE" --head "$GITHUB_SHA" --output "$GITHUB_OUTPUT"
+          elif [ "$EVENT_NAME" = schedule ] && [ "${SCHEDULE:-}" = '41 8 * * 3' ]; then
+            python3 scripts/codeql-impact.py --weekly-retry --output "$GITHUB_OUTPUT"
           else
-            # Weekly, manual and unfamiliar events always scan the whole app.
+            # The primary weekly slot, manual scans and unknown events always scan the whole app.
             python3 scripts/codeql-impact.py --all --output "$GITHUB_OUTPUT"
           fi
 

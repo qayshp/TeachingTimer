@@ -3,6 +3,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 import importlib.util
+from datetime import datetime, timezone
 from pathlib import Path
 import subprocess
 import sys
@@ -136,6 +137,80 @@ class CodeQLImpactChecks(unittest.TestCase):
             subprocess.check_call([sys.executable, str(MODULE_PATH), "--all", "--output", str(destination)])
             self.assertEqual(destination.read_text(encoding="utf-8"),
                              "existing=value\nswift_changed=true\nreason=forced-full\n")
+
+
+class WeeklyRetryChecks(unittest.TestCase):
+    repository = "example/TeachingTimer"
+    head = "a" * 40
+    now = datetime(2026, 11, 25, 8, 41, tzinfo=timezone.utc)
+
+    def run_record(self, **overrides):
+        return {
+            "id": 42, "run_attempt": 2, "head_sha": self.head, "head_branch": "main",
+            "head_repository": {"full_name": self.repository}, "path": ".github/workflows/codeql.yml",
+            "event": "schedule", "status": "completed", "conclusion": "success", **overrides,
+        }
+
+    def swift_job(self, **overrides):
+        return {
+            "name": "Analyze swift", "status": "completed", "conclusion": "success",
+            "completed_at": "2026-11-24T20:29:36Z",
+            "steps": [{"name": "Analyze and upload", "status": "completed", "conclusion": "success"}],
+            **overrides,
+        }
+
+    def classify(self):
+        return codeql_impact.classify_weekly_retry(self.repository, self.head, "refs/heads/main", self.now)
+
+    def test_recent_uploaded_scan_on_exact_revision_skips_retry(self):
+        responses = [{"workflow_runs": [self.run_record()]}, {"jobs": [self.swift_job()]}]
+        with patch.object(codeql_impact, "actions_api", side_effect=responses) as api:
+            self.assertEqual(self.classify(), {"swift_changed": False, "reason": "weekly-swift-already-passed"})
+        self.assertEqual(api.call_args_list[0].kwargs["head_sha"], self.head)
+        self.assertEqual(api.call_args_list[0].kwargs["event"], "schedule")
+        self.assertTrue(api.call_args_list[1].args[0].endswith("/runs/42/attempts/2/jobs"))
+
+    def test_unrelated_or_failed_runs_require_full_retry(self):
+        for overrides in (
+            {"head_sha": "b" * 40}, {"head_branch": "proposal"},
+            {"head_repository": {"full_name": "fork/TeachingTimer"}},
+            {"path": ".github/workflows/other.yml"}, {"event": "workflow_dispatch"},
+            {"conclusion": "failure"}, {"status": "in_progress"}, {"run_attempt": "2"},
+        ):
+            with self.subTest(overrides=overrides):
+                with patch.object(codeql_impact, "actions_api",
+                                  return_value={"workflow_runs": [self.run_record(**overrides)]}) as api:
+                    self.assertEqual(self.classify(), {"swift_changed": True, "reason": "weekly-retry-needed"})
+                    self.assertEqual(api.call_count, 1)
+
+    def test_unexecuted_stale_or_unrelated_swift_jobs_require_full_retry(self):
+        for overrides in (
+            {"conclusion": "skipped", "steps": []}, {"conclusion": "cancelled", "steps": []},
+            {"name": "Analyze python"}, {"completed_at": "2026-11-23T08:40:59Z"},
+            {"completed_at": "2026-11-25T08:41:01Z"}, {"steps": []},
+            {"steps": [{"name": "Analyze and upload", "status": "completed", "conclusion": "skipped"}]},
+        ):
+            with self.subTest(overrides=overrides):
+                responses = [{"workflow_runs": [self.run_record()]}, {"jobs": [self.swift_job(**overrides)]}]
+                with patch.object(codeql_impact, "actions_api", side_effect=responses):
+                    self.assertEqual(self.classify(), {"swift_changed": True, "reason": "weekly-retry-needed"})
+
+    def test_api_failure_or_malformed_evidence_requires_full_retry(self):
+        for error in (OSError("missing gh"), subprocess.TimeoutExpired("gh", 15),
+                      subprocess.CalledProcessError(1, "gh"), ValueError("invalid JSON")):
+            with self.subTest(error=type(error).__name__):
+                with patch.object(codeql_impact, "actions_api", side_effect=error):
+                    self.assertEqual(self.classify(), {
+                        "swift_changed": True, "reason": "weekly-retry-evidence-unavailable",
+                    })
+        for payload in ({}, {"workflow_runs": None}, {"workflow_runs": [{"status": "completed"}]}):
+            with self.subTest(payload=payload):
+                with patch.object(codeql_impact, "actions_api", return_value=payload):
+                    self.assertTrue(self.classify()["swift_changed"])
+        with patch.object(codeql_impact, "actions_api") as api:
+            self.assertTrue(codeql_impact.classify_weekly_retry(
+                self.repository, self.head, "refs/heads/proposal", self.now)["swift_changed"])
+            api.assert_not_called()
 
 
 if __name__ == "__main__":
