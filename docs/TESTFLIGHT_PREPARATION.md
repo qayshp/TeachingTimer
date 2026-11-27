@@ -529,7 +529,9 @@ it skips signing if the current `main` contains newer release-affecting changes.
 Docs-only and non-publishing tooling changes do not supersede it. A non-ancestor
 source stops the release. Manual publishing uses its selected reviewed source,
 subject to the protected environment and existing Apple checks. Rehearsals use
-separate concurrency groups. [GitHub concurrency behavior](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
+separate concurrency groups. Review an uncertain upload or Apple processing
+timeout before starting a separate upload. The lane controls GitHub jobs, while
+Apple may continue processing after a job ends. [GitHub concurrency behavior](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
 
 The workflow also retains a manual `workflow_dispatch` trigger. Choose **Use
 workflow from: main**, then provide an unused build number, optional testing notes,
