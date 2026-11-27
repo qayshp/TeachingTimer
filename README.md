@@ -27,18 +27,14 @@ explains the hands, perimeter, count arc and controls using a current screenshot
 
 [**Join the public TestFlight beta**](https://testflight.apple.com/join/YA2WSmae)
 
-The invitation page was checked November 5, 2026 and now offers **View in
-TestFlight**. The public group was configured with a 100-tester limit. Public
-availability can change; the invitation shows whether places are available.
-An installation by a new external tester has not yet been verified.
+On November 26, 2026, the invitation showed **Session Clock** and the public
+TestFlight group offered **1.0 (37)**. Open the invitation on your paired iPhone
+and install **Teaching Timer Beta** on your Watch. Verify the build under
+**Class → Settings → About** and follow the
+[public beta guide](docs/TESTER_GUIDE.md). The app targets watchOS 26 or later.
+A description or cropped screenshot is enough for feedback.
 
-Open the link on your paired iPhone with Apple's TestFlight app,
-then install **Teaching Timer Beta** on your Watch. The app targets watchOS 26
-or later; the latest parsed physical report identifies watchOS 27.2.1. Teaching Timer requires
-no app account; the optional iPhone interface is only for diagnostics. Read the
-[first-class guide](docs/TESTER_GUIDE.md) and [privacy notes](docs/PRIVACY.md).
-Initial feedback can be a description or cropped screenshot; journal attachments
-are optional. To build from source, use the instructions below.
+### Current source and newer builds
 
 **Optional diagnostic support:** builds with the iPhone companion can request a
 report on the phone or send one from Watch **Settings → Help → Send diagnostics

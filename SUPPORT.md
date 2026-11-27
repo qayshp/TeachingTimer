@@ -5,7 +5,8 @@ to report a problem. A short description is enough to start; no logs are require
 
 Useful details, when convenient:
 
-- App version/build from the **gear → Settings → About**, and Watch/watchOS version.
+- App version/build from **Settings → About**, and Watch/watchOS version. Open
+  Settings from **Class** on public beta build 37 or the gear on newer builds.
 - What you were doing, the approximate time and time zone, and what helped.
 - For media issues: phone or Watch playback, the audio output, and whether
   sound, volume, controls or song progress stopped working.
@@ -15,10 +16,11 @@ information or other personal details. Never send passwords or verification code
 
 ## Sending from your phone or computer
 
-In current builds, open **gear → Settings → Help → Contact support** on
-the Watch and scan the QR code with your phone. Earlier builds put this under
-About. You can also use the email address above directly, or the phone app’s
-Contact support action, to send a description without a report.
+On public beta build 37, open **Class → Settings → About → Contact support**
+on the Watch and scan the QR code with your phone. On newer builds, use
+**gear → Settings → Help → Contact support**. You can also use the email
+address above directly, or the phone app’s **Contact support** action if
+your build includes the companion.
 No GitHub account is required to email support.
 
 Scanning the support QR code does not attach journals. No developer connection
