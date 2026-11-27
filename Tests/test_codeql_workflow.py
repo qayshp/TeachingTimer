@@ -72,7 +72,7 @@ class CodeQLWorkflowChecks(unittest.TestCase):
             for index, (event, before, head, pr_base, pr_head, expected) in enumerate(cases):
                 with self.subTest(event=event, before=before):
                     output = root / f'output-{index}'
-                    environment = dict(os.environ, EVENT_NAME=event, PUSH_BEFORE=before,
+                    environment = dict(os.environ, EVENT_NAME=event, SCHEDULE='', PUSH_BEFORE=before,
                                        GITHUB_SHA=head, PR_BASE=pr_base, PR_HEAD=pr_head,
                                        GITHUB_OUTPUT=str(output))
                     subprocess.run(['bash', '-e', '-c', run_script('Classify complete change range')],
@@ -81,6 +81,24 @@ class CodeQLWorkflowChecks(unittest.TestCase):
                     self.assertEqual(values['swift_changed'], expected)
                     if event in ('schedule', 'workflow_dispatch', 'unknown-event'):
                         self.assertEqual(values['reason'], 'forced-full')
+
+    def test_only_recovery_schedule_consults_scan_history(self):
+        cases = [
+            ('schedule', '41 8 * * 3', '--weekly-retry'),
+            ('schedule', '23 9 * * 2', '--all'),
+            ('schedule', 'other', '--all'),
+            ('workflow_dispatch', '41 8 * * 3', '--all'),
+            ('push', '41 8 * * 3', '--base previous --head current'),
+            ('pull_request', '41 8 * * 3', '--base base --head proposed'),
+        ]
+        for event, schedule, expected in cases:
+            with self.subTest(event=event, schedule=schedule):
+                environment = dict(os.environ, EVENT_NAME=event, SCHEDULE=schedule,
+                                   PUSH_BEFORE='previous', GITHUB_SHA='current', PR_BASE='base',
+                                   PR_HEAD='proposed', GITHUB_OUTPUT='output')
+                command = 'python3() { printf "%s\\n" "$*"; }\n' + run_script('Classify complete change range')
+                result = subprocess.check_output(['bash', '-e', '-c', command], env=environment, text=True)
+                self.assertEqual(result.strip(), f'scripts/codeql-impact.py {expected} --output output')
 
     def test_result_gate_accepts_only_successful_applicable_analyses(self):
         cases = [
@@ -105,6 +123,7 @@ class CodeQLWorkflowChecks(unittest.TestCase):
 
     def test_security_and_coverage_workflow_bindings(self):
         self.assertIn("- cron: '23 9 * * 2'", WORKFLOW)
+        self.assertIn("- cron: '41 8 * * 3'", WORKFLOW)
         self.assertIn('  workflow_dispatch:', WORKFLOW)
         self.assertIn('          fetch-depth: 0', WORKFLOW)
         self.assertIn('PR_BASE: ${{ github.event.pull_request.base.sha }}', WORKFLOW)
@@ -118,6 +137,7 @@ class CodeQLWorkflowChecks(unittest.TestCase):
         self.assertIn('github/codeql-action/autobuild@', swift)
         self.assertIn('category: /language:swift', swift)
         self.assertIn("github.event_name == 'pull_request' && github.ref || github.sha", WORKFLOW)
+        self.assertIn("github.event.schedule || 'on-demand'", WORKFLOW)
         self.assertIn('if: always()', WORKFLOW)
         for forbidden in ('pull_request_target:', 'secrets.', 'environment:', 'queries:',
                           'paths-ignore:', 'disable-default-queries:', 'source-root:'):

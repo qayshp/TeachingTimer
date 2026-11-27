@@ -83,9 +83,11 @@ manifests, Xcode project/configuration, bundled documents and build metadata,
 CodeQL configuration and routing edits, and unknown inputs. Known non-bundled
 documentation, tests and standalone diagnostic helpers skip that Mac job.
 
-Weekly Tuesday 09:23 UTC and manual runs force a full scan. Unavailable Git
-history selects full analysis; a failed classifier or missing output also runs
-Swift and fails the final workflow result. The complete push/PR range retains
+The primary Tuesday 09:23 UTC slot and manual runs force a full scan. A Wednesday
+slot can recover a missed scheduled Swift analysis. See
+[scheduled Swift analysis](AUTOMATION.md#selective-swift-codeql-scheduling).
+Unavailable Git history selects full analysis. A failed classifier or missing
+output also runs Swift and fails the final workflow result. The complete push/PR range retains
 deleted and renamed app paths. A later docs-only main push cannot cancel an
 earlier app scan.
 
