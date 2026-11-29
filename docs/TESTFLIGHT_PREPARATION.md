@@ -460,8 +460,10 @@ can be tested before it is selected for App Review.
 For a local unsigned production archive, run
 `python3 scripts/prepare-testflight.py work/store-rehearsal --app-store-candidate`
 with a new output directory. App Review and manual release take place separately
-in App Store Connect. Main-branch pushes and ordinary manual `publish` retain the
-internal-only beta packaging.
+in App Store Connect. Main-branch pushes and ordinary manual `publish` use
+the muted teal beta icons for the internal-only build. An App Store candidate
+uses the orange production icons when installed from TestFlight. See
+[the icon variants](DISTRIBUTION_METADATA.md#bundled-asset-provenance).
 
 Native TestFlight notes come from the reviewed [recent-changes file](../TestFlight/WhatToTest.en-US.txt).
 See the [notes update/preview and exact-source contract](../TestFlight/README.md).

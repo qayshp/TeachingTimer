@@ -84,13 +84,18 @@ def package_checks(container, watch, complication):
                 mindfulnessRuntime='mindfulness' in watch.get('WKBackgroundModes', []))
 
 
-def store_branding_checks(container, watch, complication):
+def branding_checks(container, watch, complication, *, store_candidate):
     def icon(info):
         return info.get('CFBundleIcons', {}).get('CFBundlePrimaryIcon', {}).get('CFBundleIconName')
-    return dict(storeDisplayNames=all(info.get('CFBundleDisplayName') == 'Teaching Timer'
-                                     for info in (container, watch, complication)),
-                storePhoneIcon=icon(container) == 'AppIconStore',
-                storeWatchIcon=icon(watch) == 'AppIcon')
+
+    if store_candidate:
+        channel, name, phone_icon, watch_icon = 'store', 'Teaching Timer', 'AppIconStore', 'AppIcon'
+    else:
+        channel, name, phone_icon, watch_icon = 'beta', 'Teaching Timer Beta', 'AppIcon', 'AppIconBeta'
+    return {channel + 'DisplayNames': all(info.get('CFBundleDisplayName') == name
+                                         for info in (container, watch, complication)),
+            channel + 'PhoneIcon': icon(container) == phone_icon,
+            channel + 'WatchIcon': icon(watch) == watch_icon}
 
 
 def profile_checks(profile, identifier, team):
@@ -131,8 +136,8 @@ def export_checks(ipa, output, team, store_candidate=False):
     payloads = [plistlib.loads((app / 'Info.plist').read_bytes())
                 for app in (container, watch, complication)]
     checks = package_checks(*payloads)
+    checks.update(branding_checks(*payloads, store_candidate=store_candidate))
     if store_candidate:
-        checks.update(store_branding_checks(*payloads))
         checks['companionPrivacyManifestMatchesPolicy'] = artifact.privacy_manifest_matches_policy(
             container, companion=True)
     checks['watchPrivacyManifestMatchesPolicy'] = artifact.privacy_manifest_matches_policy(watch)
@@ -246,9 +251,9 @@ def main(argv=None):
         complication_info = plistlib.loads((complication_path(watch) / 'Info.plist').read_bytes())
         report.update(checks=package_checks(container_info, watch_info, complication_info), version=inspection['version'],
                       build=inspection['build'], revision=inspection['revision'])
-        if args.app_store_candidate:
-            report['checks'].update(store_branding_checks(container_info, watch_info, complication_info))
-            report['configuration'] = configuration
+        report['checks'].update(branding_checks(container_info, watch_info, complication_info,
+                                                store_candidate=args.app_store_candidate))
+        report['configuration'] = configuration
         if not all(report['checks'].values()) or not all(inspection['checks'].values()):
             raise ValueError('Archive identity, branding, packaging, resources or symbols failed validation')
         if args.build_number and (inspection['build'] != args.build_number or any(
@@ -285,7 +290,7 @@ def main(argv=None):
                 raise ValueError('Expected one signed IPA export')
             report['export'] = export_checks(packages[0], output, team, args.app_store_candidate)
             if not report['export']['passed']:
-                raise ValueError('Export signature, profile or identifier checks failed')
+                raise ValueError('Export signature, profile, identifier or branding checks failed')
             if args.app_store_candidate:
                 report['stage'] = 'signed_app_store_candidate_export_verified'
             else:

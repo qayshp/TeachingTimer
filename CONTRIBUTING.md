@@ -97,9 +97,12 @@ Check hands pointing through controls and markers at all four quarter-hours.
 `--show-settings` opens Settings without starting a class.
 Record what was actually observed in `DEVELOPMENT_STATUS.md`.
 
-The icon renderer uses the tracked rolled-mat/timer artwork and adds distinct
-Beta/Dev badges. Regenerate all three variants from the root with
-`swift scripts/render-icon.swift`; see [asset provenance](docs/DISTRIBUTION_METADATA.md#bundled-asset-provenance).
+The [app icons](docs/DISTRIBUTION_METADATA.md#bundled-asset-provenance) use the
+same rolled mat and clock in orange for production, teal for regular TestFlight,
+and silver for local Watch Debug builds. Run `swift scripts/render-icon.swift`
+from the repository root to regenerate the beta and local Debug icons. Use
+the combined build check to verify the packaged icons. Review the beta mark
+in the small Watch launcher grid, where the system applies a circular mask.
 Generated builds, user Xcode state,
 credentials, profiles, and raw journals must not be committed. Curated, anonymous
 Simulator screenshots belong in `docs/images/`.

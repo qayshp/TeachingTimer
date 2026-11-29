@@ -203,10 +203,27 @@ class ReleaseChecks(unittest.TestCase):
         phone = info('Teaching Timer', 'AppIconStore')
         watch = info('Teaching Timer', 'AppIcon')
         complication = info('Teaching Timer')
-        self.assertTrue(all(prepare.store_branding_checks(phone, watch, complication).values()))
-        result = prepare.store_branding_checks(info('Teaching Timer Beta', 'AppIcon'),
-                                                info('Teaching Timer', 'AppIconBeta'), complication)
+        self.assertTrue(all(prepare.branding_checks(phone, watch, complication, store_candidate=True).values()))
+        result = prepare.branding_checks(info('Teaching Timer Beta', 'AppIcon'),
+                                         info('Teaching Timer', 'AppIconBeta'), complication, store_candidate=True)
         self.assertFalse(any(result.values()))
+
+    def test_testflight_branding_rejects_store_name_and_either_store_icon(self):
+        def info(icon):
+            return dict(CFBundleDisplayName='Teaching Timer Beta',
+                        CFBundleIcons={'CFBundlePrimaryIcon': {'CFBundleIconName': icon}})
+
+        phone, watch, complication = info('AppIcon'), info('AppIconBeta'), info(None)
+        self.assertTrue(all(prepare.branding_checks(phone, watch, complication, store_candidate=False).values()))
+        cases = (
+            ((info('AppIconStore'), watch, complication), 'betaPhoneIcon'),
+            ((phone, info('AppIcon'), complication), 'betaWatchIcon'),
+            ((phone, watch, dict(CFBundleDisplayName='Teaching Timer')), 'betaDisplayNames'),
+        )
+        for payloads, failed_check in cases:
+            with self.subTest(check=failed_check):
+                checks = prepare.branding_checks(*payloads, store_candidate=False)
+                self.assertEqual([key for key, passed in checks.items() if not passed], [failed_check])
 
 
 class APIchecks(unittest.TestCase):
