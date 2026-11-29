@@ -254,8 +254,8 @@ Both generators and their inputs are tracked and MPL-noticed.
 
 | Build | Watch icon | Optional iPhone app icon |
 | --- | --- | --- |
-| Local `TeachingTimer` Debug | Silver `AppIconDev` | — |
-| Regular TestFlight | Muted teal `AppIconBeta` with an inset beta mark | Muted teal `AppIcon` with **BETA** |
+| Local `TeachingTimer` Debug | Silver `AppIconDev` with **DEV** below the mat | — |
+| Regular TestFlight | Muted teal `AppIconBeta` with **β** below the mat | Muted teal `AppIcon` with **BETA** |
 | App Store candidate and release | Orange `AppIcon` | Orange `AppIconStore` |
 
 A local `TeachingTimer` Release archive uses the orange Watch icon under the
@@ -273,8 +273,9 @@ privacy, source and support images decode to the configured URLs. Physical
 camera scanning is still unverified.
 
 The [icon renderer](../scripts/render-icon.swift) generates the beta and local
-Debug assets from the orange artwork, which originated with the tracked
-[mat and clock concept](design/icon-drafts/mat-timer.png). The
+Debug assets from the [orange Watch icon](../TeachingTimer/Assets.xcassets/AppIcon.appiconset/AppIcon.png)
+and the [orange iPhone icon](../PhoneSupport/Assets.xcassets/AppIconStore.appiconset/AppIconStore.png).
+Both originated with the tracked [mat and clock concept](design/icon-drafts/mat-timer.png). The
 [concept record](design/icon-drafts/README.md) retains the seated-figure and
 lotus alternatives. Rights clearance requires its own review.
 
