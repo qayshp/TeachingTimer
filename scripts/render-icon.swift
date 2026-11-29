@@ -1,44 +1,106 @@
 // SPDX-License-Identifier: MPL-2.0
-// Render the three watch icon variants from the reviewed rolled-mat draft.
+// Render the channel icons from the orange release artwork.
 // Run from the repository root: swift scripts/render-icon.swift
 import AppKit
+import ImageIO
+import UniformTypeIdentifiers
 
-let size = 1024
-let sourceURL = URL(fileURLWithPath: "docs/design/icon-drafts/mat-timer.png")
-guard let source = NSImage(contentsOf: sourceURL) else { fatalError("Missing rolled-mat source artwork") }
+struct RGB {
+    let red, green, blue: Double
 
-func writeIcon(_ name: String, badge: String? = nil, color: NSColor? = nil) throws {
-    let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: size, pixelsHigh: size,
-        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-        colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-    NSGraphicsContext.saveGraphicsState()
-    let context = NSGraphicsContext(bitmapImageRep: bitmap)!
-    NSGraphicsContext.current = context
-    NSColor.black.setFill(); NSRect(x: 0, y: 0, width: size, height: size).fill()
-    source.draw(in: NSRect(x: 0, y: 0, width: size, height: size), from: .zero,
-                operation: .copy, fraction: 1)
-    if let badge, let color {
-        let rect = NSRect(x: badge == "BETA" ? 600 : 650, y: 58,
-                          width: badge == "BETA" ? 370 : 320, height: 128)
-        let pill = NSBezierPath(roundedRect: rect, xRadius: 64, yRadius: 64)
-        color.setFill(); pill.fill()
-        NSColor.white.setStroke(); pill.lineWidth = 9; pill.stroke()
-        let font = NSFont.systemFont(ofSize: 70, weight: .black)
-        let text = NSAttributedString(string: badge, attributes: [
-            .font: font, .foregroundColor: NSColor.white
-        ])
-        let textSize = text.size()
-        text.draw(at: NSPoint(x: rect.midX - textSize.width / 2,
-                              y: rect.midY - textSize.height / 2 + 3))
+    init(_ red: Double, _ green: Double, _ blue: Double) {
+        self.red = red
+        self.green = green
+        self.blue = blue
     }
-    context.flushGraphics()
-    NSGraphicsContext.restoreGraphicsState()
-    let target = URL(fileURLWithPath: "TeachingTimer/Assets.xcassets/\(name).appiconset/\(name).png")
-    try FileManager.default.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
-    try bitmap.representation(using: .png, properties: [:])!.write(to: target)
-    print("Wrote \(target.path)")
+
+    var luminance: Double { red * 0.2126 + green * 0.7152 + blue * 0.0722 }
+
+    func mixed(with other: RGB, amount: Double) -> RGB {
+        RGB(red + (other.red - red) * amount, green + (other.green - green) * amount,
+            blue + (other.blue - blue) * amount)
+    }
+
+    func shaded(at luminance: Double) -> RGB {
+        // Anchor the palette at the midtones of the original orange shading.
+        let midtone = 0.56
+        if luminance <= midtone {
+            return RGB(0, 0, 0).mixed(with: self, amount: luminance / midtone)
+        }
+        return mixed(with: RGB(1, 1, 1), amount: (luminance - midtone) / (1 - midtone) * 0.75)
+    }
 }
 
-try writeIcon("AppIcon")
-try writeIcon("AppIconBeta", badge: "BETA", color: NSColor(calibratedRed: 0.55, green: 0.12, blue: 0.28, alpha: 1))
-try writeIcon("AppIconDev", badge: "DEV", color: NSColor(calibratedRed: 0.08, green: 0.28, blue: 0.52, alpha: 1))
+let size = 1024
+let watchAssets = "TeachingTimer/Assets.xcassets"
+let phoneAssets = "PhoneSupport/Assets.xcassets"
+let watchSource = "\(watchAssets)/AppIcon.appiconset/AppIcon.png"
+let phoneSource = "\(phoneAssets)/AppIconStore.appiconset/AppIconStore.png"
+let teal = RGB(85.0 / 255, 158.0 / 255, 153.0 / 255)
+let silver = RGB(181.0 / 255, 190.0 / 255, 199.0 / 255)
+
+func render(source path: String, to target: String, palette: RGB, mark: String,
+            badgeFrame: CGRect, fontSize: CGFloat) {
+    guard let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
+          let art = CGImageSourceCreateImageAtIndex(source, 0, nil),
+          let space = CGColorSpace(name: CGColorSpace.sRGB),
+          let context = CGContext(data: nil, width: size, height: size,
+                                  bitsPerComponent: 8, bytesPerRow: size * 4, space: space,
+                                  bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+                                      | CGBitmapInfo.byteOrder32Big.rawValue),
+          let data = context.data else { fatalError("Could not read or render " + path) }
+    context.setFillColor(CGColor(gray: 0, alpha: 1))
+    let bounds = CGRect(x: 0, y: 0, width: size, height: size)
+    context.fill(bounds)
+    context.draw(art, in: bounds)
+
+    let pixels = data.bindMemory(to: UInt8.self, capacity: context.bytesPerRow * size)
+    for offset in stride(from: 0, to: context.bytesPerRow * size, by: 4) {
+        let pixel = RGB(Double(pixels[offset]) / 255, Double(pixels[offset + 1]) / 255,
+                        Double(pixels[offset + 2]) / 255)
+        // Feather the transition at the edges of the warm artwork. Keep the
+        // charcoal background and ivory clock hands from the release icon.
+        let warmth = pixel.red - max(pixel.green, pixel.blue)
+        guard warmth > 0.065 else { continue }
+        let amount = min(1, (warmth - 0.065) / 0.10)
+        let colored = pixel.mixed(with: palette.shaded(at: pixel.luminance), amount: amount)
+        pixels[offset] = UInt8((colored.red * 255).rounded())
+        pixels[offset + 1] = UInt8((colored.green * 255).rounded())
+        pixels[offset + 2] = UInt8((colored.blue * 255).rounded())
+    }
+
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+    let badge = NSBezierPath(roundedRect: badgeFrame, xRadius: badgeFrame.height / 2,
+                             yRadius: badgeFrame.height / 2)
+    NSColor(srgbRed: 0.13, green: 0.19, blue: 0.22, alpha: 1).setFill()
+    badge.fill()
+    NSColor.white.setStroke()
+    badge.lineWidth = 8
+    badge.stroke()
+    let text = NSAttributedString(string: mark, attributes: [
+        .font: NSFont.systemFont(ofSize: fontSize, weight: .black),
+        .foregroundColor: NSColor.white,
+    ])
+    let textSize = text.size()
+    text.draw(at: NSPoint(x: badgeFrame.midX - textSize.width / 2,
+                          y: badgeFrame.midY - textSize.height / 2 + 3))
+    context.flush()
+    NSGraphicsContext.restoreGraphicsState()
+
+    guard let image = context.makeImage(),
+          let destination = CGImageDestinationCreateWithURL(URL(fileURLWithPath: target) as CFURL,
+                                                            UTType.png.identifier as CFString, 1, nil)
+    else { fatalError("Could not create " + target) }
+    CGImageDestinationAddImage(destination, image, nil)
+    guard CGImageDestinationFinalize(destination) else { fatalError("Could not write " + target) }
+    print("Wrote " + target)
+}
+
+// Center the Watch marks beneath the mat, well inside the circular crop.
+render(source: watchSource, to: "\(watchAssets)/AppIconBeta.appiconset/AppIconBeta.png",
+       palette: teal, mark: "β", badgeFrame: CGRect(x: 428, y: 44, width: 168, height: 168), fontSize: 122)
+render(source: watchSource, to: "\(watchAssets)/AppIconDev.appiconset/AppIconDev.png",
+       palette: silver, mark: "DEV", badgeFrame: CGRect(x: 362, y: 66, width: 300, height: 118), fontSize: 68)
+render(source: phoneSource, to: "\(phoneAssets)/AppIcon.appiconset/AppIcon.png",
+       palette: teal, mark: "BETA", badgeFrame: CGRect(x: 332, y: 54, width: 360, height: 126), fontSize: 76)
