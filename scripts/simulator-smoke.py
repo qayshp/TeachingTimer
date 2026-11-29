@@ -462,6 +462,10 @@ class Smoke:
         info = plistlib.loads((self.app / 'Info.plist').read_bytes())
         if info.get('CFBundleIdentifier') != BUNDLE or 'WatchSimulator' not in info.get('CFBundleSupportedPlatforms', []):
             raise ValueError('Requires a development TeachingTimer Watch Simulator artifact')
+        icon = info.get('CFBundleIcons', {}).get('CFBundlePrimaryIcon', {}).get('CFBundleIconName')
+        if icon != 'AppIconDev':
+            raise ValueError(f'Requires the Debug Watch icon AppIconDev, found {icon!r}')
+        self.report['primaryIcon'] = icon
         self.command('codesign', '--verify', self.app)
         self.report['xcode'] = self.command('xcodebuild', '-version')
         self.report['developerDirectory'] = self.command('xcode-select', '-p')

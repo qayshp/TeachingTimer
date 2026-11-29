@@ -21,14 +21,19 @@ spec.loader.exec_module(pilot)
 
 class TestFlightChecks(unittest.TestCase):
     @staticmethod
-    def package():
+    def package(*, store_candidate=False):
         container = dict(CFBundleIdentifier=pilot.CONTAINER_ID, CFBundleVersion='28', CFBundleShortVersionString='1.0',
-                         ITSAppUsesNonExemptEncryption=False)
+                         ITSAppUsesNonExemptEncryption=False,
+                         CFBundleDisplayName='Teaching Timer' if store_candidate else 'Teaching Timer Beta')
         watch = dict(container, CFBundleIdentifier=pilot.WATCH_ID, WKWatchOnly=True,
                      WKApplication=True, WKBackgroundModes=['mindfulness'])
         complication = dict(container, CFBundleIdentifier=pilot.COMPLICATION_ID,
                             CFBundlePackageType='XPC!', CFBundleSupportedPlatforms=['WatchOS'],
                             NSExtension={'NSExtensionPointIdentifier': 'com.apple.widgetkit-extension'})
+        phone_icon = 'AppIconStore' if store_candidate else 'AppIcon'
+        watch_icon = 'AppIcon' if store_candidate else 'AppIconBeta'
+        for info, icon in ((container, phone_icon), (watch, watch_icon)):
+            info['CFBundleIcons'] = {'CFBundlePrimaryIcon': {'CFBundleIconName': icon}}
         return container, watch, complication
 
     def profile(self):
@@ -39,12 +44,7 @@ class TestFlightChecks(unittest.TestCase):
     def exported_package(self, root, manifest=(ROOT / 'TeachingTimer/PrivacyInfo.xcprivacy').read_bytes(),
                          *, store_candidate=False, companion_manifest=None):
         ipa = root / 'candidate.ipa'
-        container, watch, complication = self.package()
-        if store_candidate:
-            for info in (container, watch, complication):
-                info['CFBundleDisplayName'] = 'Teaching Timer'
-            for info, icon in ((container, 'AppIconStore'), (watch, 'AppIcon')):
-                info['CFBundleIcons'] = {'CFBundlePrimaryIcon': {'CFBundleIconName': icon}}
+        container, watch, complication = self.package(store_candidate=store_candidate)
         with zipfile.ZipFile(ipa, 'w') as archive:
             archive.writestr('Payload/TeachingTimerDistribution.app/Info.plist', plistlib.dumps(container))
             if companion_manifest is not None:
@@ -177,6 +177,8 @@ class TestFlightChecks(unittest.TestCase):
             with patch.object(pilot.artifact, 'command', side_effect=self.export_command) as command:
                 result = pilot.export_checks(ipa, root, 'TEAM')
             self.assertTrue(result['passed'])
+            for key in ('betaDisplayNames', 'betaPhoneIcon', 'betaWatchIcon'):
+                self.assertTrue(result['checks'][key], key)
             self.assertEqual(result['sha256'], hashlib.sha256(ipa.read_bytes()).hexdigest())
             self.assertEqual(result['signatures'], {'container': True, 'watch': True, 'complication': True})
             self.assertEqual(command.call_count, 9)
@@ -431,6 +433,9 @@ class SignedSourceChecks(unittest.TestCase):
             [], signed=False, archived_revision=self.head[:12] + '-dirty')
         self.assertIsNone(error)
         self.assertEqual(report['stage'], 'unsigned_archive_verified')
+        self.assertEqual(report['configuration'], 'TestFlight')
+        for key in ('betaDisplayNames', 'betaPhoneIcon', 'betaWatchIcon'):
+            self.assertTrue(report['checks'][key], key)
         self.assertEqual([name for name, _ in commands], ['build'])
         self.assertIn('CODE_SIGNING_ALLOWED=NO', commands[0][1])
         self.assertNotIn('-allowProvisioningUpdates', commands[0][1])

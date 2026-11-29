@@ -590,7 +590,8 @@ class SmokeMatrixChecks(unittest.TestCase):
             app = root / 'test.app'
             app.mkdir()
             (app / 'Info.plist').write_bytes(plistlib.dumps(dict(CFBundleIdentifier=smoke.BUNDLE,
-                CFBundleSupportedPlatforms=['WatchSimulator'], CFBundleVersion='1')))
+                CFBundleSupportedPlatforms=['WatchSimulator'], CFBundleVersion='1',
+                CFBundleIcons={'CFBundlePrimaryIcon': {'CFBundleIconName': 'AppIconDev'}})))
             check = smoke.Smoke(app, root / 'evidence', size='large')
             available = runtime([watch('Apple Watch Ultra 2 (49mm)', 'older'),
                                  watch('Apple Watch Ultra 4 (49mm)', 'newer')])
@@ -600,6 +601,20 @@ class SmokeMatrixChecks(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, 'two distinct screen sizes'):
                     check.run()
             simctl.assert_called_once_with('list', 'runtimes', '--json')
+
+    def test_wrong_debug_icon_is_rejected_before_booting_a_simulator(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            app = root / 'test.app'
+            app.mkdir()
+            (app / 'Info.plist').write_bytes(plistlib.dumps(dict(CFBundleIdentifier=smoke.BUNDLE,
+                CFBundleSupportedPlatforms=['WatchSimulator'], CFBundleVersion='1',
+                CFBundleIcons={'CFBundlePrimaryIcon': {'CFBundleIconName': 'AppIcon'}})))
+            check = smoke.Smoke(app, root / 'evidence', size='small')
+            with patch.object(check, 'command') as command, \
+                    self.assertRaisesRegex(ValueError, "Debug Watch icon AppIconDev, found 'AppIcon'"):
+                check.run()
+            command.assert_not_called()
 
 
 if __name__ == '__main__':
