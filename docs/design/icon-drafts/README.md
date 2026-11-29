@@ -1,11 +1,11 @@
 # Icon concept drafts
 
-Generated with the built-in image-generation tool for comparison. These are
-raster concepts, not SVGs. The rolled-mat/timer concept was subsequently selected
-as the source for the current app icon; the other two remain alternatives.
-[The renderer](../../../scripts/render-icon.swift) produces an unbadged release
-icon and separate **BETA** and **DEV** variants from the tracked mat artwork.
-See [asset provenance](../../DISTRIBUTION_METADATA.md#bundled-asset-provenance).
+The built-in image-generation tool produced these raster concepts for
+comparison. The rolled mat and clock became the orange production icon. The
+[renderer](../../../scripts/render-icon.swift) uses the orange artwork to
+generate the muted teal beta and silver local Debug variants. The beta mark
+on Watch sits inside the circular launcher mask. See
+[asset provenance](../../DISTRIBUTION_METADATA.md#bundled-asset-provenance).
 
 | Concept | Draft | Assessment |
 | --- | --- | --- |
