@@ -88,8 +88,7 @@ Intel pool for Swift. App-changing pushes and pull requests use arm64. Both use
 Xcode 26.6 for traced builds. See [the scheduling and retry
 guide](AUTOMATION.md#selective-swift-codeql-scheduling).
 Unavailable Git history selects full analysis. A failed classifier or missing
-output also runs Swift and fails the final workflow result. The complete push/PR
-range retains deleted and renamed app paths. A later docs-only main push cannot
+output also runs Swift and fails the final workflow result. For pull requests both workflows compare the unique merge base with the PR head. A main-branch change after the fork therefore cannot trigger an unrelated PR build. Pushes compare the two exact tips, including force pushes. Missing history or ambiguous merge bases select full verification. Deleted and renamed app paths participate in both comparisons. A later docs-only main push cannot
 cancel an earlier app scan.
 
 This selects job execution, not Swift source files or queries. Full-target

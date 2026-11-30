@@ -240,7 +240,7 @@ disabled to allow its uploads. Python and Actions retain analysis on every main
 push and pull request. `scripts/codeql-impact.py` selects the expensive Swift job
 for app/resource, dependency, project/configuration, bundled-input and security
 configuration changes. Unknown paths and missing/unusable history scan in full.
-CodeQL workflow/configuration and either routing-script changes also force Swift.
+Edits to the CodeQL workflow, its configuration or its routing scripts also select Swift. Both Watch checks and CodeQL compare the PR head with its unique merge base. Pushes use the before and after revisions. When a comparison cannot be resolved, the workflows select the full checks.
 Ordinary docs, tests and standalone diagnostic helpers alone may skip Swift;
 their existing app/tool verification gates are independent.
 

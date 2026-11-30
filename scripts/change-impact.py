@@ -4,8 +4,10 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Classify a commit range for lightweight checks, app verification and release."""
 import argparse
+import os
 from pathlib import Path
 import subprocess
+import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -87,11 +89,10 @@ def classify_paths(paths):
 
 def changed_paths(base, head):
     output = subprocess.check_output(
-        ["git", "diff", "--no-renames", "--name-only", base, head],
-        cwd=ROOT,
-        text=True,
+        ["git", "diff", "--no-renames", "--name-only", "-z", base, head, "--"],
+        cwd=ROOT, timeout=30,
     )
-    return [line for line in output.splitlines() if line]
+    return [os.fsdecode(path) for path in output.split(b'\0') if path]
 
 
 def write_outputs(values, destination):
@@ -110,14 +111,20 @@ def main():
     args = parser.parse_args()
     if args.all:
         values = {"app_changed": True, "docs_changed": False, "tooling_changed": True,
-                  "workflow_changed": False,
+                  "workflow_changed": True,
                   "unknown_changed": False, "mac_verify": True, "publish": True, "release_verify": True}
     elif args.paths is not None:
         values = classify_paths(args.paths)
     else:
         if not args.base or not args.head:
             parser.error("provide --all, --paths, or both --base and --head")
-        values = classify_paths(changed_paths(args.base, args.head))
+        try:
+            paths = changed_paths(args.base, args.head)
+        except (OSError, subprocess.SubprocessError) as error:
+            # Verification can request all checks. A release caller must fail closed.
+            print(f"Unable to read Git comparison: {error}", file=sys.stderr)
+            sys.exit(65)
+        values = classify_paths(paths)
     if args.output:
         write_outputs(values, args.output)
     else:

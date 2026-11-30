@@ -38,14 +38,7 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          if [ "$EVENT_NAME" = pull_request ]; then
-            python3 scripts/codeql-impact.py --base "$PR_BASE" --head "$PR_HEAD" --output "$GITHUB_OUTPUT"
-          elif [ "$EVENT_NAME" = push ]; then
-            python3 scripts/codeql-impact.py --base "$PUSH_BEFORE" --head "$GITHUB_SHA" --output "$GITHUB_OUTPUT"
-          else
-            # Weekly, manual and unfamiliar events always scan the whole app.
-            python3 scripts/codeql-impact.py --all --output "$GITHUB_OUTPUT"
-          fi
+          sh scripts/workflow-impact.sh scripts/codeql-impact.py
 
   interpreted:
     name: Analyze ${{ matrix.language }}

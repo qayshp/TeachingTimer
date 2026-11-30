@@ -16,9 +16,9 @@ ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = (ROOT / '.github/workflows/codeql.yml').read_text(encoding='utf-8')
 
 
-def run_script(step_name):
+def run_script(step_name, workflow=WORKFLOW):
     """Execute the actual workflow shell, rather than duplicating its routing."""
-    step = WORKFLOW.split(f'- name: {step_name}\n', 1)[1]
+    step = workflow.split(f'- name: {step_name}\n', 1)[1]
     match = re.search(r'        run: \|\n((?:          .*\n|\n)+)', step)
     if match is None:
         raise AssertionError(f'Missing workflow script: {step_name}')
@@ -30,7 +30,7 @@ class CodeQLWorkflowChecks(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / 'scripts').mkdir()
-            for name in ('codeql-impact.py', 'change-impact.py'):
+            for name in ('codeql-impact.py', 'change-impact.py', 'workflow-impact.sh'):
                 shutil.copyfile(ROOT / 'scripts' / name, root / 'scripts' / name)
 
             def git(*args):
@@ -56,7 +56,26 @@ class CodeQLWorkflowChecks(unittest.TestCase):
             git('mv', 'TeachingTimer/Face.swift', 'tools/Face.swift')
             git('commit', '--no-gpg-sign', '-qm', 'Move production fixture')
             moved = git('rev-parse', 'HEAD')
+            git('checkout', '--quiet', '--detach', base)
+            diverged_docs = commit('README.md', 'Only documentation on this branch\n')
+            divergent_app = commit('PhoneSupport/View.swift', 'struct View {}\n')
+            git('checkout', '--orphan', 'unrelated')
+            git('rm', '--cached', '-rq', '.')
+            unrelated = commit('README.md', 'No common ancestor\n')
+            # Two equally good bases. Neither side alone represents the PR.
+            def merge_commit(first_parent, second_parent):
+                return git('commit-tree', base + '^{tree}', '-p', first_parent,
+                           '-p', second_parent, '-m', 'Criss-cross fixture')
+            cross_one = merge_commit(app, diverged_docs)
+            cross_two = merge_commit(diverged_docs, app)
             cases = [
+                ('pull_request', '', '', app, diverged_docs, 'false'),
+                ('pull_request', '', '', app, divergent_app, 'true'),
+                ('pull_request', '', '', docs, moved, 'true'),
+                ('pull_request', '', '', unrelated, diverged_docs, 'true'),
+                ('pull_request', '', '', cross_one, cross_two, 'true'),
+                ('pull_request', '', '', 'unavailable', diverged_docs, 'true'),
+                ('push', app, diverged_docs, '', '', 'true'),
                 ('push', base, app, '', '', 'true'),
                 ('push', app, docs, '', '', 'false'),
                 ('pull_request', '', docs, base, docs, 'true'),
@@ -75,12 +94,43 @@ class CodeQLWorkflowChecks(unittest.TestCase):
                     environment = dict(os.environ, EVENT_NAME=event, PUSH_BEFORE=before,
                                        GITHUB_SHA=head, PR_BASE=pr_base, PR_HEAD=pr_head,
                                        GITHUB_OUTPUT=str(output))
-                    subprocess.run(['bash', '-e', '-c', run_script('Classify complete change range')],
-                                   cwd=root, env=environment, check=True, capture_output=True, text=True)
-                    values = dict(line.split('=', 1) for line in output.read_text().splitlines())
-                    self.assertEqual(values['swift_changed'], expected)
-                    if event in ('schedule', 'workflow_dispatch', 'unknown-event'):
-                        self.assertEqual(values['reason'], 'forced-full')
+                    checks = (('codeql.yml', 'Classify complete change range', 'swift_changed'),
+                              ('check.yml', 'Classify changed files', 'mac_verify'))
+                    for filename, name, flag in checks:
+                        workflow = (ROOT / '.github/workflows' / filename).read_text()
+                        output.unlink(missing_ok=True)
+                        subprocess.run(['bash', '-e', '-c', run_script(name, workflow)],
+                                       cwd=root, env=environment, check=True, capture_output=True, text=True)
+                        values = dict(line.split('=', 1) for line in output.read_text().splitlines())
+                        self.assertEqual(values[flag], expected, filename)
+                        full = (event in ('schedule', 'workflow_dispatch', 'unknown-event')
+                                or (event == 'pull_request' and pr_base in ('', 'unavailable', cross_one, unrelated)))
+                        if full:
+                            if filename == 'codeql.yml':
+                                self.assertEqual(values['reason'], 'forced-full')
+                            else:
+                                self.assertEqual(values['workflow_changed'], 'true')
+
+    def test_unreadable_diff_verifies_in_full_and_cannot_authorize_publication(self):
+        with tempfile.TemporaryDirectory() as folder:
+            binary = Path(folder) / 'git'
+            git = shutil.which('git')
+            binary.write_text(f'#!/bin/sh\nif [ "$1" = diff ]; then exit 128; fi\nexec "{git}" "$@"\n')
+            binary.chmod(0o755)
+            output = Path(folder) / 'outputs'
+            env = dict(os.environ, PATH=folder + os.pathsep + os.environ['PATH'],
+                       EVENT_NAME='push', PUSH_BEFORE='HEAD', GITHUB_SHA='HEAD', GITHUB_OUTPUT=str(output))
+            for workflow, step, flag in (('check.yml', 'Classify changed files', 'mac_verify'),
+                                         ('codeql.yml', 'Classify complete change range', 'swift_changed')):
+                shell = run_script(step, (ROOT / '.github/workflows' / workflow).read_text())
+                subprocess.run(['bash', '-e', '-c', shell], cwd=ROOT, env=env, check=True, capture_output=True)
+                self.assertIn(flag + '=true', output.read_text().splitlines())
+                output.unlink()
+            publish = subprocess.run(['python3', 'scripts/change-impact.py', '--base', 'HEAD',
+                                      '--head', 'HEAD', '--output', str(output)], cwd=ROOT,
+                                     env=env, capture_output=True)
+            self.assertEqual(publish.returncode, 65)
+            self.assertFalse(output.exists())
 
     def test_result_gate_accepts_only_successful_applicable_analyses(self):
         cases = [
