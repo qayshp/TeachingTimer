@@ -157,11 +157,11 @@ private struct HelpTopicView: View {
                 Section("Media stuck?") {
                     Text("If media is blank or song progress is stuck, swipe to the timer and back. For live song progress, open Apple’s Now Playing app on your Watch.")
                 }
-                Section("Volume not responding?") {
-                    Text("Tap the timer’s volume display to refresh, or visit media and return. If playback continues silently, try the iPhone’s volume controls.")
+                Section("Music went silent?") {
+                    Text("Swipe to media. If it shows your iPhone’s track, turn the Crown up a little. If you still can’t hear it, use the iPhone’s volume buttons.")
                 }
-                Section("Playback source") {
-                    Text("Timer Crown volume targets the paired iPhone. Now Playing may show Watch playback instead. A refresh acknowledgement does not confirm audio recovery.")
+                Section("Crown not responding?") {
+                    Text("Tap the timer’s speaker to refresh, or swipe to media and back. The timer controls iPhone volume. The media page can also show music playing on the Watch.")
                 }
             case .clock:
                 Section("Read the clock") {
