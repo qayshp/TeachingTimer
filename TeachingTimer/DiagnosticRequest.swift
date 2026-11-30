@@ -217,30 +217,47 @@ enum DiagnosticInbox {
             folder = applicationSupport.appendingPathComponent("ReceivedDiagnostics", isDirectory: true)
             destination = folder.appendingPathComponent(DiagnosticInbox.fileName)
             legacy = applicationSupport.appendingPathComponent(DiagnosticInbox.fileName)
-            if let saved = try? DiagnosticInbox.read(destination) {
-                receipt = saved
-                try? removeIfPresent(legacy)
-            } else if let previous = try? DiagnosticInbox.read(legacy) {
-                // Keep the original readable if migration fails. A later save
-                // or explicit deletion can clean up the legacy path.
-                receipt = previous
-                try? install(previous)
-            }
+            _ = restoreIfNeeded()
         }
 
         var current: Receipt? { lock.withLock { receipt } }
 
-        func install(_ report: Receipt) throws {
-            try lock.withLock {
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                var excluded = folder
-                var resource = URLResourceValues()
-                resource.isExcludedFromBackup = true
-                try excluded.setResourceValues(resource)
-                try report.data.write(to: destination, options: DiagnosticInbox.writingOptions)
-                receipt = report
-                try? removeIfPresent(legacy)
+        /// A background launch can precede access to protected files. Retry on
+        /// foreground activation while preserving the identity of a loaded receipt.
+        func restoreIfNeeded() -> Receipt? {
+            lock.withLock {
+                guard receipt == nil else { return receipt }
+                do {
+                    receipt = try DiagnosticInbox.read(destination)
+                    try? removeIfPresent(legacy)
+                } catch where pathIsMissing(error) {
+                    if let previous = try? DiagnosticInbox.read(legacy) {
+                        // Keep the original readable if migration fails.
+                        receipt = previous
+                        try? persist(previous)
+                    }
+                } catch {
+                    // An unreadable current report may become available after unlock.
+                    // Never replace it with an older legacy file.
+                    return nil
+                }
+                return receipt
             }
+        }
+
+        func install(_ report: Receipt) throws {
+            try lock.withLock { try persist(report) }
+        }
+
+        private func persist(_ report: Receipt) throws {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            var excluded = folder
+            var resource = URLResourceValues()
+            resource.isExcludedFromBackup = true
+            try excluded.setResourceValues(resource)
+            try report.data.write(to: destination, options: DiagnosticInbox.writingOptions)
+            receipt = report
+            try? removeIfPresent(legacy)
         }
 
         func delete(_ id: UUID) throws -> Bool {
@@ -254,9 +271,19 @@ enum DiagnosticInbox {
         }
 
         private func removeIfPresent(_ url: URL) throws {
-            if FileManager.default.fileExists(atPath: url.path) {
+            do {
                 try FileManager.default.removeItem(at: url)
+            } catch where pathIsMissing(error) {
+                return
             }
+        }
+
+        private func pathIsMissing(_ error: Error) -> Bool {
+            let code = (error as? CocoaError)?.code
+            if code == .fileReadNoSuchFile || code == .fileNoSuchFile { return true }
+            // A regular file occupying the parent path also rules out a child.
+            let underlying = (error as NSError).userInfo[NSUnderlyingErrorKey] as? POSIXError
+            return underlying?.code == .ENOTDIR
         }
     }
 }

@@ -38,6 +38,10 @@ final class DiagnosticCompanion: NSObject, ObservableObject, WCSessionDelegate {
         .first.map(DiagnosticInbox.Store.init(applicationSupport:))
     @Published private(set) var received: DiagnosticInbox.Receipt?
 
+    func restoreSavedReportIfNeeded() {
+        if received == nil { received = inbox?.restoreIfNeeded() }
+    }
+
     func deleteReport(_ id: UUID) throws -> Bool {
         guard let inbox else { return false }
         defer { received = inbox.current }

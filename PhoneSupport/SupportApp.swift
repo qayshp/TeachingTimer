@@ -16,6 +16,7 @@ struct SupportView: View {
     let exports: DiagnosticInbox.Exports
     @ObservedObject private var companion = DiagnosticCompanion.shared
     @State private var draft: MailDraft?
+    @State private var mailFailed = false
     @State private var export: DiagnosticInbox.Exports.Staged?
     @State private var window: DiagnosticReportFormat.Window = .lastTwoHours
     @Environment(\.scenePhase) private var scenePhase
@@ -94,7 +95,17 @@ struct SupportView: View {
 
             }
             .navigationTitle("Watch support")
-            .sheet(item: $draft) { draft in SupportMail(data: draft.data) }
+            .sheet(item: $draft, onDismiss: {
+                if mailFailed {
+                    mailFailed = false
+                    notice = "Mail couldn’t queue your email. Try again or use another mail app."
+                }
+            }) { draft in
+                SupportMail(data: draft.data) { failed in
+                    mailFailed = failed
+                    self.draft = nil
+                }
+            }
             .sheet(item: $export) { staged in
                 DiagnosticShareSheet(file: staged.url) {
                     exports.finish(staged)
@@ -113,8 +124,11 @@ struct SupportView: View {
                     } catch { notice = "Couldn’t delete the report. Try again." }
                 }
             } message: { Text("Copies already emailed or exported are separate.") }
-            .onChange(of: scenePhase) { _, phase in
-                if phase == .active { companion.checkConnection() }
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                if phase == .active {
+                    companion.restoreSavedReportIfNeeded()
+                    companion.checkConnection()
+                }
             }
         }
     }
@@ -156,8 +170,8 @@ private struct PhoneInformationView: View {
 
 struct SupportMail: UIViewControllerRepresentable {
     let data: Data?
-    @Environment(\.dismiss) private var dismiss
-    func makeCoordinator() -> Coordinator { Coordinator(dismiss: { dismiss() }) }
+    let finish: (Bool) -> Void
+    func makeCoordinator() -> Coordinator { Coordinator(finish: finish) }
     func makeUIViewController(context: Context) -> MFMailComposeViewController {
         let controller = MFMailComposeViewController()
         controller.mailComposeDelegate = context.coordinator
@@ -171,8 +185,10 @@ struct SupportMail: UIViewControllerRepresentable {
     }
     func updateUIViewController(_ controller: MFMailComposeViewController, context: Context) {}
     final class Coordinator: NSObject, MFMailComposeViewControllerDelegate {
-        let dismiss: () -> Void
-        init(dismiss: @escaping () -> Void) { self.dismiss = dismiss }
-        func mailComposeController(_ controller: MFMailComposeViewController, didFinishWith result: MFMailComposeResult, error: Error?) { dismiss() }
+        let finish: (Bool) -> Void
+        init(finish: @escaping (Bool) -> Void) { self.finish = finish }
+        func mailComposeController(_ controller: MFMailComposeViewController, didFinishWith result: MFMailComposeResult, error: Error?) {
+            finish(result == .failed || error != nil)
+        }
     }
 }
