@@ -107,6 +107,7 @@ class ChangeImpactChecks(unittest.TestCase):
                      "scripts/inspect-artifact.py", "tools/native-volume-probe/build.sh",
                      "tools/phone-audio-probe/Info.plist", "tools/timeline-clock-probe/TimelineClockProbe.swift",
                      "tools/diagnostic-share-probe/DiagnosticShareProbe.swift",
+                     "tools/watch-face-checks/run.py", "tools/watch-face-checks/WatchFaceChecks.xcodeproj/project.pbxproj",
                      "tools/simulator-regression/ScreenText.swift", "scripts/information-qr.swift"]:
             with self.subTest(path=path):
                 result = change_impact.classify_paths([path])

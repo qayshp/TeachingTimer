@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MPL-2.0
 """Verify recovery, retirement and saved state on disposable small/large Watches.
 
-No Device Hub, UI automation, paired iPhone, physical device, or production test
-hook is used. Screenshots are evidence for human review, not rendering assertions.
+After the lifecycle checks, XCTest exercises the Count button in a fresh stopped
+class. Screenshots remain evidence for visual review.
 """
 import argparse
 from datetime import datetime, timezone
@@ -16,6 +16,7 @@ import re
 import shutil
 import signal
 import subprocess
+import sys
 import time
 import uuid
 
@@ -305,7 +306,7 @@ class Smoke:
         if not cleanup:
             timeout = min(timeout, self.deadline - time.monotonic())
             if timeout <= 0:
-                raise TimeoutError('Eight-minute smoke deadline exceeded')
+                raise TimeoutError('Simulator stage deadline exceeded')
         command = [str(a) for a in arguments]
         started = time.monotonic()
         log_name = f'{len(self.report["commands"]):02d}-{Path(command[0]).name}.log'
@@ -573,6 +574,14 @@ class Smoke:
         if not retirement_evidence(self.events(), launch_id, expected):
             raise AssertionError('Overdue running class did not retire on launch')
         self.terminate()
+        # Give the UI runner its own budget after all ten lifecycle launches.
+        self.deadline = time.monotonic() + 300
+        self.install_fixture('accessibility')
+        self.stage = dict(operation='accessibility', label='count-and-session')
+        runner = Path(__file__).resolve().parents[1] / 'tools/watch-face-checks/run.py'
+        self.command(sys.executable, runner, '--simulator', self.owned_device,
+                     '--output', self.output / 'accessibility', timeout=285)
+        self.report['accessibleActionsVerified'] = True
         self.report['complete'] = True
         self.save()
 
