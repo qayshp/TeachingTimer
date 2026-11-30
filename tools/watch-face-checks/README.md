@@ -39,3 +39,5 @@ Each size’s result bundle and `screens/manifest.json` identify the original
 screenshots by layout, hand position and count state. Captures use a synthetic
 class. The shared visual patch lives outside the app targets. If the face
 layout changes, review it before reusing the comparison.
+
+See the [comparison and visual decision](../../docs/COUNT_LABEL_COMPARISON.md).

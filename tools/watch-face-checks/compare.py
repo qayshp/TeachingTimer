@@ -59,6 +59,14 @@ def compare(size, app, output):
         run(device, output, comparison=True)
         subprocess.run(['xcrun', 'xcresulttool', 'export', 'attachments', '--path', str(output / 'Results.xcresult'),
                         '--output-path', str(output / 'screens'), '--filter', '*.png'], check=True, timeout=45)
+        screens = output / 'screens'
+        manifest = json.loads((screens / 'manifest.json').read_text())
+        names = [a['suggestedHumanReadableName'].split('_')[0] for group in manifest
+                 for a in group['attachments'] if (screens / a['exportedFileName']).is_file()]
+        expected = [f'{variant}-{pose}-{state}' for variant in ('original', 'two-line')
+                    for pose in ('clear', 'across-count', 'across-session') for state in ('ready', 'counting')]
+        if sorted(names) != sorted(expected):
+            raise RuntimeError(f'Incomplete hand-position evidence in {screens}')
     finally:
         simctl('delete', device)
 
