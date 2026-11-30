@@ -64,7 +64,6 @@ def awake_relaunch_rejection():
         event('runtime_invalidated', .344, runtimeID='runtime-new', phase='starting',
               appState='active', reason='error', reasonCode='-1', savedRuntimeIntent='running',
               errorDomain='WKExtendedRuntimeSessionErrorDomain', errorCode='3',
-              underlyingErrorDomain='CarouselSessionError', underlyingErrorCode='12',
               errorDescription='private description', classDetails='private class details'),
         event('automatic_restart_failed', .345, runtimeID='runtime-new', savedRuntimeIntent='manualRecovery'),
     ]
@@ -278,11 +277,19 @@ class FailedLaunchReportChecks(unittest.TestCase):
             'event': 'runtime_invalidated', 'launchID': 'new', 'runtimeID': 'runtime-new',
             'phase': 'starting', 'appState': 'active', 'savedRuntimeIntent': 'running',
             'reason': 'error', 'reasonCode': '-1', 'errorDomain': 'WKExtendedRuntimeSessionErrorDomain',
-            'errorCode': '3', 'underlyingErrorDomain': 'CarouselSessionError', 'underlyingErrorCode': '12',
+            'errorCode': '3',
             'launchElapsedSeconds': .344,
             'start': {'appState': 'active', 'sceneState': 'active', 'luminanceReduced': 'false',
                       'didStartObserved': False, 'launchElapsedSeconds': .168},
         })
+
+    def test_underlying_error_is_preserved_when_the_journal_provides_one(self):
+        rows = awake_relaunch_rejection()
+        rows[-2]['details'].update(underlyingErrorDomain='NSPOSIXErrorDomain', underlyingErrorCode='5')
+        with self.assertRaises(smoke.RuntimeEvidenceFailure) as failure:
+            smoke.launch_evidence(rows, set(), 'classProgress', intent='running')
+        self.assertEqual(failure.exception.evidence['underlyingErrorDomain'], 'NSPOSIXErrorDomain')
+        self.assertEqual(failure.exception.evidence['underlyingErrorCode'], '5')
 
     def test_generic_persistence_error_still_fails_without_a_claimed_runtime_start(self):
         rows = launch_events('stopped') + [event('persistence_write_failed', .344,
