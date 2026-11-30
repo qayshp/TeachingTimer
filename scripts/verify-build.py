@@ -35,7 +35,10 @@ def ci_identity():
     return {key: os.environ.get(variable, '') for key, variable in fields.items()}
 
 
-def run_step(name, command, output, timeout=1200):
+def run_step(name, command, output, timeout=None):
+    # The two-size matrix includes independent lifecycle and accessibility budgets.
+    if timeout is None:
+        timeout = 1800 if name == 'simulator-smoke' else 1200
     started = time.monotonic()
     record = {'name': name, 'command': command, 'startedAt': datetime.now(timezone.utc).isoformat()}
     with (output / (name + '.log')).open('wb') as log:

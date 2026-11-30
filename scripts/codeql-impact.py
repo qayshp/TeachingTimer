@@ -11,7 +11,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 CODEQL_FILES = {
-    "scripts/codeql-impact.py", "scripts/change-impact.py",
+    "scripts/codeql-impact.py", "scripts/change-impact.py", "scripts/workflow-impact.sh",
     ".github/workflows/codeql.yml", ".github/workflows/codeql.yaml",
     ".github/codeql-config.yml", ".github/codeql-config.yaml",
 }

@@ -40,13 +40,7 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          if [ "$EVENT_NAME" = pull_request ]; then
-            python3 scripts/change-impact.py --base "$PR_BASE" --head "$PR_HEAD" --output "$GITHUB_OUTPUT"
-          elif [ "$EVENT_NAME" = push ] && [ -n "$PUSH_BEFORE" ] && ! echo "$PUSH_BEFORE" | grep -q '^0\+$'; then
-            python3 scripts/change-impact.py --base "$PUSH_BEFORE" --head "$GITHUB_SHA" --output "$GITHUB_OUTPUT"
-          else
-            python3 scripts/change-impact.py --all --output "$GITHUB_OUTPUT"
-          fi
+          sh scripts/workflow-impact.sh scripts/change-impact.py
 
   lightweight:
     name: Repository and Python checks

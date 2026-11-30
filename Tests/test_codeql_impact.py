@@ -45,7 +45,7 @@ class CodeQLImpactChecks(unittest.TestCase):
 
     def test_codeql_configuration_and_router_edits_force_swift(self):
         for path in (
-            "scripts/codeql-impact.py", "scripts/change-impact.py",
+            "scripts/codeql-impact.py", "scripts/change-impact.py", "scripts/workflow-impact.sh",
             ".github/workflows/codeql.yml", ".github/workflows/codeql.yaml",
             ".github/codeql-config.yml", ".github/codeql-config.yaml",
             ".github/codeql/swift-config.yml", ".github/codeql/queries/Custom.ql",
