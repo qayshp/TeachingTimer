@@ -40,7 +40,7 @@ struct SupportView: View {
                         let summary = report.summary
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Prepared \(summary.generatedAt.formatted(date: .abbreviated, time: .shortened))")
-                            Text("\(summary.window.title) · \(summary.events) events")
+                            Text("\(summary.window.title) · \(DiagnosticReportFormat.eventCountText(summary.events))")
                             Text("Watch build \(summary.build)")
                         }.font(.caption)
                         Button("Email support") {
