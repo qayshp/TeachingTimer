@@ -77,6 +77,10 @@ and reference FB25329139 in a new report if needed. The November 13 developer
 image metadata error is a separate symptom. The November 21 inspection made no
 submission or device capture. [Project issue](https://github.com/qayshp/TeachingTimer/issues/5)
 
+## November 19–20 song-progress follow-up
+
+Feedback Assistant confirmed the evidence upload to **FB25379883** at 23:48 PST on November 19. The nine Watch/iPhone screen pairs compare Teaching Timer, a bare `NowPlayingView`, Apple’s workout sample and the standalone Now Playing app. The report also received the validated 159 MB Watch sysdiagnose at 00:01 PST on November 20. The internal cause remains open. [Physical comparison and reproduction procedure](MEDIA_PROGRESS_INCIDENT_2026-11-19.md).
+
 ## November 13 silencing evidence
 
 The [new physical incident](VOLUME_INCIDENT_2026-11-13.md) now has matched,

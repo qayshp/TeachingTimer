@@ -4,7 +4,7 @@ The October 31 plan below describes a supervised run. A subsequent physical
 comparison reproduced frozen progress in the bare embedded Now Playing view and
 Apple’s workout sample, while Apple’s standalone Now Playing app advanced on the
 same playback. Apple received the comparison and a Watch sysdiagnose under
-FB25379883. Use the [minimal probe and comparison](https://github.com/qayshp/TeachingTimer/pull/37)
+FB25379883. Use the [minimal probe and comparison](MEDIA_PROGRESS_INCIDENT_2026-11-19.md)
 when checking a new watchOS version. For the separate timer-volume drop, use
 the [Control A and Isolated B comparison](ROADMAP.md#next-work).
 

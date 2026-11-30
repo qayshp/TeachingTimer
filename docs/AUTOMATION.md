@@ -22,7 +22,7 @@ small and large Watches serially and exercises real app launches, runtime recove
 and class retirement. Omit that flag for build-only
 verification. Run smaller commands when iterating; use complete verification
 for a candidate. The output directory must be new.
-The separate Simulator-tools check compiles all four diagnostic fixtures,
+The separate Simulator-tools check compiles all five diagnostic fixtures,
 four UI-inspection helpers and the OCR smoke fixture. It does not launch them or produce audio. The
 screen-text smoke check then runs the compiled OCR helper against two synthetic
 images; it does not launch an app or Simulator.
@@ -56,7 +56,7 @@ Private ignored evidence is outside repository validation.
 GitHub Actions runs the noninteractive verification with its recorded toolchain.
 Watch checks and manual release verification compile and run the booted Watch
 smoke check described below. Automatic releases reuse the completed, exact-source
-Watch result rather than repeat that entire pass. Verification also compiles the four diagnostic fixtures and
+Watch result rather than repeat that entire pass. Verification also compiles the five diagnostic fixtures and
 four UI-inspection helpers, then run the `screen-text-smoke` stage. Both workflows
 retain its synthetic images, expected labels, raw OCR output, stderr and result
 report for 14 days, including failures. The Swift model/controller suites are separate host

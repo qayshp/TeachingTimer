@@ -542,7 +542,7 @@ Full verification boots disposable small and large Watch Simulators; no physical
 device is contacted. Reuse reads a validated report; signed publishing still
 creates and verifies its own archive/export from immutable source. It never
 reuses a Simulator binary or unsigned archive as a signed release.
-Verification also compiles the four standalone diagnostic fixtures and four
+Verification also compiles the five standalone diagnostic fixtures and four
 Simulator-inspection helpers through `scripts/check-simulator-tools.sh`; it
 does not exercise their audio, sharing or UI behavior.
 

@@ -41,6 +41,7 @@ overrides, exact-source handoff and preview commands.
 | [Phone audio fixture](../tools/phone-audio-probe/README.md) | Bounded native playback and remote-command evidence, independent of TeachingTimer. |
 | [Native volume probe](../tools/native-volume-probe/README.md) | Isolated companion-volume experiment. |
 | [Count label comparison](COUNT_LABEL_COMPARISON.md) | Matched 40 mm and 49 mm captures, accessible control labels and tap results. |
+| [Now Playing progress probe](../tools/now-playing-progress-probe/README.md) | Bare WatchKit view and [matched hardware comparison](MEDIA_PROGRESS_INCIDENT_2026-11-19.md). |
 | [Timeline probe](../tools/timeline-clock-probe/README.md) | Isolated Always-On clock experiment. |
 | [Diagnostic sharing probe](../tools/diagnostic-share-probe/README.md) | Historical native Watch sharing experiment; Simulator attachment staging, not receipt. |
 | [Diagnostic sharing plan](DIAGNOSTIC_EXPORT_PLAN.md) | Current companion route plus the superseded native Watch share-sheet design. |

@@ -36,7 +36,8 @@ MAC_TOOL_FILES = {
 }
 MAC_PROBE_PREFIXES = (
     "tools/phone-audio-probe/", "tools/native-volume-probe/",
-    "tools/timeline-clock-probe/", "tools/diagnostic-share-probe/", "tools/watch-face-checks/",
+    "tools/timeline-clock-probe/", "tools/diagnostic-share-probe/",
+    "tools/watch-face-checks/", "tools/now-playing-progress-probe/",
 )
 
 
