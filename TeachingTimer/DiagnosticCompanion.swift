@@ -38,6 +38,10 @@ final class DiagnosticCompanion: NSObject, ObservableObject, WCSessionDelegate {
         .first.map(DiagnosticInbox.Store.init(applicationSupport:))
     @Published private(set) var received: DiagnosticInbox.Receipt?
 
+    func restoreSavedReportIfNeeded() {
+        if received == nil { received = inbox?.restoreIfNeeded() }
+    }
+
     func deleteReport(_ id: UUID) throws -> Bool {
         guard let inbox else { return false }
         defer { received = inbox.current }
@@ -76,6 +80,11 @@ final class DiagnosticCompanion: NSObject, ObservableObject, WCSessionDelegate {
         installed = transport.isCompanionAppInstalled
         if !requesting { status = installed == true ? "Ready to send to iPhone." : "Install Teaching Timer on your iPhone to email reports. The phone app is optional for teaching." }
 #else
+        guard transport.isPaired else {
+            installed = false
+            if !requesting { status = "No Apple Watch is paired with this iPhone." }
+            return
+        }
         installed = transport.isWatchAppInstalled
         if !requesting { status = installed == true ? "Ready to request a report." : "Install Teaching Timer on your paired Watch." }
 #endif

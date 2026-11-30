@@ -173,6 +173,44 @@ import Foundation
         _ = DiagnosticInbox.Exports(temporaryDirectory: temporary)
         precondition(!FileManager.default.fileExists(atPath: abandoned.url.path), "An expired orphan must be cleaned after restart")
 
+        // Simulate a protected report becoming readable after the store has
+        // opened. A foreground retry recovers it without changing the identity
+        // used by an ongoing export or deletion confirmation.
+        let delayed = DiagnosticInbox.Store(applicationSupport: temporary)
+        precondition(delayed.current == nil)
+        let destination = temporary.appendingPathComponent("ReceivedDiagnostics").appendingPathComponent(DiagnosticInbox.fileName)
+        try! olderData.write(to: destination)
+        let restored = delayed.restoreIfNeeded()!
+        precondition(restored.data == olderData && delayed.restoreIfNeeded()?.id == restored.id)
+        try! delayed.install(replacement)
+        precondition(delayed.restoreIfNeeded()?.id == replacement.id)
+        precondition(try! delayed.delete(replacement.id))
+        precondition(delayed.restoreIfNeeded() == nil)
+
+        // An unreadable destination must not be mistaken for a missing one,
+        // even if a separate, readable legacy report exists. A symlink loop
+        // simulates a path-access error independently of the test user's privileges.
+        let folder = destination.deletingLastPathComponent()
+        let inaccessible = temporary.appendingPathComponent("unavailable", isDirectory: true)
+        try! data.write(to: destination)
+        try! olderData.write(to: legacy)
+        try! FileManager.default.moveItem(at: folder, to: inaccessible)
+        try! FileManager.default.createSymbolicLink(at: folder, withDestinationURL: folder)
+        let protectedStore = DiagnosticInbox.Store(applicationSupport: temporary)
+        precondition(protectedStore.restoreIfNeeded() == nil, "Wait for the current report instead of loading stale bytes")
+        precondition(try! Data(contentsOf: legacy) == olderData)
+        try! FileManager.default.removeItem(at: folder)
+        try! FileManager.default.moveItem(at: inaccessible, to: folder)
+        let unlocked = protectedStore.restoreIfNeeded()!
+        precondition(unlocked.data == data && !FileManager.default.fileExists(atPath: legacy.path))
+        try! FileManager.default.moveItem(at: folder, to: inaccessible)
+        try! FileManager.default.createSymbolicLink(at: folder, withDestinationURL: folder)
+        do { _ = try protectedStore.delete(unlocked.id); preconditionFailure("Deletion must not report success for an inaccessible path") } catch {}
+        precondition(protectedStore.current?.id == unlocked.id)
+        try! FileManager.default.removeItem(at: folder)
+        try! FileManager.default.moveItem(at: inaccessible, to: folder)
+        precondition(try! protectedStore.delete(unlocked.id))
+
         // A blocked migration/save leaves the existing report available.
         let blockedSupport = temporary.appendingPathComponent("blocked-support", isDirectory: true)
         try! FileManager.default.createDirectory(at: blockedSupport, withIntermediateDirectories: true)

@@ -1,18 +1,21 @@
 # Supervised physical media test setup
 
-Plan approved for preparation October 31, 2026; execution is not started or
-scheduled. No playback, device installation or overnight automation is performed
-by this document. Current teaching build: consult [verification](../DEVELOPMENT_STATUS.md).
+The October 31 plan below describes a supervised run. A subsequent physical
+comparison reproduced frozen progress in the bare embedded Now Playing view and
+Apple’s workout sample, while Apple’s standalone Now Playing app advanced on the
+same playback. Apple received the comparison and a Watch sysdiagnose under
+FB25379883. Use the [minimal probe and comparison](https://github.com/qayshp/TeachingTimer/pull/37)
+when checking a new watchOS version. For the separate timer-volume drop, use
+the [Control A and Isolated B comparison](ROADMAP.md#next-work).
 
 ## Purpose
 
-Capture stale native progress with working Pause/volume, compare the build-25
-wake-refresh mitigation, and produce a small reproducible case for Apple
-FB25379883. Keep blank media, focus loss and silencing as separate test cases.
-Paired Simulator media discovery remains blocked by FB25294079. Preserve the
-[October 30 incident](MEDIA_PROGRESS_INCIDENT_2026-10-30.md) and its raw originals.
+Compare steady song progress, the update after page reentry, and the build-25
+wake refresh. Record whether Pause and volume still work. Paired Simulator
+media discovery remains open under FB25294079. The [October 30 incident](MEDIA_PROGRESS_INCIDENT_2026-10-30.md)
+records the original classroom observations.
 
-## First supervised session: approximately 20–30 minutes
+## Supervised comparison (20–30 minutes)
 
 | Step | Action | Evidence / exit condition |
 | --- | --- | --- |

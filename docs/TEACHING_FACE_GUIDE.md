@@ -98,10 +98,10 @@ priority. The preference stays enabled.
 ## Three independent things
 
 **Class schedule** is the saved start, duration and finish. Default Start uses a
-60-minute class and the suggested quarter-hour. Before the last two minutes of
-a quarter-hour, the suggestion uses the preceding boundary; at `:13` or `:14`
-it uses the next. Check that suggestion when opening early or late. Custom
-schedule changes only this class.
+60-minute class. The suggested start is usually the preceding quarter-hour.
+If the next quarter-hour is two minutes away or closer, the app suggests it
+instead. For example, opening at 6:40 suggests 6:30 and opening at 6:43
+suggests 6:45. Custom schedule changes only this class.
 
 **Session** is the mindfulness runtime that helps keep the app available and
 the clock updating wrist-down. **Stop session** leaves the class intact.
@@ -147,7 +147,9 @@ away and back to refresh its position; it can stall again. Eligible longer
 wrist-down intervals also trigger a bounded refresh on wake. Use audible music
 as a cross-check before timing a pause to the end of a song.
 
-If playback continues silently, use the iPhone's volume controls; avoid repeated
-blind Crown adjustments. These are recovery steps, not guarantees. See the
+If the timer lowers or mutes the sound while playback continues, swipe to the
+media page. Check that it shows the iPhone track and try one small Crown increase.
+This restored volume during class on USB-C. The iPhone’s volume buttons are also
+available. See the
 [first-class guide](TESTER_GUIDE.md) for setup and [support](../SUPPORT.md) for
 reporting an incident after class.

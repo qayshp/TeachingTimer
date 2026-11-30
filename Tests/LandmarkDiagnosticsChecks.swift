@@ -55,16 +55,34 @@ import Foundation
         let afterEmptyFlush = try Data(contentsOf: retryURL)
         assert(afterEmptyFlush == firstWrite) // Empty flush adds no duplicates.
 
+        // A fresh writer cannot assume an inaccessible journal is empty. When
+        // the directory returns, merge its saved history with the pending events.
+        let savedDirectory = directory.appendingPathComponent("previous-classes")
+        try FileManager.default.moveItem(at: blockedParent, to: savedDirectory)
+        try sentinel.write(to: blockedParent)
+        let returning = LandmarkDiagnostics(url: retryURL, capacity: 5)
+        returning.record("after-class", details: [:])
+        await returning.flush()
+        let inaccessible = await returning.snapshot()
+        assert(inaccessible.lastWriteFailed && inaccessible.pendingEventCount == 1)
+        try FileManager.default.removeItem(at: blockedParent)
+        try FileManager.default.moveItem(at: savedDirectory, to: blockedParent)
+        await returning.flush()
+        let mergedBytes = try Data(contentsOf: retryURL)
+        let merged = try decoder.decode([LandmarkDiagnostics.Event].self, from: mergedBytes)
+        assert(merged.map(\.event) == retried.map(\.event) + ["after-class"],
+               "Retry overwrote previously saved class history")
+
         // A report snapshot reads the known journal without making an export
         // mutate or repair it. A fresh writer must load existing history even
         // though there are no pending events to flush.
-        let readOnly = LandmarkDiagnostics(url: retryURL, capacity: 3)
+        let readOnly = LandmarkDiagnostics(url: retryURL, capacity: 5)
         let readOnlySnapshot = await readOnly.snapshot()
-        assert(readOnlySnapshot.events.map(\.event) == retried.map(\.event))
+        assert(readOnlySnapshot.events.map(\.event) == merged.map(\.event))
         assert(readOnlySnapshot.sourceStatus == .available)
         assert(readOnlySnapshot.pendingEventCount == 0 && !readOnlySnapshot.lastWriteFailed)
-        let afterSnapshot = try Data(contentsOf: retryURL)
-        assert(afterSnapshot == firstWrite)
+        let reopenedBytes = try Data(contentsOf: retryURL)
+        assert(reopenedBytes == mergedBytes)
 
         let absentURL = directory.appendingPathComponent("not-created/journal.json")
         let absent = await LandmarkDiagnostics(url: absentURL).snapshot()

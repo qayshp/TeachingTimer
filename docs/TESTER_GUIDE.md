@@ -25,7 +25,7 @@ Watch app needs no account. Try the checks below outside class first.
 1. Open **Start class**. Check the suggested start and end, then press the large
    **Start class** button for the usual 60 minutes. **Custom schedule** changes
    only this class. **Cancel** discards the draft. Opening at 1:10 suggests
-   1:00. Use **+15 min** if the class is scheduled for 1:15.
+   1:00. For a 1:15 start, choose **Custom schedule → +15 min → Start class**.
    Starting also requests a mindfulness session to help keep the app available
    and support wrist-down updates. When the face says **Session off**, tap
    **Resume** to request the session. Your saved class schedule is preserved.
@@ -52,8 +52,10 @@ for song timing.
   the page is blank, swipe away and back. This may update the displayed
   position once. Pause and volume can still work while progress is stale.
 - Tap the timer's volume display if Crown volume stops responding. A brief ring
-  acknowledges the refresh request. Check whether the sound changes. If
-  playback continues silently, try the iPhone's volume controls.
+  acknowledges the refresh request. Check whether the sound changes.
+- If playback continues but the sound drops, swipe left to the media page. Check
+  that it shows the iPhone track and try a small Crown increase there. You can
+  also raise the volume with the iPhone’s buttons.
 - **Class → Stop session** keeps class timing. **Resume** on the face or
   **Class → Resume session** requests a mindfulness session for wrist-down updates.
   Reopening can recover a session that was meant to run. An intentional Stop

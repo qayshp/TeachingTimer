@@ -124,6 +124,8 @@ struct SharedClockPage: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Start class").accessibilityIdentifier("class-start")
         } else {
+            let status = faceStatus
+            let countState = landmarks.isActive ? (landmarks.configuration.hapticsEnabled ? "Counting" : "Visual count") : "Ready"
             HStack(spacing: 4) {
                 Button {
                     if landmarks.isActive { landmarks.cancel() }
@@ -135,9 +137,9 @@ struct SharedClockPage: View {
                             Text(landmarks.isActive ? "Stop" : "Count").fixedSize()
                             Image(systemName: landmarks.isActive ? "stop.fill" : "timer")
                         }
-                        .font(.system(size: min(labelSize, session.isActive ? (faceStatus.isEmpty ? 22 : 17) : 14), weight: .semibold))
-                        if !faceStatus.isEmpty {
-                            Text(faceStatus)
+                        .font(.system(size: min(labelSize, session.isActive ? (status.isEmpty ? 22 : 17) : 14), weight: .semibold))
+                        if !status.isEmpty {
+                            Text(status)
                                 // Keep count information with the count control;
                                 // the separate session action explains recovery.
                                 .font(.system(size: min(labelSize, session.isActive ? 12 : 10)))
@@ -156,9 +158,8 @@ struct SharedClockPage: View {
                 }
                 .buttonStyle(.plain).accessibilityIdentifier("metronome-toggle")
                 .accessibilityLabel(landmarks.isActive ? "Stop count" : "Start one-minute count")
-                .accessibilityValue((landmarks.isActive ? (landmarks.configuration.hapticsEnabled ? "Counting" : "Visual count") : "Ready")
-                    + (faceStatus.isEmpty ? "" : ". " + faceStatus))
-                .accessibilityHint("Six ten-second landmarks. Tap again to stop.")
+                .accessibilityValue(status.isEmpty || status == countState ? countState : "\(countState). \(status)")
+                .accessibilityHint(landmarks.isActive ? "Stops only the count." : "Six ten-second landmarks.")
                 if !session.isActive {
                     Button { guard !retireOldClass() else { return }; session.start() } label: {
                         VStack(spacing: 1) {

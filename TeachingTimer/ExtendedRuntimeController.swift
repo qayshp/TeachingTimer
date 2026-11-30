@@ -142,7 +142,9 @@ final class ExtendedRuntimeController: NSObject, ObservableObject {
     }
     var statusText: String {
         switch phase {
-        case .idle: ""
+        case .idle:
+            // Relaunch retains the need for a manual start, but no native failure details.
+            needsRestart && intentStore.value?.state == .manualRecovery ? "Wrist-down session off" : ""
         case .starting: "Starting session…"
         case .running: "Session active"
         case .expiring:

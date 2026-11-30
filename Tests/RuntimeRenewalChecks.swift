@@ -100,7 +100,7 @@ final class WKExtendedRuntimeSession {
         // Early active handoff: no overlap, only one invalidate request.
         let early = try controller()
         assert(early.actionTitle(hasClass: false) == "Start class")
-        assert(early.actionTitle(hasClass: true) == "Start session")
+        assert(early.actionTitle(hasClass: true) == "Start session" && early.statusText.isEmpty)
         early.start()
         assert(early.actionTitle(hasClass: true) == "Starting…")
         let first = WKExtendedRuntimeSession.instances.last!
@@ -641,6 +641,8 @@ final class WKExtendedRuntimeSession {
                             retryLaunch.applicationStateChanged("active")
                             retryLaunch.applicationBecameActive(); retryLaunch.applicationBecameActive()
                             assert(RuntimeIntentStore(defaults: defaults).value == expected)
+                            assert(retryLaunch.statusText == "Wrist-down session off")
+                            assert(retryLaunch.actionTitle(hasClass: true) == "Start session")
                         } else {
                             recovery.confirmStart(); await drain()
                             assert(reopened.phase == .running && !reopened.needsRestart)
@@ -651,8 +653,13 @@ final class WKExtendedRuntimeSession {
                     } else {
                         assert(WKExtendedRuntimeSession.instances.count == before)
                         assert(defaults.data(forKey: "teachingRuntimeIntent.v1") == originalIntentBytes)
-                        if state == .stopped { assert(reopened.phase == .stopped && !reopened.needsRestart) }
-                        else { assert(reopened.needsRestart && !reopened.isActive) }
+                        if state == .stopped {
+                            assert(reopened.phase == .stopped && !reopened.needsRestart)
+                            assert(reopened.statusText == "Session stopped")
+                        } else {
+                            assert(reopened.needsRestart && !reopened.isActive)
+                            assert(reopened.statusText == "Wrist-down session off")
+                        }
                     }
                     assert(defaults.data(forKey: "teachingClassContext.v1") == originalClassBytes)
                     assert(ClassStore(defaults: defaults).context == savedClass)

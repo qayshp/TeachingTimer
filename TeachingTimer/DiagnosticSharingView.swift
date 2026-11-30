@@ -31,13 +31,13 @@ struct DiagnosticSharingView: View {
                     Button { companion.send(prepared.file.url) } label: {
                         VStack(spacing: 4) {
                             Text("Send to iPhone").font(.headline)
-                            Text("\(prepared.report.eventCount) events").font(.caption)
+                            Text(DiagnosticReportFormat.eventCountText(prepared.report.eventCount)).font(.caption)
                         }
                     }
                     .buttonStyle(.borderedProminent)
                     .disabled(companion.installed != true)
                     .accessibilityLabel("Send report to iPhone")
-                    .accessibilityValue("\(prepared.report.eventCount) events, \(prepared.report.window.title)")
+                    .accessibilityValue("\(DiagnosticReportFormat.eventCountText(prepared.report.eventCount)), \(prepared.report.window.title)")
                     connectionSummary
                 } footer: {
                     Text("Review and email it from the iPhone app. Nothing is emailed automatically.")
@@ -133,7 +133,7 @@ struct DiagnosticSharingView: View {
     @ViewBuilder
     private func summary(_ prepared: Prepared) -> some View {
         Section("Report summary") {
-            Text("\(prepared.report.eventCount) events · \(ByteCountFormatter.string(fromByteCount: Int64(prepared.file.byteCount), countStyle: .file))")
+            Text("\(DiagnosticReportFormat.eventCountText(prepared.report.eventCount)) · \(ByteCountFormatter.string(fromByteCount: Int64(prepared.file.byteCount), countStyle: .file))")
             if let start = prepared.report.actualStart, let end = prepared.report.actualEnd {
                 Text("From \(start.formatted(date: .abbreviated, time: .standard))")
                 Text("To \(end.formatted(date: .abbreviated, time: .standard))")
@@ -145,7 +145,7 @@ struct DiagnosticSharingView: View {
         }
         ForEach(prepared.report.journals, id: \.source) { journal in
             Section(journal.source.displayName) {
-                Text("\(journal.events.count) events")
+                Text(DiagnosticReportFormat.eventCountText(journal.events.count))
                 if journal.status == .oversized {
                     Text("This journal was too large to read safely. This report is incomplete.")
                 } else if journal.status != .available {
@@ -156,7 +156,7 @@ struct DiagnosticSharingView: View {
                     Text("The latest journal save failed. Available events in memory are included.")
                 }
                 if journal.excludedAfterCutoff > 0 {
-                    Text("\(journal.excludedAfterCutoff) events dated after this report were excluded.")
+                    Text("Excluded \(DiagnosticReportFormat.eventCountText(journal.excludedAfterCutoff)) dated after this report.")
                 }
                 if journal.omittedEvents > 0 || journal.omittedFields > 0 {
                     Text("Privacy filter — omitted events: \(journal.omittedEvents); fields: \(journal.omittedFields).")
@@ -169,7 +169,7 @@ struct DiagnosticSharingView: View {
     private func preview(_ report: DiagnosticReport.Report) -> some View {
         List {
             Section {
-                Text("The latest 20 included events from each journal are shown here. The file includes all \(report.eventCount) events in its summary.")
+                Text("Preview shows up to 20 recent events per journal. The file contains \(DiagnosticReportFormat.eventCountText(report.eventCount)).")
             }
             ForEach(report.journals, id: \.source) { journal in
                 Section(journal.source.displayName) {

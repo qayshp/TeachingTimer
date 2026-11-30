@@ -10,6 +10,10 @@ import Foundation
 enum DiagnosticReportFormat {
     static let maximumBytes = 2 * 1024 * 1024
 
+    static func eventCountText(_ count: Int) -> String {
+        count == 1 ? "1 event" : "\(count.formatted()) events"
+    }
+
     enum Window: String, CaseIterable, Codable, Identifiable, Sendable {
         case lastTwoHours, lastDay, allRetained
 
