@@ -15,13 +15,15 @@ changes update it. Sending queues a file, with one outstanding transfer allowed.
 Queued files are protected from normal report-cache cleanup. A completed transfer
 is not email delivery. The iPhone copies the temporary file before the delegate
 returns, bounds input at 2 MiB, checks JSON, and retains only the latest report.
-It restores that report after reopening and offers deletion. Email support uses
+If the saved report is inaccessible while the iPhone is locked, opening the
+app after unlock retries the read. Email support uses
 Apple Mail with recipient, subject, body and JSON attachment prefilled. No server
 or account is added. Phone Report options → Export received report supports alternative mail apps.
 Received reports and Email support appear before new-request controls. Contact
 support can open an email without a report; About & privacy is a secondary page.
-Deletion requires confirmation and checks the saved report summary again before
-proceeding. On Watch, Report details holds the full summary
+If Mail cannot queue the email, the app tells the user. The saved report stays
+available for another attempt or export. Deletion requires confirmation and checks
+that the report is still the one the user selected. On Watch, Report details holds the full summary
 and event previews; Connection details is a separate page.
 The receipt message names **Saved report** rather than relying on above/below.
 Connection activity is shown newest first on both devices, retaining the latest

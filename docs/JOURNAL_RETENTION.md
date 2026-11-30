@@ -73,3 +73,12 @@ writer queue scheduling and the atomic write, with the normal batching delay
 excluded. Subsequent flush time scaled roughly with file size in this run.
 Classroom event frequency, main-thread responsiveness and battery effects
 remain unmeasured. [Performance issue #15](https://github.com/qayshp/TeachingTimer/issues/15)
+
+## Recovering from a temporary file error
+
+All three Watch journals use the same writer. If a new writer cannot read its
+saved file, it keeps recent events in its bounded buffer and retries the read
+on a later flush. When the file becomes accessible, it merges the saved and
+pending events before writing. Only a decoding failure after a successful read
+starts corrupt-file backup and recovery. Pending events can still be lost if
+the process ends before a successful flush.

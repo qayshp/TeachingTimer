@@ -1,6 +1,6 @@
 # Active roadmap
 
-Updated November 28, 2026 after the volume and public-beta documentation review.
+Updated November 30, 2026 after reviewing classroom recovery and the support flow.
 GitHub issues own the task
 checklists; this page owns their order. [Current status](../DEVELOPMENT_STATUS.md)
 owns build, installation and distribution facts.
@@ -16,7 +16,7 @@ owns build, installation and distribution facts.
 | P1 — [#27](https://github.com/qayshp/TeachingTimer/issues/27) | Awake-relaunch runtime rejection | Compare cold/running-process relaunch timing against the captured hosted failure; verify a bounded correction without weakening the runtime assertion. |
 | P1 — [#10](https://github.com/qayshp/TeachingTimer/issues/10) | Release-critical hardware validation | Supervised media/route/count checks, teaching-length renewal and battery results, readable controls and accessibility. Requires coordinated physical use. |
 | P1 — [#11](https://github.com/qayshp/TeachingTimer/issues/11) | External beta installation | Build 37 was the eligible public build on November 26. Verify a new tester's install, update and support experience. |
-| P1 — [#26](https://github.com/qayshp/TeachingTimer/issues/26) | Private tester journal sharing | Optional companion and filtered export implemented; two deliveries verified, including later-build Watch-initiated export. A physical development build passed phone request, first Mail composition and local file export. Retest interruptions and upgrade preservation. [Validation](OPTIONAL_COMPANION.md). |
+| P1 — [#26](https://github.com/qayshp/TeachingTimer/issues/26) | Private tester journal sharing | Support received reports requested from iPhone and prepared on Watch. A physical development build passed phone request, first Mail composition and local file export. Retest interruptions and upgrade preservation. [Validation](OPTIONAL_COMPANION.md). |
 | P1 — [#14](https://github.com/qayshp/TeachingTimer/issues/14) | Contribution and release safeguards | Main still has no required-check enforcement. Define a practical recovery/bypass policy; retain durable source tags/notes after workflow artifacts expire. |
 | P2 — [#24](https://github.com/qayshp/TeachingTimer/issues/24) | Release ordering | Exact-source Watch verification reuse and fixed PST build timestamps stable across reruns are implemented. Define source ordering and serialize publishers across automatic and manual releases. |
 | P2 — [#17](https://github.com/qayshp/TeachingTimer/issues/17) | Transient missing Simulator controls | Keep original early/delayed captures and separate capture timing, dim state and actual missing pixels. The Ultra outline checker is calibrated with regression coverage; older early-rendering observations still merit follow-up. |
@@ -89,9 +89,9 @@ follow-ups and owner evidence. Retain its reopen criteria. **#2 Crown volume**
 is reopened for the November 12 timer-control failure despite refresh, page
 return and force-close recovery attempts. The earlier refocus correction remains
 valid historical evidence; the recurrent symptom has no established shared cause.
-**#3 silencing** remains for one bounded volume exercise on the previously
-affected available routes; passing that alongside normal use can justify
-closure without a universal route guarantee. **#6 paired Simulator media** awaits
+**#3 silencing** remains open after two logged USB-C incidents. Three later
+USB-C classes worked. The P0 comparison above tests whether changing the timer
+volume host affects the first Crown adjustment on a route that failed. **#6 paired Simulator media** awaits
 Apple support guidance. **#5 connection failures** needs a CoreDevice capture at the next failure.
 The November 27 reply was verified and the requested logging profiles are in place.
 TestFlight provides a separate installation path.

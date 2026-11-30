@@ -9,7 +9,7 @@ Simulator results, physical observations and unverified mitigations.
 | --- | --- | --- |
 | [#1 Blank native media](https://github.com/qayshp/TeachingTimer/issues/1) | FB25305069 | **Resolved November 6** by preventive view recreation, supported by no recent physical recurrence and a passing service-loss recovery capture. Current originals contain Not Playing; an initial preview misreading was corrected. Apple's root cause/status is separate; reopen on recurrence. |
 | [#2 Crown volume response](https://github.com/qayshp/TeachingTimer/issues/2) | FB25329167 | **Reopened November 13** after build-39 physical timer-volume failure on Apple Music/USB despite recovery attempts. The former refocus regression's correction remains historical evidence; a shared cause is unproven. [Current incident and limits](VOLUME_INCIDENT_2026-11-12.md). Silencing remains #3. |
-| [#3 Unexpected audio silencing](https://github.com/qayshp/TeachingTimer/issues/3) | FB25747428 | **Recurred November 26** on the build-67 candidate with Apple Music/USB-C. Paired logs match a sharp drop to the timer's earlier volume and recovery in Now Playing. The retained requests are above zero. The [November 13 incident](VOLUME_INCIDENT_2026-11-13.md) separately records a literal zero request and USB mute. The original-adapter [A/B](https://github.com/qayshp/TeachingTimer/pull/33) is pending. [Submitted evidence and limits](APPLE_FEEDBACK.md#november-26-volume-drop-on-the-10-candidate). |
+| [#3 Unexpected audio silencing](https://github.com/qayshp/TeachingTimer/issues/3) | FB25747428 | **Recurred November 26** on the build-67 candidate with Apple Music/USB-C. Paired logs match a sharp drop to the timer's earlier volume and recovery in Now Playing. The retained requests are above zero. The [November 13 incident](VOLUME_INCIDENT_2026-11-13.md) separately records a literal zero request and USB mute. The [A/B](https://github.com/qayshp/TeachingTimer/pull/33) on the November 26 adapter is pending. The two physical adapters shared a USB audio identifier. [Submitted evidence and limits](APPLE_FEEDBACK.md#november-26-volume-drop-on-the-10-candidate). |
 | [#4 Always-On seconds-hand backstep](https://github.com/qayshp/TeachingTimer/issues/4) | FB25329087 | **Closed as fixed, November 6.** Builds 33–34 correct the reproduced precision and moving-anchor mechanisms. Follow-up recordings show no backward ticks; the owner reports no recent physical recurrence. [Evidence and resolution](ALWAYS_ON_HAND_TRANSITION.md#resolution--november-6). Reopen on recurrence. Apple status is separate; follow-up not sent. |
 | [#5 Watch developer connection failures](https://github.com/qayshp/TeachingTimer/issues/5) | FB25329139 | A November 27 reply records a newer same-app retry at the remote installation stage. Logging profiles are in place; the requested capture at the next failure is pending. [Apple follow-up](APPLE_FEEDBACK.md#november-27-watch-developer-connection-reply). |
 | [#6 Paired Simulator media discovery](https://github.com/qayshp/TeachingTimer/issues/6) | FB25294079 | No known-working companion-media baseline; Apple support clarification remains needed. |
@@ -42,7 +42,7 @@ hosted results from that review.
 - [#9 Runtime intended use](https://github.com/qayshp/TeachingTimer/issues/9)
 - [#10 Physical reliability/battery/accessibility](https://github.com/qayshp/TeachingTimer/issues/10)
 - [#11 First external beta and release readiness](https://github.com/qayshp/TeachingTimer/issues/11)
-- [#26 Private tester journal sharing](https://github.com/qayshp/TeachingTimer/issues/26): optional companion implemented; two support-email deliveries verified, including a later-build Watch-prepared report. [Flow and remaining gates](OPTIONAL_COMPANION.md). No upload service is added.
+- [#26 Private tester journal sharing](https://github.com/qayshp/TeachingTimer/issues/26): support received emailed reports from both phone-requested and Watch-initiated transfers. [Flow and remaining gates](OPTIONAL_COMPANION.md). No upload service is added.
 - [#14 Release traceability and contribution safeguards](https://github.com/qayshp/TeachingTimer/issues/14)
 - [#15 Runtime invariants and performance baseline](https://github.com/qayshp/TeachingTimer/issues/15): invariant table and seeded tests implemented; [synthetic Watch writer baseline](JOURNAL_RETENTION.md#november-26-physical-writer-benchmark) recorded. Render cost, classroom workload and battery remain open.
 - [#30 Screenshot OCR stability](https://github.com/qayshp/TeachingTimer/issues/30): fixed by bounded CPU-backed fast recognition, exact multi-scale corroboration and observed icon/label pairs. Full SE/Ultra actions pass; CI executes real recognition on nine synthetic labels. [Evidence](REVIEW_2026-11-12.md#screenshot-ocr-follow-up).
@@ -88,8 +88,3 @@ precision/anchor comparisons, bounded runtime-recovery results, and October
 30–31 song-progress recurrence plus FB25379883. Exact body readback was verified;
 titles, open state and existing comments were preserved. No Apple follow-up or
 new issue comment was sent by this synchronization.
-
-On November 5, issue #8 was updated after the owner reported that TestFlight
-build `1.0 (261104.1939.6)` still has frozen song progress. The timeline-isolation
-change is already merged in `2e02452`; issue #8 remains open for matched physical
-validation.

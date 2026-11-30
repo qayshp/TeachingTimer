@@ -54,9 +54,11 @@ availability and the [changelog](CHANGELOG.md) for changes by milestone.
 - **Frozen song progress or blank media**. Swipe to the timer and back. This can
   update the displayed position. For live progress, try Apple's standalone
   **Now Playing** app on the Watch.
-- **Crown volume does not respond**. Tap the timer's volume display once or
-  swipe to media and back. If playback continues silently, try the iPhone's
-  volume controls.
+- **Crown volume does not respond**. Tap the timer’s volume display once or
+  swipe to media and back.
+- **Music keeps playing but the sound drops**. Swipe left to the media page.
+  If it shows the iPhone track, raise the volume gently with the Crown. The
+  iPhone’s volume buttons are another way to recover.
 - **Wrist-down updates slow or stop**. **Resume**, **Start session**, or
   **Resume session** requests a session without changing class timing.
 

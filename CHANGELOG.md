@@ -4,6 +4,24 @@ User-facing beta milestones. Build availability and last confirmed installation
 live in [current status](DEVELOPMENT_STATUS.md); these notes do not imply every
 build was installed or passed hardware validation.
 
+## Unreleased
+
+- Watch Music Help explains how to recover when a track keeps playing silently.
+  Class options shows when wrist-down updates need a manual start after reopening.
+  VoiceOver announces a visual-only count once.
+- The Watch retries reading saved journal history after a temporary file error.
+  On iPhone, returning to the app retries a saved report that was unavailable
+  while locked. If Mail cannot queue a support email, the app offers a retry.
+
+## November 29, 2026 — easier-to-recognize launcher icons
+
+- Regular TestFlight builds use a muted teal mat and clock with a centered β on
+  the Watch and a BETA badge on iPhone. The App Store candidate keeps the
+  orange icon, including when installed through TestFlight. Local Watch Debug
+  builds use a silver icon marked DEV.
+- Maintainer build **1.0 (261129.1219.75)** includes the new colors. See the
+  [build record](DEVELOPMENT_STATUS.md) for availability by channel.
+
 ## November 20, 2026 — App Store candidate packaging
 
 - The signed **1.0 (261120.0102.67)** candidate uses the unbadged app icon and
