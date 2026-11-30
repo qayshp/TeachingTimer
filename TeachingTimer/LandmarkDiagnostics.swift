@@ -85,17 +85,12 @@ final class LandmarkDiagnostics: @unchecked Sendable {
                     status = self.loadedSourceStatus
                 } else {
                     do {
-                        let decoder = JSONDecoder()
-                        decoder.dateDecodingStrategy = .iso8601
-                        history = try decoder.decode([Event].self, from: Data(contentsOf: self.url))
-                        status = .available
+                        let saved = try self.readHistory()
+                        history = saved ?? []
+                        status = saved == nil ? .missing : .available
                     } catch {
                         history = []
-                        let cocoa = error as NSError
-                        let missing = cocoa.domain == NSCocoaErrorDomain
-                            && (cocoa.code == CocoaError.fileReadNoSuchFile.rawValue
-                                || cocoa.code == CocoaError.fileNoSuchFile.rawValue)
-                        status = missing ? .missing : .unreadable
+                        status = .unreadable
                     }
                 }
                 continuation.resume(returning: Snapshot(events: self.retainedEvents(history),
@@ -103,6 +98,18 @@ final class LandmarkDiagnostics: @unchecked Sendable {
                     lastWriteFailed: self.lastWriteFailed))
             }
         }
+    }
+
+    private func readHistory() throws -> [Event]? {
+        let bytes: Data
+        do {
+            bytes = try Data(contentsOf: url)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
+            return nil
+        }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try decoder.decode([Event].self, from: bytes)
     }
 
     private func retainedEvents(_ history: [Event]) -> [Event] {
@@ -118,26 +125,23 @@ final class LandmarkDiagnostics: @unchecked Sendable {
         guard !pending.isEmpty else { return }
         do {
             if !loaded {
-                if FileManager.default.fileExists(atPath: url.path) {
-                    let decoder = JSONDecoder()
-                    decoder.dateDecodingStrategy = .iso8601
-                    do {
-                        events = try decoder.decode([Event].self, from: Data(contentsOf: url))
+                do {
+                    if let saved = try readHistory() {
+                        events = saved
                         loadedSourceStatus = .available
+                        loaded = true
                     }
-                    catch {
-                        // Preserve the exact unreadable bytes before starting a
-                        // new journal. If the backup fails, leave the old file
-                        // untouched and retry on a later write.
-                        let backup = url.deletingPathExtension()
-                            .appendingPathExtension("corrupt." + UUID().uuidString + ".json")
-                        try FileManager.default.copyItem(at: url, to: backup)
-                        events = [Event(timestamp: Date(), event: "journal_recovered",
-                            details: ["preservedFile": backup.lastPathComponent])]
-                        loadedSourceStatus = .unreadable
-                    }
+                } catch is DecodingError {
+                    // Only readable, malformed JSON goes through backup and repair.
+                    // A transient I/O failure must retry the original history.
+                    let backup = url.deletingPathExtension()
+                        .appendingPathExtension("corrupt." + UUID().uuidString + ".json")
+                    try FileManager.default.copyItem(at: url, to: backup)
+                    events = [Event(timestamp: Date(), event: "journal_recovered",
+                        details: ["preservedFile": backup.lastPathComponent])]
+                    loadedSourceStatus = .unreadable
+                    loaded = true
                 }
-                loaded = true
             }
             // Trim on writes, relative to the latest submitted event rather than
             // the worker's execution time. Keep future-dated entries after a
@@ -149,6 +153,7 @@ final class LandmarkDiagnostics: @unchecked Sendable {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try encoder.encode(next).write(to: url, options: .atomic)
             events = next
+            loaded = true
             loadedSourceStatus = .available
             lastWriteFailed = false
             pending.removeAll(keepingCapacity: true)
