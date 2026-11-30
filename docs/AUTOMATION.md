@@ -147,6 +147,27 @@ runner with Xcode 27.2 explicitly selected. The older default-runner failure
 remains recorded under #27; alignment is not a runtime bug fix. Local smoke uses the already
 installed newest compatible runtime and never downloads one.
 
+On a failed run, each Watch's `smoke.json` records `failureStage`, including the
+launch label when applicable. A journal-detected launch failure also records the
+first observed error in `runtimeFailure`. If its runtime ID matches an earlier
+start, the report includes the start's native app state, scene state, luminance,
+and elapsed time since launch when available. It also records whether the
+journal included a start confirmation before the failure. The first capture uses
+the `failure-` prefix. For journal-detected launch failures, the runner also
+copies `failure-final-*` journals and preferences after collecting the existing
+screenshot and log, so a later journal flush can show the fallback decision.
+The screenshot and the process log each get up to 20 seconds, including after
+the smoke deadline. If a capture fails, the report records which one failed
+and the runner attempts the remaining captures before deleting its Simulator.
+The first failure still fails the run and prevents archive verification.
+
+Two checks exercised this path. Replaying the three saved #27 journals
+identified a native code 3 rejection before `runtime_started` in each.
+A controlled negative on a disposable SE 3 replaced the seeded stopped intent
+with unreadable JSON before the first launch. That run stopped at the timer
+page with `persistence_read_failed`, saved both snapshots, the screenshot and
+the log, and deleted the Simulator. The native rejection remains intermittent.
+
 Python tests cover runtime selection, missing-runtime failure, stale/wrong-page
 journal rejection, synthetic state preservation and cleanup ownership. The earlier
 three-launch Stop-persistence smoke passed locally on watchOS 27.2 / SE 3 40 mm. The first
