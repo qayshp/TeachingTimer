@@ -84,7 +84,8 @@ CodeQL configuration and routing edits, and unknown inputs. Known non-bundled
 documentation, tests and standalone diagnostic helpers skip that Mac job.
 
 The Tuesday 09:23 UTC schedule and manual runs force a full scan using the
-Intel pool for Swift. App-changing pushes and pull requests use arm64. Both use
+Intel pool for Swift. Eligible main pushes also use Intel to spread demand
+across runner pools. Pull request Swift scans use arm64. Both pools use
 Xcode 26.6 for traced builds. See [the scheduling and retry
 guide](AUTOMATION.md#selective-swift-codeql-scheduling).
 Unavailable Git history selects full analysis. A failed classifier or missing
