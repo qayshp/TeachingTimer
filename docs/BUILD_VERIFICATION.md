@@ -17,16 +17,20 @@ the Watch app and the combined iPhone/Watch Simulator target, compiles diagnosti
 fixtures/helpers, executes native OCR/outline checks, and rehearses the
 development, TestFlight and App Store archives. The last check verifies the
 production icons and display names, embedded Watch targets and both apps'
-privacy manifests. Audio fixtures generate their own test
-audio; verification never starts playback.
+privacy manifests. The [automation map](AUTOMATION.md#offline-and-ci-checks)
+lists the five media, timing and sharing probes. Verification compiles them
+without starting playback.
 
 Add `--simulator-smoke` to create disposable small/large Watches and exercise
 fresh-process recovery, intentional Stop, saved state and real class-retirement
-deadlines. This is separate from building for Simulator. It does not drive
-Device Hub or validate paired media playback, Crown volume, tactile haptics or
-physical-Watch behavior. CI also supplies `--prepare-ci-runtime`, which prepares
-the matching Watch runtime on a GitHub-hosted runner and requires
-`--simulator-smoke`; that runtime-preparation option is not for local use.
+deadlines. On each size, XCTest taps Count to start and stop a visual-only
+count at default and maximum text size. It checks the accessibility labels and
+values, and that Count and Start session remain hittable with separate frames.
+See the [Watch face checks](../tools/watch-face-checks/README.md) for the
+fixture. Spoken VoiceOver, paired playback, Crown volume, and tactile haptics
+still require physical checks. CI also supplies `--prepare-ci-runtime` to
+prepare the matching runtime on a GitHub-hosted runner. Use `--simulator-smoke`
+on its own for local runs.
 
 The early `control-outline-smoke` stage compiles the actual outline helper and
 runs 18 independent synthetic cases before the slower Simulator checks. It
@@ -40,8 +44,8 @@ After compiling the Simulator tools, the `screen-text-smoke` stage runs the real
 OCR helper on two harmless 324×394 synthetic images containing nine labels.
 It checks exact text, corroborated fast recognition, raw confidence and normalized
 centers, with a 20-second deadline per image plus bounded termination. This is
-an OCR execution check; interactive Simulator action tests remain a separate
-local workflow and are not established by this stage.
+an OCR execution check. The booted Watch tests exercise Count through XCTest.
+Swipe, menu and Lock scenarios use the separate local Device Hub workflow.
 
 Every step has its own log and status in `verification.json`. Failed commands
 and timeouts remain failures; their partial output is retained. Simulator build

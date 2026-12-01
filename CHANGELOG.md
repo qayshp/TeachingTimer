@@ -4,7 +4,10 @@ User-facing beta milestones. Build availability and last confirmed installation
 live in [current status](DEVELOPMENT_STATUS.md); these notes do not imply every
 build was installed or passed hardware validation.
 
-## Unreleased
+## November 30, 2026 — class recovery and diagnostics
+
+Maintainer TestFlight **1.0 (261130.1109.76)** includes these changes.
+[Release record](DEVELOPMENT_STATUS.md).
 
 - Watch Music Help explains how to recover when a track keeps playing silently.
   Class options shows when wrist-down updates need a manual start after reopening.
