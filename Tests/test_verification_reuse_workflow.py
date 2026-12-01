@@ -311,6 +311,57 @@ class VerificationReuseRoutingChecks(unittest.TestCase):
         self.assertIn('verification-${{ github.sha }}-${{ github.run_attempt }}', job(WATCH, 'verify'))
 
 
+class WorkflowMaintenanceChecks(unittest.TestCase):
+    def test_watch_result_requires_explicit_routing_and_matching_job_results(self):
+        code = shell(step(job(WATCH, 'required-result'), 'Require all applicable checks'))
+        cases = [
+            ('true', 'success', True),
+            ('false', 'skipped', True),
+            ('true', 'skipped', False),
+            ('true', 'cancelled', False),
+            ('true', 'failure', False),
+            ('false', 'success', False),
+            ('false', 'failure', False),
+            ('', 'skipped', False),
+            ('tru', 'skipped', False),
+        ]
+        for flag_name, result_name in [('WORKFLOW_CHANGED', 'WORKFLOW_LINT_RESULT'),
+                                      ('MAC_VERIFY', 'VERIFY_RESULT')]:
+            for flag, result, expected in cases:
+                with self.subTest(flag_name=flag_name, flag=flag, result=result):
+                    env = dict(os.environ, CHANGES_RESULT='success', LIGHTWEIGHT_RESULT='success',
+                               WORKFLOW_CHANGED='false', WORKFLOW_LINT_RESULT='skipped',
+                               MAC_VERIFY='false', VERIFY_RESULT='skipped')
+                    env.update({flag_name: flag, result_name: result})
+                    attempt = subprocess.run(['/bin/bash', '-e', '-c', code], env=env,
+                                             capture_output=True, text=True, timeout=10)
+                    self.assertEqual(attempt.returncode == 0, expected, attempt.stderr)
+
+    def test_release_summary_explains_push_decisions_and_manual_rehearsal(self):
+        code = shell(step(job(RELEASE, 'changes'), 'Summarize release routing'))
+        cases = [('push', '', 'README.md', 'false'),
+                 ('push', '', 'TeachingTimer/ContentView.swift', 'true'),
+                 ('workflow_dispatch', 'rehearsal', 'README.md', 'true')]
+        for event, mode, path, expected in cases:
+            with self.subTest(event=event, path=path), tempfile.TemporaryDirectory() as directory:
+                outputs = context([path], event=event, mode=mode)['needs']['changes']['outputs']
+                summary = Path(directory) / 'summary.md'
+                env = dict(os.environ, GITHUB_SHA='b' * 40, GITHUB_STEP_SUMMARY=str(summary),
+                           EVENT_NAME=event, RELEASE_MODE=mode, APP_CHANGED=outputs['app_changed'],
+                           RELEASE_VERIFY=outputs['release_verify'], PUBLISH=outputs['publish'])
+                subprocess.run(['/bin/bash', '-e', '-c', code], env=env,
+                               capture_output=True, check=True, timeout=10)
+                content = summary.read_text()
+                self.assertIn('- Source revision: ' + env['GITHUB_SHA'], content)
+                self.assertIn('- Release verification selected: ' + expected, content)
+                if event == 'push':
+                    self.assertIn('- App inputs selected by classifier: ' + expected, content)
+                    self.assertIn('- Automatic publication selected: ' + expected, content)
+                else:
+                    self.assertIn('- Requested mode: rehearsal', content)
+                    self.assertNotIn('Automatic publication selected', content)
+
+
 class VerificationReuseReceiptChecks(unittest.TestCase):
     def test_receipt_outputs_are_exported_only_after_successful_reuse(self):
         code = shell(step(job(RELEASE, 'verify-reused'),
