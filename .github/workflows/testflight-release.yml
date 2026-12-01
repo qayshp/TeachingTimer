@@ -56,6 +56,25 @@ jobs:
             # Manual rehearsal/publish always receives complete verification.
             python3 scripts/change-impact.py --all --output "$GITHUB_OUTPUT"
           fi
+      - name: Summarize release routing
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_MODE: ${{ inputs.mode }}
+          APP_CHANGED: ${{ steps.impact.outputs.app_changed }}
+          RELEASE_VERIFY: ${{ steps.impact.outputs.release_verify }}
+          PUBLISH: ${{ steps.impact.outputs.publish }}
+        run: |
+          {
+            printf '## TestFlight routing\n\n'
+            printf -- '- Source revision: `%s`\n' "$GITHUB_SHA"
+            printf -- '- Release verification selected: %s\n' "$RELEASE_VERIFY"
+            if [ "$EVENT_NAME" = push ]; then
+              printf -- '- App inputs selected by classifier: %s\n' "$APP_CHANGED"
+              printf -- '- Automatic publication selected: %s\n' "$PUBLISH"
+            else
+              printf -- '- Requested mode: `%s`\n' "$RELEASE_MODE"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
   tooling-checks:
     name: Release tooling checks
@@ -67,7 +86,7 @@ jobs:
       - name: Verify repository and Python tooling
         run: |
           python3 scripts/check-repository.py
-          python3 -m unittest discover -s Tests -p 'test_*.py' -v
+          sh scripts/check-tools.sh
 
   workflow-lint:
     name: Release workflow lint

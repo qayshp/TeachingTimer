@@ -51,7 +51,7 @@ jobs:
       - name: Check repository files and documentation links
         run: python3 scripts/check-repository.py
       - name: Run Python tooling tests
-        run: python3 -m unittest discover -s Tests -p 'test_*.py' -v
+        run: sh scripts/check-tools.sh
 
   workflow-lint:
     name: Lint GitHub workflows
@@ -117,5 +117,14 @@ jobs:
         run: |
           test "$CHANGES_RESULT" = success
           test "$LIGHTWEIGHT_RESULT" = success
-          if [ "$WORKFLOW_CHANGED" = true ]; then test "$WORKFLOW_LINT_RESULT" = success; fi
-          if [ "$MAC_VERIFY" = true ]; then test "$VERIFY_RESULT" = success; fi
+          require_result() {
+            case "$2:$3" in
+              true:success|false:skipped) return 0 ;;
+              *)
+                printf '%s expected a successful job for true or a skipped job for false (flag=%s, result=%s)\n' "$1" "$2" "$3" >&2
+                return 1
+                ;;
+            esac
+          }
+          require_result workflow_changed "$WORKFLOW_CHANGED" "$WORKFLOW_LINT_RESULT"
+          require_result mac_verify "$MAC_VERIFY" "$VERIFY_RESULT"
