@@ -352,13 +352,13 @@ class WorkflowMaintenanceChecks(unittest.TestCase):
                 subprocess.run(['/bin/bash', '-e', '-c', code], env=env,
                                capture_output=True, check=True, timeout=10)
                 content = summary.read_text()
-                self.assertIn('- Source revision: `' + env['GITHUB_SHA'] + '`', content)
+                self.assertIn('- Source revision: ' + env['GITHUB_SHA'], content)
                 self.assertIn('- Release verification selected: ' + expected, content)
                 if event == 'push':
                     self.assertIn('- App inputs selected by classifier: ' + expected, content)
                     self.assertIn('- Automatic publication selected: ' + expected, content)
                 else:
-                    self.assertIn('- Requested mode: `rehearsal`', content)
+                    self.assertIn('- Requested mode: rehearsal', content)
                     self.assertNotIn('Automatic publication selected', content)
 
 

@@ -66,13 +66,13 @@ jobs:
         run: |
           {
             printf '## TestFlight routing\n\n'
-            printf -- '- Source revision: `%s`\n' "$GITHUB_SHA"
+            printf -- '- Source revision: %s\n' "$GITHUB_SHA"
             printf -- '- Release verification selected: %s\n' "$RELEASE_VERIFY"
             if [ "$EVENT_NAME" = push ]; then
               printf -- '- App inputs selected by classifier: %s\n' "$APP_CHANGED"
               printf -- '- Automatic publication selected: %s\n' "$PUBLISH"
             else
-              printf -- '- Requested mode: `%s`\n' "$RELEASE_MODE"
+              printf -- '- Requested mode: %s\n' "$RELEASE_MODE"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
