@@ -165,8 +165,7 @@ class CodeQLWorkflowChecks(unittest.TestCase):
         swift = WORKFLOW.split('  swift:\n', 1)[1].split('  required-result:\n', 1)[0]
         self.assertIn("needs.changes.result != 'success' || needs.changes.outputs.swift_changed != 'false'", swift)
         self.assertIn(
-            "runs-on: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') "
-            "&& 'macos-26-intel' || 'macos-26' }}",
+            "runs-on: ${{ github.event_name == 'pull_request' && 'macos-26' || 'macos-26-intel' }}",
             swift,
         )
         self.assertIn('DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer', swift)
