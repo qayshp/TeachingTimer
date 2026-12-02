@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: MPL-2.0
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+name: Swift CodeQL architecture benchmark
+on:
+  push:
+    branches: [codex/codeql-architecture-benchmark]
+    paths:
+      - '.github/workflows/codeql-architecture-benchmark.yml'
+      - 'tools/codeql-arch-benchmark/**'
+permissions:
+  contents: read
+  actions: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  benchmark:
+    name: Swift benchmark (${{ matrix.variant }})
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [universal, arm64]
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Record toolchain and host
+        run: |
+          EVIDENCE_DIR="$RUNNER_TEMP/swift-codeql-evidence"
+          mkdir "$EVIDENCE_DIR"
+          printf 'EVIDENCE_DIR=%s\n' "$EVIDENCE_DIR" >> "$GITHUB_ENV"
+          test "$(uname -m)" = x86_64
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          {
+            printf 'Revision %s\n' "$GITHUB_SHA"
+            uname -m
+            sysctl -n machdep.cpu.brand_string
+            sysctl -n hw.ncpu
+            xcodebuild -version
+            xcrun --sdk watchos --show-sdk-version
+            xcrun --sdk iphoneos --show-sdk-version
+          } | tee "$EVIDENCE_DIR/toolchain.txt"
+      - name: Initialize CodeQL
+        id: codeql
+        uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
+        with:
+          languages: swift
+          build-mode: manual
+          tools: https://github.com/github/codeql-action/releases/download/codeql-bundle-v2.27.6/codeql-bundle-swift-osx64.tar.zst
+          db-location: ${{ runner.temp }}/benchmark-databases
+      - name: Build traced Release device targets
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          set -- build -project TeachingTimer.xcodeproj -target TeachingTimerDistribution -configuration Release \
+            CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO COMPILATION_CACHE_ENABLE_CACHING=NO \
+            SWIFT_ENABLE_COMPILE_CACHE=NO SWIFT_USE_INTEGRATED_DRIVER=NO -showBuildTimingSummary
+          if [[ "$VARIANT" == arm64 ]]; then
+            set -- "$@" ARCHS=arm64
+          fi
+          xcodebuild "$@" 2>&1 | tee "$RUNNER_TEMP/swift-benchmark-build.log"
+      - name: Analyze with default Swift queries
+        uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
+        with:
+          category: /language:swift
+          output: ${{ runner.temp }}/benchmark-sarif
+          upload: never
+          upload-database: false
+          wait-for-processing: false
+      - name: Compare source-level semantics
+        env:
+          CODEQL_PATH: ${{ steps.codeql.outputs.codeql-path }}
+        run: |
+          "$CODEQL_PATH" query run --database="$RUNNER_TEMP/benchmark-databases/swift" \
+            --output="$RUNNER_TEMP/production-ast.bqrs" --threads=2 --ram=4096 \
+            tools/codeql-arch-benchmark/production-ast.ql
+          "$CODEQL_PATH" bqrs decode --format=csv --output="$EVIDENCE_DIR/production-ast.csv" \
+            "$RUNNER_TEMP/production-ast.bqrs"
+      - name: Record scanned source and results
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          python3 tools/codeql-arch-benchmark/evidence.py capture \
+            --variant "$VARIANT" \
+            --database "$RUNNER_TEMP/benchmark-databases/swift" \
+            --sarif "$RUNNER_TEMP/benchmark-sarif/swift.sarif" \
+            --build-log "$RUNNER_TEMP/swift-benchmark-build.log" \
+            --ast-csv "$EVIDENCE_DIR/production-ast.csv" \
+            --output "$EVIDENCE_DIR/evidence.json"
+      - name: Retain benchmark evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: swift-benchmark-${{ matrix.variant }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/swift-codeql-evidence/
+          retention-days: 7
