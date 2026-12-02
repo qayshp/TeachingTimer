@@ -39,6 +39,7 @@ overrides, exact-source handoff and preview commands.
 | [Essential-action run](ESSENTIAL_ACTION_CHECKS.md) | Build 18 action sequence and historical results; use current status for later runs. |
 | [Form-factor validation](FORM_FACTOR_VALIDATION.md) | Dated multi-size visual checks, not hardware certification. |
 | [Phone audio fixture](../tools/phone-audio-probe/README.md) | Bounded native playback and remote-command evidence, independent of TeachingTimer. |
+| [Watch audio fixture](../tools/watch-audio-probe/README.md) | Bounded silent Watch-local playback with an independent elapsed-time journal. |
 | [Native volume probe](../tools/native-volume-probe/README.md) | Isolated companion-volume experiment. |
 | [Count label comparison](COUNT_LABEL_COMPARISON.md) | Matched 40 mm and 49 mm captures, accessible control labels and tap results. |
 | [Now Playing progress probe](../tools/now-playing-progress-probe/README.md) | Bare WatchKit view and [matched hardware comparison](MEDIA_PROGRESS_INCIDENT_2026-11-19.md). |

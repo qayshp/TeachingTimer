@@ -29,6 +29,8 @@ signing are required for hardware installation. The probe's distinct ID
 keeps its installation separate from Teaching Timer.
 
 The [November 19 hardware comparison](../../docs/MEDIA_PROGRESS_INCIDENT_2026-11-19.md) records the original observations and matched standalone control.
+The [Watch-local comparison](../../docs/MEDIA_PROGRESS_INCIDENT_2026-11-19.md#december-2-follow-up-with-watch-local-playback)
+also reproduces the stall on hardware using the [silent Watch audio fixture](../watch-audio-probe/README.md).
 
 ## Compare on a paired Watch and iPhone
 

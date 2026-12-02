@@ -84,6 +84,31 @@ unchanged when switching to Apple's standalone Watch app for the reference.
 The sample showed the correct track and Pause button while the ring stood still.
 This reproduces the symptom using Apple's original paged host and media code.
 
+## December 2 follow-up with Watch-local playback
+
+On the physical SE 3 running watchOS 27.2.1, the [Watch audio probe](../tools/watch-audio-probe/README.md)
+played a silent 180-second PCM track through the Watch speaker. Phone playback
+was paused during the comparison. The fixture measured actual player position
+and published the Now Playing metadata once at playback start. The same track
+played without pause, seek, or a route change across these three observations.
+
+| Watch view | Fixture elapsed time | Visible ring |
+| --- | ---: | --- |
+| Apple's standalone Now Playing, Watch source selected | 4.7 → 26.7 s | Progress arc grew |
+| Bare `NowPlayingView` with Pause visible | 31.7 → 52.7 s | No advancing arc |
+| Return to standalone Now Playing | 57.7 s | Arc reflected the later position |
+
+A separate run left a visible arc in the bare view. Its ring pixels were
+identical from 62.6 to 90.6 seconds of actual playback. The recorded positions
+are from the closest one-second player samples to the screenshots. Captures and
+the source journal remain private.
+
+This reproduces the embedded progress failure with Watch-local audio, so
+paired-iPhone playback and AirPlay are unnecessary for this reproduction. The
+standalone app advanced using the same publisher. The internal cause remains
+unconfirmed. A Watch speaker may be unavailable while charging, so start by
+checking that the fixture shows steady playback before comparing the views.
+
 ## Public implementations reviewed
 
 - Apple's workout sample places `NowPlayingView()` in its own paged tab.

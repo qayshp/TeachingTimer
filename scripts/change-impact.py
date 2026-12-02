@@ -39,7 +39,7 @@ MAC_TOOL_FILES = {
 NATIVE_PROBE_PREFIXES = (
     "tools/phone-audio-probe/", "tools/native-volume-probe/",
     "tools/timeline-clock-probe/", "tools/diagnostic-share-probe/",
-    "tools/now-playing-progress-probe/",
+    "tools/now-playing-progress-probe/", "tools/watch-audio-probe/",
 )
 NATIVE_TOOL_FILES = {
     "scripts/check-simulator-tools.sh", "scripts/check-screen-text.swift",

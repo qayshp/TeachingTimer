@@ -120,6 +120,7 @@ class ChangeImpactChecks(unittest.TestCase):
                      "tools/phone-audio-probe/Info.plist", "tools/timeline-clock-probe/TimelineClockProbe.swift",
                      "tools/diagnostic-share-probe/DiagnosticShareProbe.swift",
                      "tools/now-playing-progress-probe/build.sh", "tools/now-playing-progress-probe/Info.plist",
+                     "tools/watch-audio-probe/WatchAudioProbe.swift",
                      "tools/simulator-regression/ScreenText.swift", "scripts/check-screen-text.swift",
                      "tools/simulator-regression/ControlOutline.swift", "scripts/check-control-outline.swift",
                      "scripts/check-control-outline.sh"]:
