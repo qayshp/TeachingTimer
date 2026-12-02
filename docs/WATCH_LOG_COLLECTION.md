@@ -46,6 +46,23 @@ iPhone members. List missing or separately collected parts and the incident
 times they cover. Send complete private evidence through Feedback Assistant.
 Reference FB25329139 if filing a new report after closure.
 
+## macOS authorization during device capture
+
+On December 2, two `devicectl device sysdiagnose` requests for the iPhone and
+Watch each spawned `sudo -- /usr/bin/true` internally. The checks started
+two seconds apart and entered the same macOS authorization agent. The
+dialog stayed unresponsive after the capture requests were stopped. Neither
+device archive was produced. The runtime and interface journals copied separately.
+The live process evidence identifies the source of the requests. The cause
+of the dialog hang remains open under [FB25827309](APPLE_FEEDBACK.md#december-2-macos-authorization-dialog-hang).
+
+For the next capture, prefer an on-device trigger when available and retrieve
+the completed archive afterward. For a Mac-initiated capture, start one
+request at a time so any authorization prompt and result can be attributed
+to the originating request. Preserve the process state and timestamps before
+retrying a stuck authorization. Serialization has yet to be tested as a
+workaround for this hang.
+
 ## November 13: device services and retention
 
 The current TestFlight Watch's three journals copied and validated through the

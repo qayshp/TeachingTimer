@@ -10,6 +10,8 @@ the [Control A and Isolated B comparison](ROADMAP.md#next-work).
 
 ## December 2 quiet-speaker to AirPlay comparison
 
+### Initial comparison
+
 The physical Watch ran Beta `1.0 (261130.1109.76)`, the same build that had
 previously sent zero in a separate AirPlay run. One Apple Music trial kept
 the timer in the background while the iPhone speaker was selected. The other
@@ -27,11 +29,30 @@ The second trial included a phone-side AirPlay level adjustment before reopening
 and a track change before the Crown movement. The app journal recorded a focus
 call returning for the same retained native control in both trials. Actual
 Crown focus and the native volume request for the second turn were unobserved.
-These are screen measurements from one run per arm.
-They cannot establish whether prior speaker interaction contributes to either
-the drop or the lack of a visible response at the receiver. On a repeat, hold
-one track and the AirPlay starting level fixed, sample the slider before and
-after reopening, and capture matched native logs if the ring and slider diverge.
+These are screen measurements from one run per arm. The contribution of prior
+speaker interaction remained open.
+
+### Matched AirPlay level repeat
+
+Both trials used the same installed Beta, Apple Music track and Apple TV.
+Playback was paused for the route switches and resumed from 0:00. The
+AirPlay levels were set before speaker playback and checked again before
+the timer reopened. No phone-side volume adjustment followed either final
+switch to AirPlay before the test turn.
+
+| Timer on quiet speaker | AirPlay slider before reopening | First upward Crown movement |
+| --- | ---: | --- |
+| Unused | 24.0% | Ring rose, slider rose to 30.4% |
+| Used to raise the speaker from 10.3% to 15.8% | 24.3% | Ring dipped, slider emptied while playback continued |
+
+These percentages are screen estimates. The first visible slider changes came
+about six seconds and two seconds, respectively, after the timer appeared.
+The actual Crown event timestamps were unavailable. The maintainer also
+reported wrist-down display sleep and a return to Now Playing before the
+failing turn. The Watch journal showed the same retained control and a
+background-return focus call in both trials. The repeat establishes the drop
+under this combination of conditions. Prior speaker use, wrist state and
+reentry timing still need to be isolated. [Apple follow-up](APPLE_FEEDBACK.md#december-2-airplay-volume-follow-ups)
 
 ## Purpose
 

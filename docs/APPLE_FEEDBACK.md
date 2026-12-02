@@ -3,6 +3,41 @@
 This page records submitted reports and dated status checks. Raw device logs,
 identifiers and private evidence packages stay outside Git.
 
+## December 2: AirPlay volume follow-ups
+
+In the earlier December 2 run, the first upward timer Crown turn after a
+return from Apple's standalone Now Playing issued an absolute zero-volume
+request. Matching Watch and iPhone message identifiers tie the request to the
+existing AirPlay endpoint dropping from 0.167244 to 0 while playback continued.
+The paired log excerpts were posted to **FB25747428** and verified in Feedback
+Assistant. [Issue #3](https://github.com/qayshp/TeachingTimer/issues/3)
+
+A second physical comparison held the song, Apple TV and AirPlay starting
+level near 24%. The run that used the timer on the quiet iPhone speaker ended
+with an empty AirPlay slider after the first upward turn on reopening. The
+maintainer had lowered their wrist and returned to Now Playing before that
+turn. The other run raised the level to 30%. Screenshots and Watch journals
+document the repeat. The system captures stalled at authorization, leaving
+the repeat's native command path unobserved. The result and its limits were
+sent to **FB25747428** in a verified text-only reply.
+[Matched-level comparison](PHYSICAL_MEDIA_TEST_PLAN.md#matched-airplay-level-repeat)
+
+## December 2: macOS authorization dialog hang
+
+**FB25827309** tracks the administrator dialog that became unresponsive
+during device diagnostic collection. On macOS 27.2.1 (26B131) with Xcode 27.2,
+two `devicectl device sysdiagnose` calls spawned separate
+`/usr/bin/sudo -- /usr/bin/true` preflight checks about two seconds apart.
+Both entered authentication in the same `SecurityAgent` process. Stopping the
+collection requests left the dialog visible. Stopping the unresponsive agent
+cleared the dialog. Neither request produced a device archive.
+
+The live parent-process finding was sent in a verified text-only reply. The
+process record, authorization logs and hang sample remain private. Why the
+dialog stopped responding remains unknown. **FB25329139** tracks the separate
+Watch developer-connection failure.
+[Diagnostic collection notes](WATCH_LOG_COLLECTION.md#macos-authorization-during-device-capture)
+
 ## November 27: Watch developer connection reply
 
 A verified text-only reply to **FB25329139** records a November 26 remote
@@ -215,10 +250,12 @@ be disregarded. Physical incidents remain reported and unresolved.
 - **Simulator discovery:** a known-working paired-media baseline or Apple
   guidance is still needed. The unsuccessful Watch-local test does not prove
   the same cause and cannot validate physical volume behavior.
-- **Silencing:** a recorded zero-volume request followed the black screenshot;
-  neither causality nor a shared failure is established. Crown direction/delta,
-  displayed starting level, precise endpoint state, and a deterministic trigger
-  remain missing. See [physical incident](MEDIA_INCIDENT_2026-10-23.md).
+- **Silencing:** the [October 23 incident](MEDIA_INCIDENT_2026-10-23.md) leaves
+  the relationship between the black screenshot and volume drop unresolved.
+  The [December 2 evidence](#december-2-airplay-volume-follow-ups) establishes
+  a matched absolute zero request in one AirPlay trial and a visible drop in
+  the matched-level repeat. The internal volume baseline, command path for
+  the repeat and reliably repeatable trigger remain open.
 
 The October 26 reporting work changed documentation only; the submissions did
 not change the installed app or device settings. See the
