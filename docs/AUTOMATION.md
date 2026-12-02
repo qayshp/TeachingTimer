@@ -338,7 +338,10 @@ requested mode.
 - Workflow changes run pinned `actionlint`; other tooling changes run the
   Python tooling checks. Mac build harnesses, diagnostic fixtures and Swift
   inspection helpers additionally receive Mac verification without publishing.
-  Non-bundled documentation changes skip the Mac/Xcode job.
+  Standalone fixture apps and inspection helpers covered by the native compile,
+  OCR, and outline checks use a short Mac job. Changes to app inputs, model
+  checks, or the booted Simulator harness still run the complete suite, which
+  includes the same native checks. Non-bundled documentation changes skip Xcode.
 - Only app inputs, or an unrecognized path handled conservatively as an app
   input, can trigger automatic TestFlight publishing. CI/workflow configuration
   changes and non-bundled docs alone cannot publish.

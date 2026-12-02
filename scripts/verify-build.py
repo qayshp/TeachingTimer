@@ -11,6 +11,8 @@ import subprocess
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
+NATIVE_TOOL_STEPS = {'xcode', 'developer-directory', 'sdks', 'swift', 'repository',
+                     'control-outline-smoke', 'simulator-tools', 'screen-text-smoke'}
 
 
 def source_state():
@@ -95,8 +97,11 @@ def verification_steps(output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path, help='New artifact directory; never overwrites')
-    parser.add_argument('--simulator-smoke', action='store_true',
-                        help='Run recovery/retirement checks on disposable small and large Watches')
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument('--simulator-smoke', action='store_true',
+                       help='Run recovery/retirement checks on disposable small and large Watches')
+    scope.add_argument('--native-tools-only', action='store_true',
+                       help='Build standalone Simulator tools and run the OCR and outline fixtures')
     parser.add_argument('--prepare-ci-runtime', action='store_true',
                         help='Prepare the matching Watch runtime on GitHub-hosted runners only')
     args = parser.parse_args()
@@ -111,6 +116,9 @@ def main():
     if identity is not None:
         report['ci'] = identity
     steps = verification_steps(output)
+    if args.native_tools_only:
+        steps = [(name, command) for name, command in steps if name in NATIVE_TOOL_STEPS]
+        report['scope'] = 'Standalone Simulator tool builds and native OCR/outline checks'
     if args.simulator_smoke:
         index = next(i for i, (name, _) in enumerate(steps) if name == 'simulator') + 1
         steps.insert(index, ('simulator-smoke', [
@@ -153,7 +161,8 @@ def main():
     if not report['complete']:
         raise SystemExit('Source must remain clean and unchanged throughout verification; see '
                          + str(output / 'verification.json'))
-    print('All build and unsigned archive checks passed. Artifacts: ' + str(output))
+    scope_label = 'Native Simulator tool checks' if args.native_tools_only else 'Build and unsigned archive checks'
+    print(scope_label + ' passed. Artifacts: ' + str(output))
 
 if __name__ == '__main__':
     main()

@@ -21,7 +21,7 @@ class ChangeImpactChecks(unittest.TestCase):
             (['README.md'], False, False),
             (['scripts/testflight-release.py'], False, False),
             (['scripts/reuse-watch-verification.py'], True, False),
-            (['tools/simulator-regression/ControlOutline.swift'], True, False),
+            (['tools/simulator-regression/ControlOutline.swift'], False, False),
             (['Tests/TimerFaceLayoutChecks.swift'], True, False),
             (['.github/workflows/testflight-release.yml'], False, False),
             (['TeachingTimer/ContentView.swift'], True, True),
@@ -42,6 +42,7 @@ class ChangeImpactChecks(unittest.TestCase):
         values = dict(line.split('=', 1) for line in output.splitlines())
         for key in ('mac_verify', 'release_verify', 'publish'):
             self.assertEqual(values[key], 'true')
+        self.assertEqual(values['native_tools_verify'], 'false')
 
     def test_testflight_notes_run_lightweight_checks_without_app_release(self):
         result = change_impact.classify_paths(['TestFlight/WhatToTest.en-US.txt'])
@@ -102,27 +103,40 @@ class ChangeImpactChecks(unittest.TestCase):
         self.assertFalse(result["publish"])
 
     def test_mac_build_harness_and_probe_edits_verify_without_publishing(self):
-        for path in ["scripts/prepare-ci-watch-runtime.py", "scripts/simulator-smoke.py", "scripts/check.sh", "scripts/check-archive.sh", "scripts/check-simulator-tools.sh", "scripts/verify-build.py",
+        for path in ["scripts/prepare-ci-watch-runtime.py", "scripts/simulator-smoke.py", "scripts/check.sh", "scripts/check-archive.sh", "scripts/verify-build.py",
                      "scripts/prepare-testflight.py", "scripts/prepare-testflight.sh",
-                     "scripts/inspect-artifact.py", "tools/native-volume-probe/build.sh",
-                     "tools/phone-audio-probe/Info.plist", "tools/timeline-clock-probe/TimelineClockProbe.swift",
-                     "tools/diagnostic-share-probe/DiagnosticShareProbe.swift",
-                     "tools/now-playing-progress-probe/build.sh", "tools/now-playing-progress-probe/Info.plist",
+                     "scripts/inspect-artifact.py",
                      "tools/watch-face-checks/run.py", "tools/watch-face-checks/WatchFaceChecks.xcodeproj/project.pbxproj",
-                     "tools/simulator-regression/ScreenText.swift", "scripts/information-qr.swift"]:
+                     "scripts/information-qr.swift"]:
             with self.subTest(path=path):
                 result = change_impact.classify_paths([path])
                 self.assertTrue(result["tooling_changed"])
                 self.assertTrue(result["mac_verify"])
+                self.assertFalse(result["native_tools_verify"])
                 self.assertFalse(result["publish"])
 
-    def test_outline_helper_fixture_and_wrapper_require_mac_without_release(self):
-        for path in ('tools/simulator-regression/ControlOutline.swift',
-                     'scripts/check-control-outline.swift', 'scripts/check-control-outline.sh'):
+    def test_standalone_tool_edits_receive_native_checks_only(self):
+        for path in ["scripts/check-simulator-tools.sh", "tools/native-volume-probe/build.sh",
+                     "tools/phone-audio-probe/Info.plist", "tools/timeline-clock-probe/TimelineClockProbe.swift",
+                     "tools/diagnostic-share-probe/DiagnosticShareProbe.swift",
+                     "tools/now-playing-progress-probe/build.sh", "tools/now-playing-progress-probe/Info.plist",
+                     "tools/simulator-regression/ScreenText.swift", "scripts/check-screen-text.swift",
+                     "tools/simulator-regression/ControlOutline.swift", "scripts/check-control-outline.swift",
+                     "scripts/check-control-outline.sh"]:
             with self.subTest(path=path):
                 result = change_impact.classify_paths([path])
+                self.assertTrue(result["tooling_changed"])
+                self.assertTrue(result["native_tools_verify"])
+                for key in ("mac_verify", "release_verify", "publish"):
+                    self.assertFalse(result[key])
+
+    def test_full_verification_subsumes_standalone_tooling(self):
+        for path in ('TeachingTimer/ClassContext.swift', 'unknown-build-input',
+                     'tools/watch-face-checks/run.py', 'scripts/verify-build.py'):
+            with self.subTest(path=path):
+                result = change_impact.classify_paths([path, 'tools/simulator-regression/ControlOutline.swift'])
                 self.assertTrue(result['mac_verify'])
-                self.assertFalse(result['publish'])
+                self.assertFalse(result['native_tools_verify'])
 
     def test_probe_readme_still_skips_mac_build(self):
         result = change_impact.classify_paths(["tools/native-volume-probe/README.md"])

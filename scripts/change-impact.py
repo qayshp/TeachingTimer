@@ -30,17 +30,23 @@ TOOL_PREFIXES = (".github/", "scripts/", "Tests/", "tools/")
 TOOL_FILES = {"AGENTS.md", "SECURITY.md", ".gitignore", ".gitattributes", ".editorconfig",
               "TestFlight/WhatToTest.en-US.txt"}
 MAC_TOOL_FILES = {
-    "scripts/prepare-ci-watch-runtime.py", "scripts/simulator-smoke.py", "scripts/check.sh", "scripts/check-archive.sh", "scripts/check-simulator-tools.sh", "scripts/verify-build.py",
+    "scripts/prepare-ci-watch-runtime.py", "scripts/simulator-smoke.py", "scripts/check.sh", "scripts/check-archive.sh", "scripts/verify-build.py",
     "scripts/prepare-testflight.sh", "scripts/prepare-testflight.py",
     "scripts/inspect-artifact.py",
     "scripts/check-control-outline.sh",
     "scripts/reuse-watch-verification.py",
 }
-MAC_PROBE_PREFIXES = (
+NATIVE_PROBE_PREFIXES = (
     "tools/phone-audio-probe/", "tools/native-volume-probe/",
     "tools/timeline-clock-probe/", "tools/diagnostic-share-probe/",
-    "tools/watch-face-checks/", "tools/now-playing-progress-probe/",
+    "tools/now-playing-progress-probe/",
 )
+NATIVE_TOOL_FILES = {
+    "scripts/check-simulator-tools.sh", "scripts/check-screen-text.swift",
+    "scripts/check-control-outline.sh", "scripts/check-control-outline.swift",
+    "tools/simulator-regression/ControlOutline.swift", "tools/simulator-regression/HubInput.swift",
+    "tools/simulator-regression/MediaPixels.swift", "tools/simulator-regression/ScreenText.swift",
+}
 
 
 def classify_paths(paths):
@@ -52,6 +58,7 @@ def classify_paths(paths):
         "workflow_changed": False,
         "unknown_changed": False,
         "mac_verify": False,
+        "native_tools_verify": False,
     }
     for raw_path in paths:
         path = raw_path.strip().replace("\\", "/")
@@ -70,7 +77,9 @@ def classify_paths(paths):
             if (path.startswith((".github/workflows/", ".github/actions/"))
                     or path == ".github/actionlint.yaml"):
                 result["workflow_changed"] = True
-            if (path in MAC_TOOL_FILES or path.startswith(MAC_PROBE_PREFIXES)
+            if path in NATIVE_TOOL_FILES or path.startswith(NATIVE_PROBE_PREFIXES):
+                result["native_tools_verify"] = True
+            elif (path in MAC_TOOL_FILES or path.startswith("tools/watch-face-checks/")
                     or (path.startswith(("Tests/", "scripts/", "tools/"))
                         and path.endswith(".swift"))):
                 result["mac_verify"] = True
@@ -79,6 +88,8 @@ def classify_paths(paths):
             result["unknown_changed"] = True
             result["app_changed"] = True
             result["mac_verify"] = True
+    # The full job already runs the native-tool stages.
+    result["native_tools_verify"] = result["native_tools_verify"] and not result["mac_verify"]
     result["publish"] = result["app_changed"] or result["unknown_changed"]
     # Watch checks own full Mac verification for native tooling changes. The
     # release workflow requires exact-source evidence only for a candidate app.
@@ -112,7 +123,8 @@ def main():
     if args.all:
         values = {"app_changed": True, "docs_changed": False, "tooling_changed": True,
                   "workflow_changed": True,
-                  "unknown_changed": False, "mac_verify": True, "publish": True, "release_verify": True}
+                  "unknown_changed": False, "mac_verify": True, "native_tools_verify": False,
+                  "publish": True, "release_verify": True}
     elif args.paths is not None:
         values = classify_paths(args.paths)
     else:
