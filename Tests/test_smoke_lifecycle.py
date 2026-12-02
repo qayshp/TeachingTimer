@@ -688,6 +688,25 @@ class SmokeMatrixChecks(unittest.TestCase):
         self.assertEqual(sizes, ['small', 'large'])
         self.assertEqual([item['size'] for item in report['devices']], sizes)
 
+    def test_matrix_reuses_only_its_first_test_build_and_cleans_it_up(self):
+        builds = []
+
+        def run_device(device):
+            action, shared_build = device.accessibility_args
+            builds.append(shared_build)
+            if device.size == 'small':
+                self.assertEqual(action, '--build-in')
+                shared_build.mkdir(exist_ok=False)
+            else:
+                self.assertEqual(action, '--run-built-in')
+                self.assertTrue(shared_build.is_dir())
+            return self.result(device=device.size)
+
+        self.assertEqual(self.run_main(run_device)[0], 0)
+        self.assertEqual(len(builds), 2)
+        self.assertEqual(builds[0], builds[1])
+        self.assertFalse(builds[0].parent.exists())
+
     def test_failure_in_either_size_cannot_complete_matrix(self):
         for results in ([self.result(False)], [self.result(), self.result(False, device='large-device')]):
             with self.subTest(results=results):

@@ -51,8 +51,9 @@ only for an app candidate (`mac_verify && publish`) or a manual rehearsal/publis
 using `--all`. Automatic candidates now reuse exact-source Watch evidence as
 described below; manual requests still perform a fresh full pass.
 
-Native-tooling pushes still get the complete Watch verification and cheap
-release-side repository/Python checks, but no second Mac matrix/archive pass.
+At the time, native-tooling pushes got the complete Watch verification and cheap
+release-side repository/Python checks. The standalone tool route below now
+handles probe and inspection-helper changes.
 App/unknown-input pushes retain the same required verification coverage through
 reuse. The publication job still requires successful release verification;
 the credential-bearing environment and group assignment are unchanged.
@@ -148,10 +149,10 @@ SHA-256 digest. The consumer reads only the expected JSON report, without
 extracting or executing archive contents, and bounds download/report sizes.
 
 Report schema 2 includes CI identity and source state at both ends of verification.
-Source must start and finish clean at the same revision. All 17 required stages
+Source must start and finish clean at the same revision. All 18 required stages
 must occur exactly once and pass, including two-size booted smoke, runtime
-preparation, native OCR/outline fixtures, model/tool suites and both unsigned
-archive paths. Incomplete, mismatched, skipped, failed, cancelled, malformed or
+preparation, native OCR/outline fixtures, model/tool suites and the development,
+TestFlight and App Store unsigned archives. Incomplete, mismatched, skipped, failed, cancelled, malformed or
 expired evidence stops publication. A newer failed attempt cannot be replaced
 by an older green result. The consumer rechecks the selected run/attempt after
 download and records its origin, digest and wait duration in a receipt.
@@ -160,8 +161,8 @@ Pending work may be awaited for up to 40 minutes. An unavailable API or invalid
 result fails visibly, with no automatic fallback that could bypass a failed
 Watch run. Rerun the relevant checks or use a manual fresh-verification release.
 No new signing credentials or privileged workflow trigger is involved. The
-release job still requires validated source, the appropriate verification path,
-and release-side checks before entering its environment. Signing, immutable-source
+release job still requires validated source and the appropriate verification path
+before entering its environment. Signing, immutable-source
 and archive/export checks, IPA identity, uncertain-upload handling and sole
 Maintainer assignment are unchanged. CodeQL remains a separate workflow rather
 than a new publication gate.
@@ -215,21 +216,53 @@ processing and Maintainer assignment. This later positive case supplements the
 original tooling-only validation; it does not replace failure-case regression
 coverage or establish physical installation.
 
+## Standalone Simulator tools and duplicate Linux checks
+
+Standalone probe apps and native inspection helpers now use the same native
+compile, OCR and outline stages as full verification. The short route runs
+only for files owned by those checks. App changes, unknown inputs, model tests
+and the two-size Simulator harness still select full verification. Mixed
+changes run the full job once. The required result checks that the selected
+job completed successfully; a short report cannot satisfy TestFlight's
+full-source evidence requirement.
+
+The Watch workflow owns the repository, Python and applicable workflow lint
+checks on every main push. Automatic TestFlight relies on that successful
+exact-source Watch result. Manual TestFlight dispatch still runs its own
+workflow lint and fresh full verification.
+
+Recent full Watch jobs ran for [15m 45s](https://github.com/qayshp/TeachingTimer/actions/runs/46133277110)
+to [22m 42s](https://github.com/qayshp/TeachingTimer/actions/runs/46500681157)
+after runner assignment. The native tool stages consumed about 47–74 seconds
+of those jobs, excluding setup and metadata. The saving applies to standalone
+tooling changes. App revisions still run the full matrix and all three archives.
+
+The two-size smoke matrix shares one temporary XCTest build. It still runs
+the Count and session UI test on each Watch, checks the destination in each
+result bundle and retains both sets of evidence. The shared build is scoped to
+one matrix. Standalone and comparison runs still build their own test runner.
+
 ## Next optimizations, in order
 
-1. **Parallelize small/large smoke on isolated workers.** All cases have useful
-   purposes; keep them and their timing assertions. Two workers could overlap
-   the per-size runs, but require the same app/runtime, both complete reports,
-   failure propagation and owned-device cleanup. This is a measured experiment,
-   not a claimed speedup. Direct threads are unsuitable because the runner
-   installs process signal handlers; shared-host concurrency also needs a load
-   check against the known awake-recovery issue #27.
-2. **Use narrower native-tool verification where dependencies are known.**
-   Helper-only edits could compile/run the native guards without rebuilding
-   unchanged app archives and the full matrix. Unknown dependencies must select
-   full checks, and pipeline/app changes plus manual full checks must retain
-   appropriate coverage. This needs a tested dependency map, not blanket skips.
-3. **Improve failure order before adding build concurrency.** Running native
+1. **Schedule automatic releases after Watch checks finish.** Three automatic
+   releases allocated 16–24 minutes of Ubuntu time to waiting for verification.
+   A job dependency within the same workflow can keep the runner unallocated
+   until the Watch result is ready. Verify the exact source, completed check jobs
+   and the matching evidence artifact before signing. Preserve the protected
+   environment, build-number stability and the independent manual entry point.
+   [Release ordering and retries](https://github.com/qayshp/TeachingTimer/issues/24)
+2. **End the Mac job after the signed upload.** In the same three releases, Apple
+   took 1m 32s to 3m 04s to process the uploaded build while the signing runner
+   waited. A separate Linux job could handle processing, notes and assignment.
+   It would need an independently validated upload receipt and a Linux-compatible
+   API authentication helper. The signing credentials stay confined to the
+   upload job. Processing and assignment still determine when testers get it.
+3. **Measure overlap on one Mac for the two-size smoke.** The current matrix
+   uses 10–14 minutes, including real deadline and observation windows. Test
+   whether passive boot work can overlap without running timing-sensitive checks
+   under extra load. Require the same runtime, both complete reports and owned
+   Simulator cleanup. Two workers may finish sooner while using more runner time.
+4. **Improve failure order before adding build concurrency.** Running native
    helpers/archives before the long booted matrix would report those failures
    sooner, without reducing successful-run duration. Later, measure bounded
    parallel host checks or independent builds with isolated outputs; avoid
@@ -241,7 +274,7 @@ suffix. Reruns keep the same number. Publisher serialization and source ordering
 remain in [#24](https://github.com/qayshp/TeachingTimer/issues/24).
 
 Keep the real OCR and outline checks: they exercise failure paths compilation
-missed. Keep both packaging archives, cross-OS Python checks, fresh-process
+missed. Keep the three distinct archive checks, cross-OS Python checks, fresh-process
 recovery, explicit Stop, both page retirements, overdue launch, original images
 and strict cleanup/evidence gates. Removing a few seconds of metadata or one
 relaunch offers less benefit than eliminating duplicate complete verification.

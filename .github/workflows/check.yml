@@ -27,6 +27,7 @@ jobs:
       workflow_changed: ${{ steps.impact.outputs.workflow_changed }}
       unknown_changed: ${{ steps.impact.outputs.unknown_changed }}
       mac_verify: ${{ steps.impact.outputs.mac_verify }}
+      native_tools_verify: ${{ steps.impact.outputs.native_tools_verify }}
       publish: ${{ steps.impact.outputs.publish }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -100,10 +101,33 @@ jobs:
             ${{ runner.temp }}/TeachingTimerVerification/*-archive/readiness.json
             ${{ runner.temp }}/TeachingTimerVerification/*-archive/artifact-inspection.json
 
+  native-tools:
+    name: Native Simulator tooling verification
+    needs: changes
+    if: needs.changes.outputs.native_tools_verify == 'true'
+    runs-on: xcode-27
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Compile probe apps and run OCR and outline fixtures
+        run: python3 scripts/verify-build.py "$RUNNER_TEMP/TeachingTimerNativeTools" --native-tools-only
+      - name: Retain native tool evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: native-tools-${{ github.sha }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/TeachingTimerNativeTools/*.log
+            ${{ runner.temp }}/TeachingTimerNativeTools/verification.json
+            ${{ runner.temp }}/TeachingTimerNativeTools/screen-text-smoke/
+            ${{ runner.temp }}/TeachingTimerNativeTools/control-outline-smoke/fixtures/
+
   required-result:
     name: Required result
     if: always()
-    needs: [changes, lightweight, workflow-lint, verify]
+    needs: [changes, lightweight, workflow-lint, verify, native-tools]
     runs-on: ubuntu-latest
     steps:
       - name: Require all applicable checks
@@ -112,8 +136,10 @@ jobs:
           LIGHTWEIGHT_RESULT: ${{ needs.lightweight.result }}
           WORKFLOW_LINT_RESULT: ${{ needs.workflow-lint.result }}
           VERIFY_RESULT: ${{ needs.verify.result }}
+          NATIVE_TOOLS_RESULT: ${{ needs.native-tools.result }}
           WORKFLOW_CHANGED: ${{ needs.changes.outputs.workflow_changed }}
           MAC_VERIFY: ${{ needs.changes.outputs.mac_verify }}
+          NATIVE_TOOLS_VERIFY: ${{ needs.changes.outputs.native_tools_verify }}
         run: |
           test "$CHANGES_RESULT" = success
           test "$LIGHTWEIGHT_RESULT" = success
@@ -128,3 +154,4 @@ jobs:
           }
           require_result workflow_changed "$WORKFLOW_CHANGED" "$WORKFLOW_LINT_RESULT"
           require_result mac_verify "$MAC_VERIFY" "$VERIFY_RESULT"
+          require_result native_tools_verify "$NATIVE_TOOLS_VERIFY" "$NATIVE_TOOLS_RESULT"

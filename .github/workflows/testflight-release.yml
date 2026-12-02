@@ -34,7 +34,6 @@ jobs:
     outputs:
       app_changed: ${{ steps.impact.outputs.app_changed }}
       docs_changed: ${{ steps.impact.outputs.docs_changed }}
-      tooling_changed: ${{ steps.impact.outputs.tooling_changed }}
       workflow_changed: ${{ steps.impact.outputs.workflow_changed }}
       unknown_changed: ${{ steps.impact.outputs.unknown_changed }}
       mac_verify: ${{ steps.impact.outputs.mac_verify }}
@@ -76,22 +75,12 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-  tooling-checks:
-    name: Release tooling checks
-    needs: changes
-    if: needs.changes.outputs.tooling_changed == 'true' && needs.changes.outputs.release_verify != 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - name: Verify repository and Python tooling
-        run: |
-          python3 scripts/check-repository.py
-          sh scripts/check-tools.sh
-
   workflow-lint:
     name: Release workflow lint
     needs: changes
-    if: needs.changes.outputs.workflow_changed == 'true'
+    # Automatic releases require a completed Watch result, which includes
+    # applicable workflow lint and Linux tooling checks at the same source.
+    if: github.event_name == 'workflow_dispatch' && needs.changes.outputs.workflow_changed == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -265,7 +254,7 @@ jobs:
 
   release:
     name: Prepare and release
-    needs: [changes, source, verify-reused, verify, tooling-checks, workflow-lint]
+    needs: [changes, source, verify-reused, verify, workflow-lint]
     if: >-
       always() && !cancelled() &&
       needs.changes.result == 'success' &&
@@ -274,14 +263,14 @@ jobs:
         (github.event_name == 'push' &&
          needs.changes.outputs.publish == 'true' &&
          needs.verify-reused.result == 'success' &&
-         needs.verify.result == 'skipped') ||
+         needs.verify.result == 'skipped' &&
+         needs.workflow-lint.result == 'skipped') ||
         (github.event_name == 'workflow_dispatch' &&
          needs.verify.result == 'success' &&
          needs.verify-reused.result == 'skipped' &&
+         needs.workflow-lint.result == 'success' &&
          (inputs.mode != 'store-candidate' || github.ref == 'refs/heads/main'))
-      ) &&
-      (needs.tooling-checks.result == 'success' || needs.tooling-checks.result == 'skipped') &&
-      (needs.workflow-lint.result == 'success' || needs.workflow-lint.result == 'skipped')
+      )
     runs-on: xcode-27
     timeout-minutes: 60
     # A rehearsal never enters the credential-bearing environment.

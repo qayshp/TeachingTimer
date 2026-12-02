@@ -18,7 +18,8 @@ build = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(build)
 
 class BuildEvidenceChecks(unittest.TestCase):
-    def run_verification(self, before=None, after=None, environment=None, failed_stage=None):
+    def run_verification(self, before=None, after=None, environment=None, failed_stage=None,
+                         flags=('--simulator-smoke', '--prepare-ci-runtime')):
         before = before or ('a' * 40, False)
         after = after or before
         with tempfile.TemporaryDirectory() as folder:
@@ -29,7 +30,7 @@ class BuildEvidenceChecks(unittest.TestCase):
                 return dict(name=name, command=command, status='failed' if failed else 'passed',
                             exitCode=7 if failed else 0, elapsedSeconds=0.01)
 
-            with patch.object(sys, 'argv', ['verify-build.py', str(output), '--simulator-smoke', '--prepare-ci-runtime']), \
+            with patch.object(sys, 'argv', ['verify-build.py', str(output), *flags]), \
                     patch.dict(os.environ, environment or {}, clear=True), \
                     patch.object(build, 'source_state', side_effect=[before, after]) as source_state, \
                     patch.object(build, 'run_step', side_effect=run_step) as step, \
@@ -62,6 +63,24 @@ class BuildEvidenceChecks(unittest.TestCase):
         self.assertIs(report['sourceDirty'], True)
         self.assertIs(report['sourceDirtyAfter'], False)
         self.assertIs(report['complete'], False)
+
+    def test_native_tools_route_runs_real_fixture_stages_without_app_builds(self):
+        report, error, count = self.run_verification(flags=('--native-tools-only',))
+        self.assertIsNone(error)
+        self.assertTrue(report['complete'])
+        self.assertFalse(report['bootedSimulatorRequested'])
+        self.assertFalse(report['hostedRuntimePreparationRequested'])
+        self.assertEqual(count, 8)
+        self.assertEqual([step['name'] for step in report['steps']], [
+            'xcode', 'developer-directory', 'sdks', 'swift', 'repository',
+            'control-outline-smoke', 'simulator-tools', 'screen-text-smoke',
+        ])
+
+    def test_native_fixture_failure_blocks_completion(self):
+        report, error, _ = self.run_verification(flags=('--native-tools-only',),
+                                                 failed_stage='screen-text-smoke')
+        self.assertIn('Failed screen-text-smoke', error)
+        self.assertFalse(report['complete'])
 
     def test_dirty_end_rejects_all_otherwise_successful_steps(self):
         report, error, count = self.run_verification(after=('a' * 40, True))

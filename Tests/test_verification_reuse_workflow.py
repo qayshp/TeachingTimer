@@ -157,11 +157,13 @@ def eligible(workflow, name, context):
 def context(paths=('TeachingTimer/ContentView.swift',), event='push', mode=None, ref='refs/heads/main'):
     values = impact.classify_paths(paths)
     if event == 'workflow_dispatch':
-        values.update(mac_verify=True, release_verify=True, publish=True)
+        values.update(mac_verify=True, release_verify=True, publish=True, workflow_changed=True)
     outputs = {key: 'true' if value else 'false' for key, value in values.items()}
     needed = {name: {'result': 'skipped'} for name in
-              ('changes', 'source', 'verify-reused', 'verify', 'tooling-checks', 'workflow-lint')}
+              ('changes', 'source', 'verify-reused', 'verify', 'workflow-lint')}
     needed['changes'] = {'result': 'success', 'outputs': outputs}
+    if event == 'workflow_dispatch':
+        needed['workflow-lint']['result'] = 'success'
     if values['release_verify']:
         needed['source']['result'] = 'success'
         needed['verify-reused' if event == 'push' else 'verify']['result'] = 'success'
@@ -180,16 +182,28 @@ class VerificationReuseRoutingChecks(unittest.TestCase):
                 self.assertFalse(eligible(RELEASE, 'verify', data))
                 self.assertTrue(eligible(RELEASE, 'release', data))
                 self.assertTrue(eligible(WATCH, 'verify', data))
+                self.assertFalse(eligible(WATCH, 'native-tools', data))
 
     def test_docs_and_tooling_cannot_enter_source_reuse_or_signing_jobs(self):
-        for path, watch_expected in (('README.md', False), ('scripts/testflight-release.py', False),
-                                     ('tools/simulator-regression/ControlOutline.swift', True)):
+        for path, full_mac, native_tools in (
+            ('README.md', False, False),
+            ('scripts/testflight-release.py', False, False),
+            ('tools/simulator-regression/ControlOutline.swift', False, True),
+            ('scripts/simulator-smoke.py', True, False),
+        ):
             with self.subTest(path=path):
                 data = context([path])
                 for name in ('source', 'verify-reused', 'verify', 'release'):
                     self.assertFalse(eligible(RELEASE, name, data), name)
-                self.assertEqual(eligible(WATCH, 'verify', data), watch_expected)
-                self.assertEqual(eligible(RELEASE, 'tooling-checks', data), path != 'README.md')
+                self.assertEqual(eligible(WATCH, 'verify', data), full_mac)
+                self.assertEqual(eligible(WATCH, 'native-tools', data), native_tools)
+
+    def test_workflow_lint_runs_in_watch_checks_on_push_and_separately_on_dispatch(self):
+        files = ['.github/workflows/testflight-release.yml']
+        push = context(files, event='push')
+        self.assertTrue(eligible(WATCH, 'workflow-lint', push))
+        self.assertFalse(eligible(RELEASE, 'workflow-lint', push))
+        self.assertTrue(eligible(RELEASE, 'workflow-lint', context(event='workflow_dispatch')))
 
     def test_manual_modes_require_a_fresh_full_check_and_skip_reuse(self):
         environment = field(job(RELEASE, 'release'), 'environment')
@@ -262,18 +276,14 @@ class VerificationReuseRoutingChecks(unittest.TestCase):
                 data['needs']['source']['result'] = result
                 self.assertFalse(eligible(RELEASE, 'verify', data))
 
-    def test_lint_and_tool_failures_and_inconsistent_verification_paths_block_signing(self):
+    def test_missing_manual_lint_and_inconsistent_verification_paths_block_signing(self):
         for event in ('push', 'workflow_dispatch'):
-            for name in ('tooling-checks', 'workflow-lint'):
-                for result in ('failure', 'cancelled', '', 'in_progress'):
-                    with self.subTest(event=event, name=name, result=result):
-                        data = context(event=event)
-                        data['needs'][name]['result'] = result
-                        self.assertFalse(eligible(RELEASE, 'release', data))
-                for result in ('success', 'skipped'):
+            required = 'success' if event == 'workflow_dispatch' else 'skipped'
+            for result in ('success', 'skipped', 'failure', 'cancelled', '', 'in_progress'):
+                with self.subTest(event=event, result=result):
                     data = context(event=event)
-                    data['needs'][name]['result'] = result
-                    self.assertTrue(eligible(RELEASE, 'release', data))
+                    data['needs']['workflow-lint']['result'] = result
+                    self.assertEqual(eligible(RELEASE, 'release', data), result == required)
             other = 'verify' if event == 'push' else 'verify-reused'
             for result in ('success', 'failure', 'cancelled', ''):
                 data = context(event=event)
@@ -326,12 +336,14 @@ class WorkflowMaintenanceChecks(unittest.TestCase):
             ('tru', 'skipped', False),
         ]
         for flag_name, result_name in [('WORKFLOW_CHANGED', 'WORKFLOW_LINT_RESULT'),
-                                      ('MAC_VERIFY', 'VERIFY_RESULT')]:
+                                      ('MAC_VERIFY', 'VERIFY_RESULT'),
+                                      ('NATIVE_TOOLS_VERIFY', 'NATIVE_TOOLS_RESULT')]:
             for flag, result, expected in cases:
                 with self.subTest(flag_name=flag_name, flag=flag, result=result):
                     env = dict(os.environ, CHANGES_RESULT='success', LIGHTWEIGHT_RESULT='success',
                                WORKFLOW_CHANGED='false', WORKFLOW_LINT_RESULT='skipped',
-                               MAC_VERIFY='false', VERIFY_RESULT='skipped')
+                               MAC_VERIFY='false', VERIFY_RESULT='skipped',
+                               NATIVE_TOOLS_VERIFY='false', NATIVE_TOOLS_RESULT='skipped')
                     env.update({flag_name: flag, result_name: result})
                     attempt = subprocess.run(['/bin/bash', '-e', '-c', code], env=env,
                                              capture_output=True, text=True, timeout=10)
