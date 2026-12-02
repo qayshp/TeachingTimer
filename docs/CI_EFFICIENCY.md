@@ -237,21 +237,32 @@ after runner assignment. The native tool stages consumed about 47–74 seconds
 of those jobs, excluding setup and metadata. The saving applies to standalone
 tooling changes. App revisions still run the full matrix and all three archives.
 
+The two-size smoke matrix shares one temporary XCTest build. It still runs
+the Count and session UI test on each Watch, checks the destination in each
+result bundle and retains both sets of evidence. The shared build is scoped to
+one matrix. Standalone and comparison runs still build their own test runner.
+
 ## Next optimizations, in order
 
 1. **Schedule automatic releases after Watch checks finish.** Three automatic
    releases allocated 16–24 minutes of Ubuntu time to waiting for verification.
-   A dependency between jobs can keep the runner unallocated while preserving
-   exact-source, same-attempt verification before signing. Also keep the
-   publishing environment and manual release entry point.
-2. **Measure small/large smoke concurrency.** All cases have useful
-   purposes; keep them and their timing assertions. Two workers could overlap
-   the per-size runs, but require the same app/runtime, both complete reports,
-   failure propagation and owned-device cleanup. This is a measured experiment,
-   not a claimed speedup. Direct threads are unsuitable because the runner
-   installs process signal handlers; shared-host concurrency also needs a load
-   check against the known awake-recovery issue #27.
-3. **Improve failure order before adding build concurrency.** Running native
+   A job dependency within the same workflow can keep the runner unallocated
+   until the Watch result is ready. Verify the exact source, completed check jobs
+   and the matching evidence artifact before signing. Preserve the protected
+   environment, build-number stability and the independent manual entry point.
+   [Release ordering and retries](https://github.com/qayshp/TeachingTimer/issues/24)
+2. **End the Mac job after the signed upload.** In the same three releases, Apple
+   took 1m 32s to 3m 04s to process the uploaded build while the signing runner
+   waited. A separate Linux job could handle processing, notes and assignment.
+   It would need an independently validated upload receipt and a Linux-compatible
+   API authentication helper. The signing credentials stay confined to the
+   upload job. Processing and assignment still determine when testers get it.
+3. **Measure overlap on one Mac for the two-size smoke.** The current matrix
+   uses 10–14 minutes, including real deadline and observation windows. Test
+   whether passive boot work can overlap without running timing-sensitive checks
+   under extra load. Require the same runtime, both complete reports and owned
+   Simulator cleanup. Two workers may finish sooner while using more runner time.
+4. **Improve failure order before adding build concurrency.** Running native
    helpers/archives before the long booted matrix would report those failures
    sooner, without reducing successful-run duration. Later, measure bounded
    parallel host checks or independent builds with isolated outputs; avoid
@@ -263,7 +274,7 @@ suffix. Reruns keep the same number. Publisher serialization and source ordering
 remain in [#24](https://github.com/qayshp/TeachingTimer/issues/24).
 
 Keep the real OCR and outline checks: they exercise failure paths compilation
-missed. Keep both packaging archives, cross-OS Python checks, fresh-process
+missed. Keep the three distinct archive checks, cross-OS Python checks, fresh-process
 recovery, explicit Stop, both page retirements, overdue launch, original images
 and strict cleanup/evidence gates. Removing a few seconds of metadata or one
 relaunch offers less benefit than eliminating duplicate complete verification.

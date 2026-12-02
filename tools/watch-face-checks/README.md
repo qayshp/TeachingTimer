@@ -21,6 +21,11 @@ directory must be new and contains the result bundle, log and summary. These
 checks inspect accessibility properties. Listening to VoiceOver speech and
 assessing focus order still require a separate test.
 
+The two-size smoke run builds the XCTest runner while testing the first Watch.
+The second Watch runs the same compiled tests on its own seeded app. Each
+size keeps its own result bundle and destination check. The matrix removes
+the shared build directory when it finishes.
+
 ## Compare a different visual label
 
 ```sh

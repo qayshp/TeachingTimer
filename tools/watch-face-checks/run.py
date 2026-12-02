@@ -3,6 +3,7 @@
 """Exercise the stopped-class controls in an already seeded Watch Simulator."""
 
 import argparse
+from contextlib import ExitStack
 import json
 from pathlib import Path
 import subprocess
@@ -13,7 +14,7 @@ HERE = Path(__file__).resolve().parent
 BUNDLE = 'com.qayshp.TeachingTimer'
 
 
-def run(device, output, comparison=False):
+def run(device, output, comparison=False, *, build_in=None, run_built_in=None):
     device = str(uuid.UUID(device)).upper()
     # xcodebuild's platform-qualified destination also prevents physical targeting.
     inventory = json.loads(subprocess.check_output(
@@ -27,13 +28,23 @@ def run(device, output, comparison=False):
     output.mkdir(parents=True, exist_ok=False)
     result = output / 'Results.xcresult'
     method = 'testHandPositions' if comparison else 'testAccessibleActions'
-    with tempfile.TemporaryDirectory(prefix='WatchFaceChecks-') as derived_data, (output / 'xcodebuild.log').open('w') as log:
+    with ExitStack() as resources, (output / 'xcodebuild.log').open('w') as log:
+        if run_built_in is not None:
+            if not run_built_in.is_dir():
+                raise ValueError('Missing the preceding test build: ' + str(run_built_in))
+            derived_data = run_built_in
+        elif build_in is not None:
+            build_in.mkdir(exist_ok=False)
+            derived_data = build_in
+        else:
+            derived_data = resources.enter_context(tempfile.TemporaryDirectory(prefix='WatchFaceChecks-'))
+        action = 'test-without-building' if run_built_in is not None else 'test'
         subprocess.run([
             'xcodebuild', '-project', str(HERE / 'WatchFaceChecks.xcodeproj'),
             '-scheme', 'WatchFaceChecks', '-destination', 'platform=watchOS Simulator,id=' + device,
             '-parallel-testing-enabled', 'NO', '-derivedDataPath', derived_data,
             '-resultBundlePath', str(result), '-only-testing:WatchFaceChecks/WatchFaceChecks/' + method,
-            'CODE_SIGN_IDENTITY=-', 'DEVELOPMENT_TEAM=', 'test'
+            'CODE_SIGN_IDENTITY=-', 'DEVELOPMENT_TEAM=', action
         ], check=True, stdout=log, stderr=subprocess.STDOUT, timeout=240)
 
     summary = json.loads(subprocess.check_output(
@@ -50,5 +61,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--simulator', required=True, help='booted disposable Watch Simulator UDID')
     parser.add_argument('--output', type=Path, required=True, help='new directory for logs and result bundle')
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--build-in', type=Path, help='build and test in new DerivedData owned by this matrix')
+    group.add_argument('--run-built-in', type=Path, help='test the preceding matrix build without recompiling')
     args = parser.parse_args()
-    run(args.simulator, args.output.resolve())
+    run(args.simulator, args.output.resolve(), build_in=args.build_in, run_built_in=args.run_built_in)

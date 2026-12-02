@@ -17,6 +17,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 
@@ -282,9 +283,10 @@ def assert_retired_state(container):
 
 
 class Smoke:
-    def __init__(self, app, output, size='small'):
+    def __init__(self, app, output, size='small', accessibility_args=()):
         self.app, self.output = app, output
         self.size = size
+        self.accessibility_args = accessibility_args
         self.owned_device = None
         self.container = None
         self.running = False
@@ -580,7 +582,7 @@ class Smoke:
         self.stage = dict(operation='accessibility', label='count-and-session')
         runner = Path(__file__).resolve().parents[1] / 'tools/watch-face-checks/run.py'
         self.command(sys.executable, runner, '--simulator', self.owned_device,
-                     '--output', self.output / 'accessibility', timeout=285)
+                     '--output', self.output / 'accessibility', *self.accessibility_args, timeout=285)
         self.report['accessibleActionsVerified'] = True
         self.report['complete'] = True
         self.save()
@@ -644,16 +646,21 @@ def main():
                   physicalDevicesUsed=False, startedAt=datetime.now(timezone.utc).isoformat())
     started = time.monotonic()
     try:
-        for size in sizes:
-            target = output / size
-            target.mkdir()
-            print('Running Watch smoke: ' + size, flush=True)
-            result = run_one(Smoke(args.app.resolve(), target, size))
-            report['devices'].append(dict(size=size, complete=result['complete'],
-                runtime=result.get('runtime'), deviceType=result.get('deviceType'),
-                elapsedSeconds=result['elapsedSeconds'], report=size + '/smoke.json'))
-            if not result['complete']:
-                break
+        with tempfile.TemporaryDirectory(prefix='WatchFaceChecksMatrix-') as temporary:
+            shared_build = Path(temporary) / 'DerivedData'
+            for index, size in enumerate(sizes):
+                target = output / size
+                target.mkdir()
+                print('Running Watch smoke: ' + size, flush=True)
+                accessibility_args = ()
+                if len(sizes) > 1:
+                    accessibility_args = ('--build-in' if index == 0 else '--run-built-in', shared_build)
+                result = run_one(Smoke(args.app.resolve(), target, size, accessibility_args))
+                report['devices'].append(dict(size=size, complete=result['complete'],
+                    runtime=result.get('runtime'), deviceType=result.get('deviceType'),
+                    elapsedSeconds=result['elapsedSeconds'], report=size + '/smoke.json'))
+                if not result['complete']:
+                    break
         report['complete'] = len(report['devices']) == len(sizes) and all(d['complete'] for d in report['devices'])
         if len(report['devices']) == 2 and report['devices'][0]['runtime'] != report['devices'][1]['runtime']:
             report['complete'] = False
