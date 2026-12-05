@@ -3,6 +3,24 @@
 This page records submitted reports and dated status checks. Raw device logs,
 identifiers and private evidence packages stay outside Git.
 
+## December 4 USB-C volume drops
+
+Three incidents occurred during Apple Music playback over USB-C. At 2:08 p.m.
+PST, matched Watch and iPhone logs show the native timer control sent zero and
+the phone applied it from about 79%. Embedded Now Playing restored volume on
+the same output. At 7:10 p.m., the timer took the output from 100% to 12.6%
+and brought it back only to 23.2% before Now Playing raised it to 96.5%.
+At 7:49 p.m., the timer took the output from 91.1% to 22.3%, dipped to 17.7%,
+then recovered to 73.8% while the timer page stayed selected.
+
+The Watch journal records the same timer control identity across the incidents.
+The evening commands started near an earlier timer model reading and an earlier
+timer command, respectively. That supports a stale adjustment baseline. The
+logs do not locate that baseline or explain the afternoon zero. The December 4
+follow-up to **FB25747428** is drafted and awaiting approval. The paired log
+excerpts and original diagnostics are retained privately.
+[Issue #3](https://github.com/qayshp/TeachingTimer/issues/3)
+
 ## December 2: AirPlay volume follow-ups
 
 In the earlier December 2 run, the first upward timer Crown turn after a
