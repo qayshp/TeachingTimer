@@ -17,8 +17,8 @@ The Watch journal records the same timer control identity across the incidents.
 The evening commands started near an earlier timer model reading and an earlier
 timer command, respectively. That supports a stale adjustment baseline. The
 logs do not locate that baseline or explain the afternoon zero. The December 4
-follow-up to **FB25747428** is drafted and awaiting approval. The paired log
-excerpts and original diagnostics are retained privately.
+follow-up and both redacted log excerpts were sent to **FB25747428** and
+verified in Feedback Assistant. The original diagnostics are retained privately.
 [Issue #3](https://github.com/qayshp/TeachingTimer/issues/3)
 
 ## December 2: AirPlay volume follow-ups
