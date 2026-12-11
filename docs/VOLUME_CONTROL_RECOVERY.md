@@ -1,23 +1,39 @@
 # Native volume-control recovery
 
-## Manual reset experiment
+## Manual reset experiment — December 10
 
-On December 10, the timer received Crown events after four manual refreshes
-without making a native volume request. Embedded Now Playing controlled the
-same USB-C output. [Issue #2](https://github.com/qayshp/TeachingTimer/issues/2)
-tracks the missing volume response.
+During the December 10 afternoon class, Crown events reached the timer window
+even after four refresh taps. The Watch logged no timer volume writes. The
+timer's native endpoint reads returned zero at 4:34 p.m. PST while the USB
+output was near 99% in nearby observations. The iPhone recorded no matching
+write to zero. Embedded Now Playing read the expected level and changed
+volume on the same USB output. [Issue #2](https://github.com/qayshp/TeachingTimer/issues/2)
+and Apple Feedback **FB25329167** track the missing response.
 
-On this experiment branch, tapping the existing volume control replaces only
-its native WatchKit instance. The first focus call on that replacement waits
-250 ms. Background return retains the current instance, and ordinary
-media-to-timer returns still request focus on the next main-queue turn. The
-indicator acknowledges the request. Physical audio recovery remains unverified.
+The previous tap cycled focus on the retained control. The successful Beta 35
+check showed that tapping it preserved an already working control on the
+iPhone speaker. The documented physical failures give no confirmed recovery
+from that refocus tap. The December 10 evidence cannot distinguish stale
+endpoint state from a failure to hand Crown input to the native control.
 
-For the physical comparison, first confirm the Crown fails with audible
-playback through the selected output. Tap reset once and try one small Crown
-turn on the timer without changing the track, route, or page. Compare the old
-and new control IDs and the resulting phone volume. Repeat a working
-Home/reopen and media-to-timer return as controls.
+The same tap now replaces only the timer's native WatchKit volume control.
+Its first focus request waits 250 ms. Background setup retains the control,
+and ordinary media-to-timer returns use the next main-queue turn. The visual
+acknowledgment records that the focus call returned. The app has no confirmation
+that the Crown can change the phone volume.
+
+On a booted SE 3 40 mm Simulator running watchOS 27.2 (24S118), each tested
+tap created exactly one new control. The old control was dismantled before
+the new focus call and the running count continued. This passed at default
+and maximum text sizes. All 16 deterministic Swift suites and 55 Simulator
+tooling tests passed. Physical recovery and end-to-end audio remain unverified.
+
+For a physical comparison, first confirm the Crown fails with audible playback
+through the selected output. Tap reset once and try one small Crown turn on
+the timer with the same track and route. Compare the old and new control IDs
+and the resulting phone volume. Repeat a working Home/reopen and media-to-timer
+return as controls. Embedded Now Playing remains the observed recovery path
+if the reset fails during class.
 
 ## Retain the native widget — build 13
 

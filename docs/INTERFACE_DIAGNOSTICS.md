@@ -53,7 +53,7 @@ Elapsed time is relative to launch, not raw device uptime.
 | `scene_state_changed` | One canonical scene event with previous/current state and page/dimming/media-generation context. Background entry/exit and initial state go to the runtime journal; ordinary active/inactive transitions go to the interface file. |
 | `class_sheet_state_changed` | Whether the timer view requests its Class sheet; not confirmation of presentation completion. |
 | `media_reload_requested` | Native-view recreation request: source, manual/automatic mode, previous/new media generation, active-count flag/progress, and existing runtime context. `failureDetected: unobserved`; not proof of failure or rendered recovery. |
-| `volume_refresh_requested` | Explicit timer-volume tap, with previous/new request generation and `failureDetected: unobserved`. Build 13 uses `volumeRequestGeneration` and `controlReplaced: false`; older builds used `volumeControlGeneration` for replacements. Does not change page or media generation. |
+| `volume_refresh_requested` | Explicit timer-volume tap, with previous/new request generation and `failureDetected: unobserved`. The December 10 reset uses `controlReplaced: true` and advances `volumeControlGeneration`. The earlier refocus-only tap records `controlReplaced: false`. Does not change page or media generation. |
 | `volume_refresh_completed` | The requested focus call returned. `completion: focus_call_returned`, `actualFocus: unobserved`, `audioRecovery: unobserved`. Not proof of Crown routing or audible recovery. |
 | `volume_setup_scheduled`, `volume_setup_cancelled` | Build 11 settling attempt on startup/background return, including attempt ID, background revision and one-second delay. Cancellation means eligibility changed or the view was removed; no control was created by that attempt. |
 | `volume_setup_requested`, `volume_setup_focus_returned` | Automatic startup/background setup, then the requested focus call returned. Build 13 creates the widget only on initial setup and retains it afterward. Sources are `startup` or `background_return`; request generation connects the lifecycle events. Actual focus and audio recovery remain unobserved. |
@@ -76,12 +76,12 @@ delay from main-queue scheduling time. An interrupted request cannot reclaim
 focus after a newer intent or removal; a media-to-timer return has no extra delay.
 `actualFocus` is always `unobserved` because no confirmation is available here.
 
-Build 9 adds `volumeControlGeneration` to the adapter snapshot. Correlate the
-refresh request with old-generation removal and new-generation creation/control
-IDs, then focus-call ordering. Build 13 renames the counter to
-`volumeRequestGeneration`: it counts setup/refresh requests, not native widgets.
-The native `controlID` stays the same across those requests. `refocus` records a
-synchronous resign followed by one guarded delayed focus; it is not a retry loop.
+`volumeRequestGeneration` counts setup and manual requests. The December 10
+manual reset advances a separate `volumeControlGeneration`; automatic setup
+keeps the current generation. Correlate a manual request with removal of its old
+`controlID`, creation of the replacement, and the replacement's first focus
+call. A `refocus` entry records a synchronous resign followed by one guarded
+delayed focus on the same control.
 A tap is ignored while that request is pending.
 Build 11 also stages setup once on startup and actual background return. A short
 preparation indicator is not a health measurement; automatic setup does not show
