@@ -45,6 +45,7 @@ class FakeApple:
         return None if state == 'MISSING' else dict(id='build-42', attributes=dict(processingState=state, buildAudienceType=self.audience))
     def set_notes(self, identifier, text):
         if self.text != text: self.writes += 1; self.text = text
+    def require_enrolled_tester(self): pass
     def notes(self, identifier): return dict(attributes=dict(whatsNew=self.text))
     def assign(self, identifier):
         if not self.assigned: self.writes += 1; self.assigned = True
@@ -257,6 +258,34 @@ class APIchecks(unittest.TestCase):
         apple.group_contains=lambda _:True
         apple.assign('build-42');self.assertEqual(len(calls),1)
 
+    def test_enrollment_accepts_active_testers_on_any_page(self):
+        first_page = 'betaGroups/' + release.GROUP_ID + '/betaTesters?fields%5BbetaTesters%5D=state&limit=200'
+        next_page = release.API + first_page + '&cursor=fixture'
+        for state in ('ACCEPTED', 'INSTALLED'):
+            with self.subTest(state=state):
+                apple = release.Apple(lambda: self.fail('Unexpected authentication'))
+                responses = [
+                    {'data': [{'attributes': {'state': 'INVITED'}}], 'links': {'next': next_page}},
+                    {'data': [{'attributes': {'state': state}}]},
+                ]
+                with patch.object(apple, 'request', side_effect=responses) as request:
+                    apple.require_enrolled_tester()
+                self.assertEqual([entry.args for entry in request.call_args_list],
+                                 [('GET', first_page), ('GET', next_page)])
+
+    def test_enrollment_lookup_error_is_distinct_and_sanitized(self):
+        apple = release.Apple(lambda: self.fail('Unexpected authentication'))
+        scenarios = (
+            (release.APIError(403, 'GET', 'private-fixture-path'), 'HTTP 403'),
+            (ValueError('private-fixture-body'), 'Could not check'),
+        )
+        for error, detail in scenarios:
+            with self.subTest(error=type(error).__name__), patch.object(apple, 'request', side_effect=error):
+                with self.assertRaisesRegex(release.ReleaseError, 'Could not check Maintainer pilot enrollment') as failure:
+                    apple.require_enrolled_tester()
+                self.assertIn(detail, str(failure.exception))
+                self.assertNotIn('private-fixture', str(failure.exception))
+
     def test_pagination_cannot_forward_bearer_to_another_host(self):
         apple=release.Apple(lambda:self.fail('Token must not be requested'))
         for url in ['https://evil.example/v1/builds', 'https://api.appstoreconnect.apple.com.evil.example/v1/builds']:
@@ -389,6 +418,24 @@ class PublicationChecks(unittest.TestCase):
             self.assertTrue(data['uploaded']);self.assertEqual(data['status'],'available')
             self.assertFalse(data['installed']);self.assertIn('uploadCommandSucceededAt',data)
 
+    def test_missing_enrollment_stops_before_archive_or_upload(self):
+        for states in ([], ['INVITED'], ['REVOKED']):
+            with self.subTest(states=states), tempfile.TemporaryDirectory() as folder:
+                apple = FakeApple(['MISSING'])
+                client = release.Apple(lambda: self.fail('Unexpected authentication'))
+                apple.require_enrolled_tester = client.require_enrolled_tester
+                response = {'data': [{'attributes': {'state': state}} for state in states]}
+                with patch.object(client, 'request', return_value=response) as request:
+                    data, error, commands, _ = self.run_release(folder, apple)
+                request.assert_called_once()
+                self.assertIn('Maintainer pilot has no tester who can receive this build', error)
+                self.assertEqual(commands, [])
+                self.assertEqual(data['status'], 'failed')
+                self.assertEqual([(stage['name'], stage['status']) for stage in data['stages']],
+                                 [('destination_preflight', 'failed')])
+                self.assertFalse(data['uploaded'])
+                self.assertNotIn('uploadStartedAt', data)
+
     def test_rehearsal_never_constructs_api_client_or_uploads(self):
         with tempfile.TemporaryDirectory() as folder:
             data,error,commands,clients=self.run_release(folder,FakeApple(),rehearsal=True)
@@ -444,7 +491,9 @@ class PublicationChecks(unittest.TestCase):
             self.assertIsNone(error)
             shutil.rmtree(Path(folder)/'report/preparation')
             apple=FakeApple()
-            data,error,commands,_=self.run_release(folder,apple,resume=True)
+            with patch.object(apple, 'require_enrolled_tester') as enrollment:
+                data,error,commands,_=self.run_release(folder,apple,resume=True)
+            enrollment.assert_not_called()
             self.assertIsNone(error);self.assertEqual(commands,[])
             self.assertEqual(data['status'],'available')
 

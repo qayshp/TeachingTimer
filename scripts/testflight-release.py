@@ -130,6 +130,20 @@ class Apple:
                 or group['attributes'].get('name') != GROUP_NAME or owner['id'] != APP_ID):
             raise ReleaseError('Destination must be the existing internal Maintainer pilot for this app')
 
+    def require_enrolled_tester(self):
+        query = urlencode({'fields[betaTesters]': 'state', 'limit': 200})
+        path = 'betaGroups/' + GROUP_ID + '/betaTesters?' + query
+        try:
+            for page in self.pages(path):
+                if any(tester['attributes']['state'] in ('ACCEPTED', 'INSTALLED') for tester in page['data']):
+                    return
+        except (ReleaseError, ValueError, KeyError, TypeError, AttributeError) as error:
+            detail = f' (HTTP {error.status})' if isinstance(error, APIError) else ''
+            raise ReleaseError(f'Could not check Maintainer pilot enrollment{detail}. '
+                               'Check App Store Connect and retry this release.') from None
+        raise ReleaseError('The Maintainer pilot has no tester who can receive this build. '
+                           'Check enrollment in App Store Connect, then rerun this release.')
+
     def find_build(self, version, number):
         query = urlencode({'filter[app]': APP_ID, 'filter[version]': number,
                            'include': 'preReleaseVersion', 'limit': 200})
@@ -396,8 +410,11 @@ def main(argv=None):
                     raise ReleaseError('Publishing requires API credentials')
                 apple = Apple(Token(*values))
                 apple.validate_destination()
-                if apple.find_build(identity['version'], identity['build']) and not journal.data.get('uploadStartedAt'):
-                    raise ReleaseError('This build number already exists at Apple; choose an unused number')
+                existing_build = apple.find_build(identity['version'], identity['build'])
+                if not journal.data.get('uploadStartedAt'):
+                    if existing_build:
+                        raise ReleaseError('This build number already exists at Apple; choose an unused number')
+                    apple.require_enrolled_tester()
             if journal.data.get('uploadStartedAt'):
                 if not journal.data.get('uploadCommandSucceededAt'):
                     raise ReleaseError('Previous upload outcome is uncertain; inspect its log before retrying. No upload repeated.')

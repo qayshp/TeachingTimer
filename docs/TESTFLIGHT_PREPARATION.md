@@ -607,6 +607,13 @@ verified status. GitHub dispatch/job times and Xcode identity are recorded too.
 Neither the private IPA, raw signing logs, API tokens nor credentials are uploaded
 as public artifacts. The report's `installed` field remains false.
 
+Before creating a signed archive for a new upload, the release checks that the
+Maintainer pilot has at least one tester who has accepted an invitation or
+installed a build. If the group is empty or has only pending or inactive
+testers, restore enrollment in App Store Connect and rerun the release. A
+failed lookup reports a separate error. The report records the result without
+tester names, email addresses or IDs.
+
 Polling defaults to 15 seconds with a bounded wait. `availabilityConfirmedAt`
 means first observed server-side readiness after notes/group readback; it is not
 an exact server transition, client refresh, Watch download or installation time.
