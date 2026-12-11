@@ -3,10 +3,11 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-/// Tracks requests to refocus the retained widget, never actual focus or audio.
+/// Tracks focus requests and the identity of the manually reset widget.
 struct VolumeRefreshState {
     enum Source: String { case timerTap = "timer_tap", startup, backgroundReturn = "background_return" }
     private(set) var generation = 0
+    private(set) var controlGeneration = 0
     private(set) var isRefreshing = false
     private(set) var confirmedGeneration: Int?
     private(set) var source: Source?
@@ -16,6 +17,7 @@ struct VolumeRefreshState {
         // taps cannot create concurrent focus cycles.
         guard !isRefreshing || source != .timerTap else { return nil }
         generation += 1
+        if source == .timerTap { controlGeneration = generation }
         isRefreshing = true
         confirmedGeneration = nil
         self.source = source
@@ -35,24 +37,28 @@ struct VolumeRefreshState {
     }
 }
 
-/// A fresh request cycles focus on the same widget. Page returns retain the
-/// immediate path, including after an interrupted cycle. This is not readiness.
+/// Delays a focus cycle or the first focus on a manually reset widget.
+/// Page returns stay immediate even if they interrupted a pending request.
 struct VolumeFocusState {
     struct Change {
         let resignBeforeFocus: Bool
-        var settlingSeconds: Double { resignBeforeFocus ? refreshSettlingSeconds : 0 }
+        let settlingSeconds: Double
     }
 
     static let refreshSettlingSeconds = 0.25
     private var requestedFocus = false
     private var generation: Int?
+    private var hasUpdated = false
 
-    mutating func update(wantsFocus: Bool, generation: Int) -> Change? {
+    mutating func update(wantsFocus: Bool, generation: Int, afterManualReset: Bool = false) -> Change? {
+        let delayForMount = !hasUpdated && afterManualReset
+        hasUpdated = true
         let rearm = wantsFocus && self.generation != nil && self.generation != generation
         guard requestedFocus != wantsFocus || rearm else { return nil }
         requestedFocus = wantsFocus
         self.generation = generation
-        return Change(resignBeforeFocus: rearm)
+        return Change(resignBeforeFocus: rearm,
+                      settlingSeconds: rearm || delayForMount ? Self.refreshSettlingSeconds : 0)
     }
 }
 

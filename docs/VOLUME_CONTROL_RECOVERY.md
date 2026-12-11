@@ -1,5 +1,24 @@
 # Native volume-control recovery
 
+## Manual reset experiment
+
+On December 10, the timer received Crown events after four manual refreshes
+without making a native volume request. Embedded Now Playing controlled the
+same USB-C output. [Issue #2](https://github.com/qayshp/TeachingTimer/issues/2)
+tracks the missing volume response.
+
+On this experiment branch, tapping the existing volume control replaces only
+its native WatchKit instance. The first focus call on that replacement waits
+250 ms. Background return retains the current instance, and ordinary
+media-to-timer returns still request focus on the next main-queue turn. The
+indicator acknowledges the request. Physical audio recovery remains unverified.
+
+For the physical comparison, first confirm the Crown fails with audible
+playback through the selected output. Tap reset once and try one small Crown
+turn on the timer without changing the track, route, or page. Compare the old
+and new control IDs and the resulting phone volume. Repeat a working
+Home/reopen and media-to-timer return as controls.
+
 ## Retain the native widget — build 13
 
 The SE 3 Simulator reproduced the input/feedback part of the physical report:

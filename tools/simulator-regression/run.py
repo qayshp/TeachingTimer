@@ -217,12 +217,20 @@ def main():
     checks = {
         "sameHostPID": returned.rsplit(":", 1)[-1].strip() == host_pid,
         "sameClassBytes": preferences().get("teachingClassContext.v1") == original_class,
-        "noNewVolumeControl": not any(e["event"] == "volume_control_created" and e["details"].get("controlID") not in controls for e in new),
         "mediaPageSelected": any(e["event"] == "page_selection_changed" and e["details"].get("selectedPage") == "nowPlaying" for e in new),
         "automaticMediaRefreshRequested": any(e["event"] == "media_reload_requested" for e in new),
     }
+    created = [e for e in new if e["event"] == "volume_control_created"
+               and e["details"].get("controlID") not in controls]
     if args.scenario == "focus":
-        checks["manualRefreshRequested"] = any(e["event"] == "volume_refresh_requested" for e in new)
+        resets = [e for e in new if e["event"] == "volume_refresh_requested"]
+        checks["oneExplicitVolumeReset"] = len(resets) == len(created) == 1 and (
+            resets[0]["details"].get("controlReplaced") == "true"
+            and resets[0]["details"].get("volumeControlGeneration") ==
+            created[0]["details"].get("volumeControlGeneration")
+        )
+    else:
+        checks["noNewVolumeControl"] = not created
     finish_result(args.output, args.scenario, checks)
 
 

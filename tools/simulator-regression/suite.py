@@ -25,8 +25,7 @@ from media_evidence import media_sequence_errors
 
 HERE = Path(__file__).resolve().parent
 ACTIONS = BASELINE_ACTIONS
-LIFECYCLE = {'sameHostPID', 'sameClassBytes', 'noNewVolumeControl',
-             'mediaPageSelected', 'automaticMediaRefreshRequested'}
+LIFECYCLE = {'sameHostPID', 'sameClassBytes', 'mediaPageSelected', 'automaticMediaRefreshRequested'}
 
 
 @contextmanager
@@ -73,7 +72,7 @@ def evidence_errors(stage, evidence, folder):
             if not (folder / ('PASS-' + label + '.png')).is_file():
                 errors.append('missing capture: ' + label)
     elif stage in {'focus', 'media'}:
-        expected = LIFECYCLE | ({'manualRefreshRequested'} if stage == 'focus' else set())
+        expected = LIFECYCLE | ({'oneExplicitVolumeReset'} if stage == 'focus' else {'noNewVolumeControl'})
         checks = evidence.get('checks', {})
         if not isinstance(checks, dict) or set(checks) != expected or any(v is not True for v in checks.values()):
             errors.append('lifecycle assertions incomplete or false')

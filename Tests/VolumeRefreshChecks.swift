@@ -7,7 +7,9 @@
     static func main() {
         var state = VolumeRefreshState()
         assert(!state.focusCallReturned(for: 0)) // Initial focus is not a refresh.
+        assert(state.controlGeneration == 0)
         assert(state.request() == 1)
+        assert(state.controlGeneration == 1)
         assert(state.request() == nil) // Rapid taps cannot overlap an in-flight request.
         assert(!state.focusCallReturned(for: 0)) // Earlier request callback is stale.
         assert(state.isRefreshing && state.confirmedGeneration == nil)
@@ -27,6 +29,7 @@
         // request's callback cannot complete it, and automatic setup has no checkmark.
         assert(state.request() == 3)
         assert(state.request(source: .backgroundReturn) == 4)
+        assert(state.controlGeneration == 3) // Background setup keeps the manually reset widget.
         assert(!state.focusCallReturned(for: 3))
         assert(state.focusCallReturned(for: 4))
         assert(state.confirmedGeneration == nil && !state.isRefreshing)
@@ -40,13 +43,19 @@
         assert(focus.update(wantsFocus: false, generation: 1)?.resignBeforeFocus == false)
         assert(focus.update(wantsFocus: true, generation: 1)?.settlingSeconds == 0)
 
-        // Manual refresh cycles the retained widget once. If selection changes
-        // before completion, the next page return remains immediate.
-        let manual = focus.update(wantsFocus: true, generation: 2)!
-        assert(manual.resignBeforeFocus && manual.settlingSeconds == 0.25)
-        assert(focus.update(wantsFocus: true, generation: 2) == nil)
+        // A manual reset creates a fresh coordinator. Delay its first focus
+        // even though there is no focus to resign on this new widget.
+        focus = VolumeFocusState()
+        let manual = focus.update(wantsFocus: true, generation: 2, afterManualReset: true)!
+        assert(!manual.resignBeforeFocus && manual.settlingSeconds == 0.25)
+        assert(focus.update(wantsFocus: true, generation: 2, afterManualReset: true) == nil)
         assert(focus.update(wantsFocus: false, generation: 2)?.settlingSeconds == 0)
-        assert(focus.update(wantsFocus: true, generation: 2)?.settlingSeconds == 0)
+        assert(focus.update(wantsFocus: true, generation: 2, afterManualReset: true)?.settlingSeconds == 0)
+
+        // If the control mounts off-page, later page entry is immediate.
+        var offPage = VolumeFocusState()
+        assert(offPage.update(wantsFocus: false, generation: 2, afterManualReset: true) == nil)
+        assert(offPage.update(wantsFocus: true, generation: 2, afterManualReset: true)?.settlingSeconds == 0)
 
         // A new background setup also cycles focus; its ordinary inactive/active
         // and page transitions do not restart that cycle or add another delay.
@@ -88,6 +97,6 @@
         assert(!activation.cancel(returning))
         assert(activation.complete(latest))
         assert(activation.isCurrent(backgroundRevision: 2))
-        print("PASS: retained-widget focus cycles, immediate media return, no per-frame calls, staged setup and cancellation")
+        print("PASS: manual widget reset, retained background focus, immediate media return and cancellation")
     }
 }

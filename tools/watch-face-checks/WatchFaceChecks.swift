@@ -30,6 +30,20 @@ final class WatchFaceChecks: XCTestCase {
             checkCount(label: "Start one-minute count", value: "Ready")
             count.tap()
             checkCount(label: "Stop count", value: "Visual count")
+            let volume = app.buttons["iPhone playback volume"]
+            let volumeReady = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "exists == true AND hittable == true AND value != %@",
+                                       "Preparing volume control"),
+                object: volume
+            )
+            wait(for: [volumeReady], timeout: 5)
+            volume.tap()
+            let resetRequested = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "value == %@", "Reset requested"),
+                object: volume
+            )
+            wait(for: [resetRequested], timeout: 5)
+            checkCount(label: "Stop count", value: "Visual count")
             count.tap()
             checkCount(label: "Start one-minute count", value: "Ready")
             app.terminate()

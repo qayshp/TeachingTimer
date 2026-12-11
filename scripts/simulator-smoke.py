@@ -583,6 +583,7 @@ class Smoke:
         runner = Path(__file__).resolve().parents[1] / 'tools/watch-face-checks/run.py'
         self.command(sys.executable, runner, '--simulator', self.owned_device,
                      '--output', self.output / 'accessibility', *self.accessibility_args, timeout=285)
+        self.collect_journals('accessibility')
         self.report['accessibleActionsVerified'] = True
         self.report['complete'] = True
         self.save()

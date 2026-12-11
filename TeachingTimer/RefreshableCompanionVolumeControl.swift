@@ -27,12 +27,14 @@ struct RefreshableCompanionVolumeControl: View {
         let current = activation.isCurrent(backgroundRevision: backgroundRevision)
         var snapshot = diagnosticSnapshot
         snapshot["volumeRequestGeneration"] = String(generation)
+        snapshot["volumeControlGeneration"] = String(refresh.controlGeneration)
         return ZStack {
             if activation.hasControl {
-                // Keep native identity across refresh/background setup. Replacing
-                // this widget reproduced lost Crown feedback after Home return.
+                // Only an explicit reset replaces the widget. Keep it through
+                // background setup and page changes.
                 CompanionVolumeControl(isFocused: isFocused && current,
                     focusGeneration: generation,
+                    afterManualReset: refresh.isRefreshing && refresh.source == .timerTap,
                     diagnosticSnapshot: snapshot, recordDiagnostic: recordDiagnostic,
                     focusCallReturned: {
                         guard refresh.focusCallReturned(for: generation) else { return }
@@ -43,6 +45,7 @@ struct RefreshableCompanionVolumeControl: View {
                             "audioRecovery": "unobserved"
                         ])
                     })
+                    .id(refresh.controlGeneration)
                     .frame(width: layout.volumeSize.width, height: layout.volumeSize.height)
                     .background { Circle().fill(.black).frame(width: 38, height: 38).allowsHitTesting(false) }
             } else {
@@ -74,9 +77,9 @@ struct RefreshableCompanionVolumeControl: View {
         .frame(width: layout.volumeSize.width, height: layout.volumeSize.height)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("iPhone playback volume")
-        .accessibilityValue(!current ? "Preparing volume control" : (refresh.isRefreshing ? "Requesting refresh" :
-            (refresh.confirmedGeneration == nil ? "" : "Refresh requested")))
-        .accessibilityHint("Turn the Crown to adjust. Double-tap to refresh the volume control.")
+        .accessibilityValue(!current || refresh.isRefreshing ? "Preparing volume control" :
+            (refresh.confirmedGeneration == nil ? "" : "Reset requested"))
+        .accessibilityHint("Turn the Crown to adjust. Double-tap to reset the volume control.")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { requestRefresh() }
         .task(id: SetupKey(backgroundRevision: backgroundRevision, isActive: scenePhase == .active, isFocused: isFocused)) {
@@ -97,7 +100,8 @@ struct RefreshableCompanionVolumeControl: View {
         details["source"] = "timer_tap"
         details["previousVolumeRequestGeneration"] = String(generation - 1)
         details["volumeRequestGeneration"] = String(generation)
-        details["controlReplaced"] = "false"
+        details["volumeControlGeneration"] = String(refresh.controlGeneration)
+        details["controlReplaced"] = "true"
         details["failureDetected"] = "unobserved"
         recordDiagnostic("volume_refresh_requested", details)
     }
