@@ -46,8 +46,12 @@ __pycache__/
 *.logarchive/
 *.tar
 *.tar.gz
+*.tar.partial
+*.tar.gz.partial
 *.[zZ][iI][pP]
-RuntimeDiagnostics.json
-InterfaceDiagnostics.json
-LandmarkDiagnostics.json
+*RuntimeDiagnostics*.json
+*InterfaceDiagnostics*.json
+*LandmarkDiagnostics*.json
+TeachingTimer-diagnostics*.json
+TeachingTimer-report-*.json
 BuildInfo.plist

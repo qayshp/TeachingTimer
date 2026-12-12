@@ -39,6 +39,27 @@ class CatalogChecks(unittest.TestCase):
             self.assertEqual(rows[0]['files'], 0)
             self.assertEqual(rows[0]['links'], ['link'])
 
+    def test_combined_transfers_exports_and_extracted_logs_are_visible(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            incident = root / 'incident'
+            incident.mkdir()
+            names = ['co-sysdiagnose.tar', 'watch.tar.gz.partial', 'archive.ZIP',
+                     'after-RuntimeDiagnostics.json', 'TeachingTimer-diagnostics.json',
+                     'LandmarkDiagnostics.corrupt.example.json', 'TeachingTimer-report-1-fixture.json']
+            for name in names:
+                (incident / name).touch()
+            archive = incident / 'system_logs.logarchive'
+            archive.mkdir()
+            (archive / 'metadata').write_bytes(b'abc')
+            (incident / 'CompanionDerivedData').mkdir()
+            (incident / 'external.logarchive').symlink_to(archive, target_is_directory=True)
+            row, = catalog.inventory(root, root / 'output')
+            self.assertCountEqual(row['evidence'], ['incident/' + n for n in names + [archive.name]])
+            self.assertEqual(row['generatedDirectories'], ['incident/CompanionDerivedData'])
+            self.assertEqual(row['links'], ['incident/external.logarchive'])
+            self.assertEqual(row['bytes'], 3)
+
 
 if __name__ == '__main__':
     unittest.main()

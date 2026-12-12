@@ -10,9 +10,16 @@ import subprocess
 from urllib.parse import quote
 
 REPO = Path(__file__).resolve().parents[1]
-MARKERS = {'RuntimeDiagnostics.json', 'InterfaceDiagnostics.json', 'LandmarkDiagnostics.json',
-           'operation.json', 'verification.json', 'readiness.json', 'collection-status.json'}
+MARKERS = {'operation.json', 'verification.json', 'readiness.json', 'collection-status.json'}
+JOURNALS = ('RuntimeDiagnostics', 'InterfaceDiagnostics', 'LandmarkDiagnostics')
 GENERATED = {'DerivedData', 'DerivedDataSigned', 'DerivedDataSigned2', 'ModuleCache.noindex', '__pycache__'}
+
+
+def evidence_file(name):
+    if name in MARKERS or name.lower().endswith(('.tar', '.tar.gz', '.zip', '.tar.partial', '.tar.gz.partial')):
+        return True
+    return name.endswith('.json') and (name.startswith(('TeachingTimer-report-', 'TeachingTimer-diagnostics'))
+                                      or any(journal in name for journal in JOURNALS))
 
 
 def inventory(root, exclude):
@@ -31,29 +38,32 @@ def inventory(root, exclude):
             try:
                 row['bytes'] += path.stat().st_size
                 row['files'] += 1
-                if path.name in MARKERS or path.name.endswith(('.tar.gz', '.zip')):
+                if evidence_file(path.name):
                     row['evidence'].append(relative)
                 elif path.suffix == '.md':
                     row['notes'].append(relative)
             except OSError as error:
                 row['errors'].append(f'{relative}: {type(error).__name__}')
-        if not entry.is_symlink() and entry.is_dir() and entry.name.startswith('DerivedData'):
-            row['generatedDirectories'].append(entry.name)
         if entry.is_symlink() or entry.is_file():
             add(entry)
         else:
             for current, dirs, files in os.walk(entry, followlinks=False,
                     onerror=lambda error: row['errors'].append(type(error).__name__)):
                 base = Path(current)
-                dirs.sort(); files.sort()
+                relative = base.relative_to(root).as_posix()
+                if base.name in GENERATED or base.name.startswith('DerivedData') or base.name.endswith('DerivedData'):
+                    row['generatedDirectories'].append(relative)
+                if base.suffix == '.logarchive':
+                    row['evidence'].append(relative)
+                dirs.sort()
+                files.sort()
                 for name in list(dirs):
                     path = base / name
                     if path == exclude or path.name == 'maintenance':
                         dirs.remove(name)
                     elif path.is_symlink():
-                        row['links'].append(path.relative_to(root).as_posix()); dirs.remove(name)
-                    elif name in GENERATED or name.startswith('DerivedData'):
-                        row['generatedDirectories'].append(path.relative_to(root).as_posix())
+                        row['links'].append(path.relative_to(root).as_posix())
+                        dirs.remove(name)
                 for name in files:
                     add(base / name)
         rows.append(row)
@@ -72,7 +82,7 @@ def write_catalog(root, output):
     lines = ['# Private artifact index', '', report['createdAt'], '',
              'Metadata only. Counts exclude compatibility links and maintenance outputs.',
              'No content validation, deletion or device operation was performed.', '',
-             '| Location | MiB | Files | Evidence files | Generated directories |',
+             '| Location | MiB | Files | Evidence paths | Generated directories |',
              '| --- | ---: | ---: | ---: | ---: |']
     for row in rows:
         lines.append(f"| {link(row['path'])} | {row['bytes']/1048576:.1f} | {row['files']} | {len(row['evidence'])} | {len(row['generatedDirectories'])} |")
