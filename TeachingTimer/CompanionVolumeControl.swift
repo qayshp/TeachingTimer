@@ -9,7 +9,6 @@ import WatchKit
 struct CompanionVolumeControl: WKInterfaceObjectRepresentable {
     let isFocused: Bool
     let focusGeneration: Int
-    let afterManualReset: Bool
     let diagnosticSnapshot: [String: String]
     let recordDiagnostic: (String, [String: String]) -> Void
     let focusCallReturned: () -> Void
@@ -31,7 +30,7 @@ struct CompanionVolumeControl: WKInterfaceObjectRepresentable {
         let diagnostics = context.coordinator.diagnostics
         diagnostics.lastViewSnapshot = diagnosticSnapshot
         guard let change = context.coordinator.focusState.update(
-            wantsFocus: isFocused, generation: focusGeneration, afterManualReset: afterManualReset) else { return }
+            wantsFocus: isFocused, generation: focusGeneration) else { return }
         if change.resignBeforeFocus {
             let resign = diagnostics.requested(false, source: "refocus")
             diagnostics.willInvoke(resign)
@@ -57,7 +56,7 @@ struct CompanionVolumeControl: WKInterfaceObjectRepresentable {
             if isFocused { focusCallReturned() }
         }
         if change.settlingSeconds > 0 {
-            // Let the new mount or an explicit resign settle before focusing.
+            // Let the explicit resign settle on the retained control.
             // Selection changes/removal invalidate this request before it runs.
             DispatchQueue.main.asyncAfter(deadline: .now() + change.settlingSeconds, execute: invoke)
         } else {

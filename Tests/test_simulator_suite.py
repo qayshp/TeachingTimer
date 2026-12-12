@@ -29,7 +29,7 @@ def media_fixture(folder):
                                 visibleFraction=.04, brightFraction=.02,
                                 meanChannelMaximum=.01, peakChannel=1)))
     (folder / '07-final.png').touch()
-    return dict(checks={k: True for k in suite.LIFECYCLE | {'noNewVolumeControl'}}, mediaPixelEvidence=records,
+    return dict(checks={k: True for k in suite.LIFECYCLE}, mediaPixelEvidence=records,
                 mediaVisualReviewRequired=False, mediaVisualErrors=[])
 
 
@@ -139,7 +139,7 @@ class SimulatorSuiteChecks(unittest.TestCase):
                     for label in suite.ACTIONS:
                         (destination / ('PASS-' + label + '.png')).touch()
                 else:
-                    data = dict(checks={k: True for k in suite.LIFECYCLE | {'oneExplicitVolumeReset'}})
+                    data = dict(checks={k: True for k in suite.LIFECYCLE | {'oneExplicitVolumeRefocus'}})
                     (destination / '07-return-crown.png').touch()
                 (destination / 'result.json').write_text(json.dumps(data))
                 return 0

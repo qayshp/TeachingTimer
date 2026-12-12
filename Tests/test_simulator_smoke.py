@@ -114,6 +114,47 @@ class SimulatorSmokeChecks(unittest.TestCase):
                 self.assertEqual(check.report['cleanup']['errors'], ['shutdown failed'])
 
 
+class VolumeRefocusChecks(unittest.TestCase):
+    @staticmethod
+    def launch(launch_id):
+        native = dict(controlID='control-' + launch_id, source='refocus', volumeRequestGeneration='2')
+        return [event('app_launched', launch_id),
+                event('volume_control_created', launch_id, controlID=native['controlID']),
+                event('volume_refresh_requested', launch_id, source='timer_tap', controlReplaced='false',
+                      volumeRequestGeneration='2'),
+                event('volume_focus_call_returned', launch_id, **native, call='resignFocus'),
+                event('volume_focus_call_returned', launch_id, **native, call='focus'),
+                event('volume_refresh_completed', launch_id, source='timer_tap', volumeRequestGeneration='2'),
+                event('volume_control_dismantled', launch_id, controlID=native['controlID'])]
+
+    def test_two_retained_controls_pass_despite_teardown_after_completion(self):
+        smoke.assert_volume_refocus(self.launch('normal') + self.launch('maximum'))
+
+    def test_missing_or_replaced_control_fails(self):
+        fixed = self.launch('normal')
+        with self.assertRaisesRegex(AssertionError, 'two accessibility launches'):
+            smoke.assert_volume_refocus(fixed)
+        replaced = self.launch('maximum')
+        replaced[2]['details']['controlReplaced'] = 'true'
+        with self.assertRaisesRegex(AssertionError, 'retained control'):
+            smoke.assert_volume_refocus(fixed + replaced)
+        hidden_remount = self.launch('maximum')
+        hidden_remount.insert(3, event('volume_control_created', 'maximum', controlID='different'))
+        with self.assertRaisesRegex(AssertionError, 'retain the original native control'):
+            smoke.assert_volume_refocus(fixed + hidden_remount)
+
+    def test_unordered_or_stale_focus_does_not_count(self):
+        fixed = self.launch('normal')
+        out_of_order = self.launch('maximum')
+        out_of_order[3:5] = reversed(out_of_order[3:5])
+        with self.assertRaisesRegex(AssertionError, 'resign then refocus'):
+            smoke.assert_volume_refocus(fixed + out_of_order)
+        stale = self.launch('maximum')
+        stale[4]['details']['volumeRequestGeneration'] = '1'
+        with self.assertRaisesRegex(AssertionError, 'resign then refocus'):
+            smoke.assert_volume_refocus(fixed + stale)
+
+
 class SmokeVerificationChecks(unittest.TestCase):
     def test_ci_runtime_preparation_precedes_smoke(self):
         spec = importlib.util.spec_from_file_location('smoke_verify_prepare', Path(__file__).resolve().parents[1] / 'scripts/verify-build.py')

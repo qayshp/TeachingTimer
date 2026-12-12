@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MPL-2.0
 """Verify recovery, retirement and saved state on disposable small/large Watches.
 
-After the lifecycle checks, XCTest exercises the Count button in a fresh stopped
-class. Screenshots remain evidence for visual review.
+After the lifecycle checks, XCTest exercises Count and volume refresh in a
+fresh stopped class. Screenshots remain evidence for visual review.
 """
 import argparse
 from datetime import datetime, timezone
@@ -194,6 +194,38 @@ def launch_evidence(events, seen, page, intent='stopped'):
 
 def iso_seconds(value):
     return datetime.fromisoformat(value.replace('Z', '+00:00')).timestamp()
+
+
+def assert_volume_refocus(events):
+    """Verify retained control identity and call order, not Crown ownership."""
+    launches = [e['details'].get('launchID') for e in events if e['event'] == 'app_launched']
+    if len(launches) != 2 or len(set(launches)) != 2 or not all(launches):
+        raise AssertionError('Expected two accessibility launches for volume refresh')
+    for launch_id in launches:
+        current = [e for e in events if e['details'].get('launchID') == launch_id]
+        taps = [i for i, e in enumerate(current) if e['event'] == 'volume_refresh_requested']
+        if len(taps) != 1:
+            raise AssertionError('Expected one volume refresh tap per accessibility launch')
+        tap = current[taps[0]]['details']
+        generation = tap.get('volumeRequestGeneration')
+        if tap.get('source') != 'timer_tap' or tap.get('controlReplaced') != 'false' or not generation:
+            raise AssertionError('Volume refresh did not request refocus on the retained control')
+        completions = [i for i, e in enumerate(current) if e['event'] == 'volume_refresh_completed'
+                       and e['details'].get('volumeRequestGeneration') == generation]
+        if len(completions) != 1 or completions[0] <= taps[0]:
+            raise AssertionError('Volume refresh lacks an ordered completion for this tap')
+        before = current[:taps[0]]
+        during = current[taps[0] + 1:completions[0]]
+        mounted = [e['details'].get('controlID') for e in before if e['event'] == 'volume_control_created']
+        if len(mounted) != 1 or not mounted[0] or any(
+                e['event'] == 'volume_control_dismantled' for e in before + during) or any(
+                e['event'] == 'volume_control_created' for e in during):
+            raise AssertionError('Volume refresh did not retain the original native control')
+        returned = [(e['details'].get('controlID'), e['details'].get('call')) for e in during
+                    if e['event'] == 'volume_focus_call_returned' and e['details'].get('source') == 'refocus'
+                    and e['details'].get('volumeRequestGeneration') == generation]
+        if returned != [(mounted[0], 'resignFocus'), (mounted[0], 'focus')]:
+            raise AssertionError('Volume refresh did not resign then refocus the original native control')
 
 
 def retirement_evidence(events, launch_id, expected, live=False):
@@ -584,6 +616,8 @@ class Smoke:
         self.command(sys.executable, runner, '--simulator', self.owned_device,
                      '--output', self.output / 'accessibility', *self.accessibility_args, timeout=285)
         self.collect_journals('accessibility')
+        assert_volume_refocus(self.events())
+        self.report['volumeRefocusVerified'] = True
         self.report['accessibleActionsVerified'] = True
         self.report['complete'] = True
         self.save()

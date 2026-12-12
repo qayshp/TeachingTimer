@@ -222,15 +222,14 @@ def main():
     }
     created = [e for e in new if e["event"] == "volume_control_created"
                and e["details"].get("controlID") not in controls]
+    checks["noNewVolumeControl"] = not created
     if args.scenario == "focus":
-        resets = [e for e in new if e["event"] == "volume_refresh_requested"]
-        checks["oneExplicitVolumeReset"] = len(resets) == len(created) == 1 and (
-            resets[0]["details"].get("controlReplaced") == "true"
-            and resets[0]["details"].get("volumeControlGeneration") ==
-            created[0]["details"].get("volumeControlGeneration")
+        requests = [e["details"] for e in new if e["event"] == "volume_refresh_requested"]
+        completions = [e["details"] for e in new if e["event"] == "volume_refresh_completed"]
+        checks["oneExplicitVolumeRefocus"] = len(requests) == len(completions) == 1 and (
+            requests[0].get("controlReplaced") == "false"
+            and requests[0]["volumeRequestGeneration"] == completions[0]["volumeRequestGeneration"]
         )
-    else:
-        checks["noNewVolumeControl"] = not created
     finish_result(args.output, args.scenario, checks)
 
 

@@ -38,11 +38,11 @@ final class WatchFaceChecks: XCTestCase {
             )
             wait(for: [volumeReady], timeout: 5)
             volume.tap()
-            let resetRequested = XCTNSPredicateExpectation(
-                predicate: NSPredicate(format: "value == %@", "Reset requested"),
+            let refreshRequested = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "value == %@", "Refresh requested"),
                 object: volume
             )
-            wait(for: [resetRequested], timeout: 5)
+            wait(for: [refreshRequested], timeout: 5)
             checkCount(label: "Stop count", value: "Visual count")
             count.tap()
             checkCount(label: "Start one-minute count", value: "Ready")

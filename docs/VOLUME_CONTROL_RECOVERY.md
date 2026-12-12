@@ -1,5 +1,26 @@
 # Native volume-control recovery
 
+## Retained control after refresh — December 11
+
+The maintainer reported that the Crown seemed to lose focus after a tap on the
+new replacement-based refresh. The earlier build 12 comparison reproduced a
+similar loss of native ring response after replacement. Keeping the widget in
+build 13 preserved that response in the same Simulator sequence. See the
+[comparison](SIMULATOR_VOLUME_FOCUS.md#controlled-comparisons).
+
+The tap now keeps the existing volume widget and requests one focus cycle.
+WatchKit resigns focus and receives a new request after 250 ms. Leaving the timer
+invalidates the pending call. Returning from Now Playing requests focus on the
+next main-queue turn. The refresh acknowledgment means the native request
+returned. Use embedded Now Playing if the timer stops adjusting the audio
+output. Repair of the unavailable endpoint reported on December 10 remains open.
+
+On the SE 3 40 mm Simulator (watchOS 27.2), a tap during a running count kept the
+original native control at both default and maximum text sizes. Its journal
+recorded an ordered resign and focus return for each tap. The attempted simulated
+Crown comparison did not establish a responsive baseline. Physical Crown and
+audio response still need verification.
+
 ## Manual reset experiment — December 10
 
 During the December 10 afternoon class, Crown events reached the timer window
@@ -16,11 +37,10 @@ iPhone speaker. The documented physical failures give no confirmed recovery
 from that refocus tap. The December 10 evidence cannot distinguish stale
 endpoint state from a failure to hand Crown input to the native control.
 
-The same tap now replaces only the timer's native WatchKit volume control.
-Its first focus request waits 250 ms. Background setup retains the control,
-and ordinary media-to-timer returns use the next main-queue turn. The visual
-acknowledgment records that the focus call returned. The app has no confirmation
-that the Crown can change the phone volume.
+The experiment replaced only the timer's native WatchKit volume control and
+waited 250 ms before the new instance requested focus. Background setup retained
+the control, and ordinary media-to-timer returns used the next main-queue turn.
+The visual acknowledgment recorded that the focus call returned.
 
 On a booted SE 3 40 mm Simulator running watchOS 27.2 (24S118), each tested
 tap created exactly one new control. The old control was dismantled before

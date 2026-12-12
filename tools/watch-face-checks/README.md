@@ -4,8 +4,9 @@ The Watch XCTest runner launches a development Simulator build by bundle ID. It
 uses the accessibility identifiers on the app’s Count and session buttons.
 Supply a **disposable**, booted Watch Simulator with TeachingTimer installed, a
 current saved class, a stopped session and no count running. The test opens the
-app, taps Count, stops it and terminates the app. It runs at default and maximum
-text size and records its actions in that Simulator’s app journal.
+app, starts a count, taps volume refresh, stops the count and terminates the app.
+It runs at default and maximum text size and records its actions in the
+Simulator’s app journal.
 
 ```sh
 python3 tools/watch-face-checks/run.py \

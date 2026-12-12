@@ -76,12 +76,13 @@ delay from main-queue scheduling time. An interrupted request cannot reclaim
 focus after a newer intent or removal; a media-to-timer return has no extra delay.
 `actualFocus` is always `unobserved` because no confirmation is available here.
 
-`volumeRequestGeneration` counts setup and manual requests. The December 10
-manual reset advances a separate `volumeControlGeneration`; automatic setup
-keeps the current generation. Correlate a manual request with removal of its old
-`controlID`, creation of the replacement, and the replacement's first focus
-call. A `refocus` entry records a synchronous resign followed by one guarded
-delayed focus on the same control.
+`volumeRequestGeneration` counts setup and manual requests. A manual refresh
+records `controlReplaced: false`. Match its generation to the `refocus` entries
+for a synchronous resign followed by one guarded delayed focus on the same
+`controlID`. The December 10 experiment instead advanced a separate
+`volumeControlGeneration` and recorded `controlReplaced: true`. For those
+journals, look for the old `controlID` being removed and a replacement receiving
+the first focus call.
 A tap is ignored while that request is pending.
 Build 11 also stages setup once on startup and actual background return. A short
 preparation indicator is not a health measurement; automatic setup does not show
