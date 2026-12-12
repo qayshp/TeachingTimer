@@ -202,3 +202,52 @@ private extension DiagnosticReport.Source {
         }
     }
 }
+
+@MainActor
+enum DiagnosticReportPreparation {
+    static func prepare(session: ExtendedRuntimeController, landmarks: LandmarkController,
+                        window: DiagnosticReportFormat.Window,
+                        preserving: Set<URL>) async throws -> DiagnosticSharingView.Prepared {
+        // One time boundary for all stores. Snapshot and encode without forcing
+        // a write, stopping the session, or delaying the MainActor's haptics.
+        let preserving = preserving.union(DiagnosticCompanion.shared.pendingFiles)
+        let cutoff = Date()
+        async let runtime = session.diagnosticSnapshots()
+        async let count = landmarks.diagnosticSnapshot()
+        let (runtimeSnapshots, countSnapshot) = await (runtime, count)
+        try Task.checkCancellation()
+        let worker = Task.detached(priority: .utility) {
+            try Task.checkCancellation()
+            let bundle = Bundle.main
+            let os = ProcessInfo.processInfo.operatingSystemVersion
+            let metadata = DiagnosticReport.Metadata(
+                version: bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0",
+                build: bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0",
+                revision: RuntimeDiagnostics.buildMetadata["revision"] ?? "unknown",
+                osVersion: "\(os.majorVersion).\(os.minorVersion).\(os.patchVersion)")
+            let sources: [(DiagnosticReport.Source, LandmarkDiagnostics.Snapshot)] = [
+                (.runtime, runtimeSnapshots.runtime), (.interface, runtimeSnapshots.interface),
+                (.landmarks, countSnapshot)
+            ]
+            var snapshots: [DiagnosticReport.Source: DiagnosticReport.Snapshot] = [:]
+            for (source, snapshot) in sources {
+                let events = snapshot.events.map {
+                    DiagnosticReport.Event(timestamp: $0.timestamp, event: $0.event, details: $0.details)
+                }
+                snapshots[source] = DiagnosticReport.Snapshot(events: events,
+                    status: DiagnosticReport.SnapshotStatus(rawValue: snapshot.sourceStatus.rawValue) ?? .unreadable,
+                    pendingEventCount: snapshot.pendingEventCount, lastWriteFailed: snapshot.lastWriteFailed)
+            }
+            let prepared = try DiagnosticReport.build(snapshots: snapshots, metadata: metadata,
+                                                      window: window, cutoff: cutoff)
+            try Task.checkCancellation()
+            let file = try DiagnosticReportFile.prepare(data: prepared.data, preserving: preserving)
+            return DiagnosticSharingView.Prepared(report: prepared.report, file: file)
+        }
+        return try await withTaskCancellationHandler {
+            try await worker.value
+        } onCancel: {
+            worker.cancel()
+        }
+    }
+}

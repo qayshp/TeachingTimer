@@ -4,7 +4,6 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import Foundation
-import CoreFoundation
 
 /// Typed request values and queue outcomes shared by phone and Watch.
 enum DiagnosticRequest {
@@ -102,32 +101,39 @@ enum DiagnosticInbox {
         let events: Int
         let generatedAt: Date
     }
+
+    // Decode only the fields needed to validate the receipt. Additional report
+    // metadata can evolve independently. Keep the original bytes for sharing.
+    private struct Envelope: Decodable {
+        struct Metadata: Decodable {
+            let build: String
+        }
+        struct Journal: Decodable {
+            let source: DiagnosticReportFormat.Source
+            let events: [DiagnosticReportFormat.Event]
+        }
+        let schemaVersion: Int
+        let generatedAt: Date
+        let metadata: Metadata
+        let window: DiagnosticReportFormat.Window
+        let eventCount: Int
+        let journals: [Journal]
+    }
+
     static func summary(_ data: Data) throws -> Summary {
+        let sources = Set(DiagnosticReportFormat.Source.allCases)
         guard !data.isEmpty, data.count <= DiagnosticReportFormat.maximumBytes,
-              let report = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let schema = report["schemaVersion"] as? NSNumber,
-              CFGetTypeID(schema) != CFBooleanGetTypeID(), schema == 1,
-              let timestamp = report["generatedAt"] as? String,
-              let generatedAt = date(timestamp),
-              let metadata = report["metadata"] as? [String: String],
-              let build = metadata["build"], !build.isEmpty,
-              let raw = report["window"] as? String,
-              let window = DiagnosticReportFormat.Window(rawValue: raw),
-              let count = report["eventCount"] as? NSNumber,
-              CFGetTypeID(count) != CFBooleanGetTypeID(), count.doubleValue == Double(count.intValue), count.intValue >= 0,
-              let journals = report["journals"] as? [[String: Any]],
-              journals.count == 3,
-              Set(journals.compactMap { $0["source"] as? String }) == Set(["runtime", "interface", "landmarks"]),
-              journals.allSatisfy({ $0["events"] is [[String: Any]] }),
-              journals.reduce(0, { $0 + (($1["events"] as? [[String: Any]])?.count ?? 0) }) == count.intValue
+              let report = try? DiagnosticReportFormat.decoder().decode(Envelope.self, from: data),
+              report.schemaVersion == 1,
+              !report.metadata.build.isEmpty,
+              report.journals.count == sources.count,
+              Set(report.journals.map(\.source)) == sources,
+              report.journals.reduce(0, { $0 + $1.events.count }) == report.eventCount
         else { throw CocoaError(.fileReadCorruptFile) }
-        return Summary(build: build, window: window, events: count.intValue, generatedAt: generatedAt)
+        return Summary(build: report.metadata.build, window: report.window,
+                       events: report.eventCount, generatedAt: report.generatedAt)
     }
-    private static func date(_ value: String) -> Date? {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter.date(from: value) ?? ISO8601DateFormatter().date(from: value)
-    }
+
     static func read(_ url: URL) throws -> Receipt {
         let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
         guard size > 0, size <= DiagnosticReportFormat.maximumBytes else { throw CocoaError(.fileReadCorruptFile) }
@@ -188,9 +194,11 @@ enum DiagnosticInbox {
             let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(directoryKeys))
             var count = 0
             for url in files {
-                let components = url.lastPathComponent.split(separator: "-", maxSplits: 1)
+                // Only directories named exactly as stage() generated them are ours.
+                let components = url.lastPathComponent.split(separator: "-", maxSplits: 1, omittingEmptySubsequences: false)
                 guard components.count == 2, let epoch = Int64(components[0]), epoch >= 0,
-                      let id = UUID(uuidString: String(components[1])) else { continue }
+                      String(epoch) == components[0], let id = UUID(uuidString: String(components[1])),
+                      id.uuidString == components[1] else { continue }
                 let values = try url.resourceValues(forKeys: directoryKeys)
                 guard values.isDirectory == true, values.isSymbolicLink != true else { continue }
                 if !active.contains(id), now.timeIntervalSince1970 - Double(epoch) > Self.retention {

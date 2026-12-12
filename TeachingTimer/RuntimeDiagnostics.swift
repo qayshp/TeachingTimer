@@ -12,7 +12,14 @@ final class RuntimeDiagnostics: @unchecked Sendable {
     static let retentionInterval: TimeInterval = 7 * 24 * 60 * 60
     static let defaultCapacity = 10_000
     static let interfaceCapacity = 10_000
-    let fileURL: URL
+    // The launch journal and exported reports describe the same immutable build.
+    static let buildMetadata: [String: String] = {
+        guard let url = Bundle.main.url(forResource: "BuildInfo", withExtension: "plist"),
+              let data = try? Data(contentsOf: url),
+              let metadata = try? PropertyListDecoder().decode([String: String].self, from: data) else { return [:] }
+        return metadata
+    }()
+
     let interfaceFileURL: URL
     private let writer: LandmarkDiagnostics
     private let interfaceWriter: LandmarkDiagnostics
@@ -20,7 +27,6 @@ final class RuntimeDiagnostics: @unchecked Sendable {
     init(fileURL: URL = URL.documentsDirectory.appendingPathComponent("RuntimeDiagnostics.json"),
          capacity: Int = RuntimeDiagnostics.defaultCapacity,
          interfaceCapacity: Int = RuntimeDiagnostics.interfaceCapacity) {
-        self.fileURL = fileURL
         interfaceFileURL = fileURL.deletingLastPathComponent().appendingPathComponent("InterfaceDiagnostics.json")
         writer = LandmarkDiagnostics(url: fileURL, capacity: capacity, label: "RuntimeJournal",
                                      retentionInterval: Self.retentionInterval)

@@ -124,18 +124,15 @@ final class LandmarkController: ObservableObject {
     // Diagnostic bookkeeping is not displayed. Avoid invalidating all clock
     // pages twice per beat; only active/inactive changes need UI publication.
     private(set) var beatsDelivered = 0
-    private(set) var nextScheduledBeat: Date?
     private(set) var configuration = Configuration()
     private(set) var startAngle: Double = 0
     private var anchor: ContinuousClock.Instant?
     private var task: Task<Void, Never>?
     private let log = Logger(subsystem: Bundle.main.bundleIdentifier ?? "net.qays.TeachingTimer", category: "Landmarks")
-    var beatsRemaining: Int { max(0, configuration.schedule.landmarkCount - beatsDelivered) }
-    /// Read by the existing one-second timeline; no per-pulse UI publication.
+    /// Current progress for diagnostics. The clock draws its requested frame below.
     var progress: Double {
         guard isActive, let anchor else { return 0 }
-        let elapsed = anchor.duration(to: now()).components
-        return configuration.schedule.progress(elapsed: Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18)
+        return configuration.schedule.progress(elapsed: Self.seconds(anchor.duration(to: now())))
     }
 
     /// Use the requested timeline date for drawing, including pre-rendered
@@ -153,10 +150,8 @@ final class LandmarkController: ObservableObject {
         beatsDelivered = 0
         let anchor = now()
         self.anchor = anchor
-        let wallAnchor = Date()
-        startAngle = LandmarkSchedule.startAngle(at: wallAnchor)
+        startAngle = LandmarkSchedule.startAngle(at: Date())
         let schedule = configuration.schedule
-        nextScheduledBeat = configuration.hapticsEnabled ? wallAnchor.addingTimeInterval(schedule.intervalSeconds) : nil
         isActive = true
         setResult(.running)
         let diagnosticRun = UUID().uuidString
@@ -166,14 +161,13 @@ final class LandmarkController: ObservableObject {
             "lateDiagnosticThresholdSeconds": String(schedule.lateDiagnosticThreshold),
             "latePolicy": "continue_spaced_skip_obsolete_groups", "hapticsEnabled": String(configuration.hapticsEnabled)])
         if configuration.hapticsEnabled {
-        let acknowledgementElapsed = anchor.duration(to: now()).components
-        let acknowledgementSeconds = Double(acknowledgementElapsed.seconds) + Double(acknowledgementElapsed.attoseconds) / 1e18
-        log.notice("haptic_submit run=\(diagnosticRun, privacy: .public) kind=ack elapsed=\(acknowledgementSeconds) landmark=0 pulse=0 count=0 haptic=\(configuration.acknowledgement.rawValue)")
-        WKInterfaceDevice.current().play(configuration.acknowledgement)
-        record("haptic_submitted", extra: ["kind": "ack", "scheduledElapsed": "0",
-            "actualElapsed": String(acknowledgementSeconds), "lateness": String(acknowledgementSeconds),
-            "landmark": "0", "pulse": "0", "count": "0", "hapticType": String(configuration.acknowledgement.rawValue),
-            "hapticName": Self.hapticName(configuration.acknowledgement)])
+            let acknowledgementSeconds = Self.seconds(anchor.duration(to: now()))
+            log.notice("haptic_submit run=\(diagnosticRun, privacy: .public) kind=ack elapsed=\(acknowledgementSeconds) landmark=0 pulse=0 count=0 haptic=\(configuration.acknowledgement.rawValue)")
+            WKInterfaceDevice.current().play(configuration.acknowledgement)
+            record("haptic_submitted", extra: ["kind": "ack", "scheduledElapsed": "0",
+                "actualElapsed": String(acknowledgementSeconds), "lateness": String(acknowledgementSeconds),
+                "landmark": "0", "pulse": "0", "count": "0", "hapticType": String(configuration.acknowledgement.rawValue),
+                "hapticName": Self.hapticName(configuration.acknowledgement)])
         }
         log.notice("Landmarks activated; first group in \(schedule.intervalSeconds) seconds")
         task = Task { [weak self] in
@@ -213,23 +207,20 @@ final class LandmarkController: ObservableObject {
                             "lateness": String(lateness), "action": "submit_and_continue"])
                     }
                     lastSubmission = instant
-                    let diagnosticElapsed = anchor.duration(to: self.now()).components
-                    let diagnosticSeconds = Double(diagnosticElapsed.seconds) + Double(diagnosticElapsed.attoseconds) / 1e18
+                    let diagnosticSeconds = Self.seconds(anchor.duration(to: self.now()))
                     self.log.notice("haptic_submit run=\(diagnosticRun, privacy: .public) kind=landmark elapsed=\(diagnosticSeconds) landmark=\(index) pulse=\(pulse + 1) count=\(index) haptic=\(configuration.beat.rawValue)")
                     WKInterfaceDevice.current().play(configuration.beat)
                     self.record("haptic_submitted", extra: ["kind": "landmark", "landmark": String(index),
                         "pulse": String(pulse + 1), "count": String(index),
                         "hapticType": String(configuration.beat.rawValue),
                         "hapticName": Self.hapticName(configuration.beat),
-                        "scheduledElapsed": String(schedule.pulseOffset(landmark: index, pulse: pulse)),
+                        "scheduledElapsed": String(offset),
                         "actualElapsed": String(diagnosticSeconds),
-                        "lateness": String(diagnosticSeconds - schedule.pulseOffset(landmark: index, pulse: pulse))])
+                        "lateness": String(diagnosticSeconds - offset)])
                     self.log.notice("Landmark \(index), pulse \(pulse + 1)")
                 }
                 guard let self, !Task.isCancelled else { return }
                 if submittedGroup { self.beatsDelivered += 1 }
-                self.nextScheduledBeat = index < schedule.landmarkCount
-                    ? wallAnchor.addingTimeInterval(schedule.intervalSeconds * Double(index + 1)) : nil
             }
             // Original visual lifetime: full at 60s, finished at 64.8s.
             // No re-anchoring, run-wide timeout, or compressed catch-up pulses.
@@ -266,11 +257,14 @@ final class LandmarkController: ObservableObject {
         journal.record(event, details: details, flush: flush)
     }
 
-    func cancel(reason: String = "user_cancelled", extra: [String: String] = [:]) {
+    func cancel(reason: String = "user_cancelled") {
         guard isActive else { return }
-        record("landmark_ended", extra: extra.merging(["reason": reason]) { _, value in value }, flush: true)
+        record("landmark_ended", extra: ["reason": reason], flush: true)
         setResult(reason == "completed" ? .completed : .stopped)
-        task?.cancel(); task = nil; anchor = nil; isActive = false; nextScheduledBeat = nil
+        task?.cancel()
+        task = nil
+        anchor = nil
+        isActive = false
         runID = nil
         log.notice("Landmarks ended: \(reason, privacy: .public)")
     }

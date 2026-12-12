@@ -11,9 +11,8 @@ import Foundation
 enum DiagnosticReport {
     private static let maximumSourceBytes = 32 * 1024 * 1024
 
-    enum Source: String, CaseIterable, Codable, Sendable {
-        case runtime, interface, landmarks
-    }
+    typealias Source = DiagnosticReportFormat.Source
+    typealias Event = DiagnosticReportFormat.Event
 
     enum SnapshotStatus: String, Codable, Sendable {
         case available, missing, unreadable, writeFailed
@@ -55,12 +54,6 @@ enum DiagnosticReport {
         let revision: String
         /// Numeric OS version, such as 27.2. Do not pass a device name.
         let osVersion: String
-    }
-
-    struct Event: Codable, Equatable, Sendable {
-        let timestamp: Date
-        let event: String
-        let details: [String: String]
     }
 
     enum Status: String, Codable, Sendable {
@@ -111,12 +104,12 @@ enum DiagnosticReport {
     /// entries on disk; count and exclude them rather than re-anchoring their dates.
     static func build(snapshots: [Source: Snapshot], metadata: Metadata,
                       window: DiagnosticReportFormat.Window = .lastTwoHours, cutoff: Date) throws -> Prepared {
-        guard validDate(cutoff) else { throw Failure.invalidCutoff }
+        guard DiagnosticReportFormat.validDate(cutoff) else { throw Failure.invalidCutoff }
         guard numericVersion(metadata.version), numericVersion(metadata.build),
               numericVersion(metadata.osVersion), validRevision(metadata.revision)
         else { throw Failure.invalidMetadata }
         let start = window.start(before: cutoff)
-        if let start, !validDate(start) { throw Failure.invalidCutoff }
+        if let start, !DiagnosticReportFormat.validDate(start) { throw Failure.invalidCutoff }
         var identifiers = Identifiers()
         var journals: [Journal] = []
         for source in Source.allCases {
@@ -125,12 +118,12 @@ enum DiagnosticReport {
             var status = Status(rawValue: snapshot.status.rawValue)!
             var entries: [Event] = []
             if let current = snapshot.events {
-                if current.count <= 50_000, current.allSatisfy({ validDate($0.timestamp) }) { entries = current }
+                if current.count <= 50_000, current.allSatisfy({ DiagnosticReportFormat.validDate($0.timestamp) }) { entries = current }
                 else { status = .malformed }
             } else if let bytes = snapshot.data {
                 if bytes.count > maximumSourceBytes { status = .oversized }
-                else if let decoded = try? decoder().decode([Event].self, from: bytes),
-                        decoded.count <= 50_000, decoded.allSatisfy({ validDate($0.timestamp) }) {
+                else if let decoded = try? DiagnosticReportFormat.decoder().decode([Event].self, from: bytes),
+                        decoded.count <= 50_000, decoded.allSatisfy({ DiagnosticReportFormat.validDate($0.timestamp) }) {
                     entries = decoded
                 } else { status = .malformed }
             } else if snapshot.status == .available { status = .unreadable }
@@ -175,25 +168,6 @@ enum DiagnosticReport {
         return Prepared(data: data, report: report)
     }
 
-    private static func decoder() -> JSONDecoder {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .custom { decoder in
-            let string = try decoder.singleValueContainer().decode(String.self)
-            guard let date = parseDate(string) else {
-                throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath,
-                    debugDescription: "Invalid diagnostic date"))
-            }
-            return date
-        }
-        return decoder
-    }
-
-    private static func validDate(_ value: Date) -> Bool {
-        // Avoid nonfinite or unrepresentable ISO-8601 values without assuming
-        // a correct wall clock. Dates from 0001 through 9999 are representable.
-        (-62_135_596_800...253_402_300_799).contains(value.timeIntervalSince1970)
-    }
-
     /// Preserve available subsecond precision without retaining formatter
     /// instances across concurrency domains. The whole-second prefix is UTC.
     private static func dateString(_ date: Date) -> String {
@@ -205,15 +179,6 @@ enum DiagnosticReport {
         guard nanoseconds > 0 else { return prefix }
         let digits = String(nanoseconds)
         return String(prefix.dropLast()) + "." + String(repeating: "0", count: 9 - digits.count) + digits + "Z"
-    }
-
-    private static func parseDate(_ value: String) -> Date? {
-        guard value.utf8.count <= 40 else { return nil }
-        let wholeSeconds = Date.ISO8601FormatStyle()
-        let fractionalSeconds = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
-        guard let date = (try? wholeSeconds.parse(value)) ?? (try? fractionalSeconds.parse(value)),
-              validDate(date) else { return nil }
-        return date
     }
 
     private static func matches(_ value: String, _ expression: String, maximum: Int = 64) -> Bool {
@@ -249,7 +214,7 @@ enum DiagnosticReport {
            let integer = Int64(value), (-1_000_000_000...1_000_000_000).contains(integer) { return String(integer) }
         if numberFields.contains(key), matches(value, "^-?[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$", maximum: 48),
            let number = Double(value), number.isFinite, abs(number) <= 1e12 { return String(number) }
-        if dateFields.contains(key), let date = parseDate(value) { return dateString(date) }
+        if dateFields.contains(key), let date = DiagnosticReportFormat.parseDate(value) { return dateString(date) }
         if key == "version" || key == "build" { return numericVersion(value) ? value : nil }
         if key == "revision" { return validRevision(value) ? value : nil }
         if key == "os" {

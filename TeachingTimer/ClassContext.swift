@@ -70,12 +70,7 @@ final class ClassStore: ObservableObject {
     }
     /// Acknowledgement changes presentation only; original/backup values remain.
     func acknowledgeRecoveryNotice() { needsRecoveryNotice = false }
-    func establishIfNeeded(at date: Date = Date(), durationMinutes: Int = 60) {
-        guard context == nil else { return }
-        context = ClassContext(pressedAt: date, durationMinutes: durationMinutes)
-        needsRecoveryNotice = false
-        PersistenceDiagnostics.save(context, key: key, defaults: defaults, events: &persistenceEvents)
-    }
+
     /// Explicit user confirmation may replace a class before the retirement grace ends.
     /// The UI must stop the old count and handle runtime intent separately.
     @discardableResult

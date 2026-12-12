@@ -37,9 +37,11 @@ struct ClassContextChecks {
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
         let store = ClassStore(defaults: defaults)
-        store.establishIfNeeded(at: date(31))
-        let original = store.context
-        store.establishIfNeeded(at: date(59), durationMinutes: 75)
+        // Exercise the same explicit confirmation path the Watch uses, including
+        // a subsecond press that serves as the runtime intent's class identity.
+        let press = date(31).addingTimeInterval(0.375)
+        let original = ClassContext(pressedAt: press, calendar: calendar)
+        assert(store.begin(at: press, scheduledStart: original.scheduledStart, durationMinutes: 60))
         assert(store.context == original)
         assert(ClassStore(defaults: defaults).context == original)
         store.reset()
@@ -104,9 +106,11 @@ struct ClassContextChecks {
         defaults.set(Data("invalid".utf8), forKey: "teachingClassContext.v1")
         let recovered = ClassStore(defaults: defaults)
         assert(recovered.context == nil)
-        recovered.establishIfNeeded(at: date(31), durationMinutes: 75)
+        assert(recovered.needsRecoveryNotice)
+        assert(recovered.begin(at: date(31), scheduledStart: date(30), durationMinutes: 75))
+        assert(!recovered.needsRecoveryNotice)
         assert(ClassStore(defaults: defaults).context?.durationMinutes == 75)
-        store.establishIfNeeded(at: date(31))
+        assert(store.begin(at: date(31), scheduledStart: date(30), durationMinutes: 60))
         let oldClass = store.context!
         assert(oldClass.retirementDate == date(30).addingTimeInterval(90 * 60))
         assert(!oldClass.shouldRetire(at: oldClass.retirementDate.addingTimeInterval(-0.001)))
@@ -127,7 +131,8 @@ struct ClassContextChecks {
         assert(retirementCalls == 1)
         // A new context is created only by a later explicit Start.
         let nextStart = date(31).addingTimeInterval(3 * 3600)
-        store.establishIfNeeded(at: nextStart, durationMinutes: 75)
+        assert(store.begin(at: nextStart, scheduledStart: ClassContext.inferredStart(for: nextStart, calendar: calendar),
+                           durationMinutes: 75))
         let longerClass = store.context!
         assert(longerClass.initialStartPressedAt == nextStart)
         assert(longerClass.retirementDate.timeIntervalSince(longerClass.scheduledStart) == 105 * 60)

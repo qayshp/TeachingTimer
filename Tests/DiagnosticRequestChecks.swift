@@ -103,6 +103,15 @@ import Foundation
         let valid: [String: Any] = ["schemaVersion": 1, "generatedAt": "2026-11-12T08:00:00.000Z", "metadata": ["build": "test"], "window": "lastDay", "eventCount": 0, "journals": journals]
         let data = try! JSONSerialization.data(withJSONObject: valid)
         precondition(try! DiagnosticInbox.summary(data).window == .lastDay)
+        var future = valid
+        future["metadata"] = ["build": "42", "extra": 1] as [String: Any]
+        let futureData = try! JSONSerialization.data(withJSONObject: future)
+        precondition(try! DiagnosticInbox.summary(futureData).build == "42")
+        for invalidBuild in ["", 42] as [Any] {
+            future["metadata"] = ["build": invalidBuild]
+            let invalidData = try! JSONSerialization.data(withJSONObject: future)
+            precondition((try? DiagnosticInbox.summary(invalidData)) == nil)
+        }
         for (key, value) in [("schemaVersion", true), ("schemaVersion", 2), ("eventCount", true), ("eventCount", -1), ("eventCount", 1), ("eventCount", 0.5), ("window", "unknown"), ("generatedAt", "yesterday"), ("metadata", [:]), ("journals", [])] as [(String, Any)] {
             var invalid = valid
             invalid[key] = value
@@ -115,6 +124,27 @@ import Foundation
             var invalid = valid
             invalid["journals"] = sources.map { ["source": $0, "events": []] as [String: Any] }
             do { _ = try DiagnosticInbox.summary(JSONSerialization.data(withJSONObject: invalid)); preconditionFailure("Accepted incorrect journal sources") } catch {}
+        }
+        // A matching count is insufficient. Reject malformed event records while
+        // allowing additional metadata and event names from a newer Watch build.
+        func reportWithEvent(_ event: [String: Any]) -> Data {
+            var report = valid
+            var entries = journals
+            entries[0]["events"] = [event]
+            report["eventCount"] = 1
+            report["journals"] = entries
+            return try! JSONSerialization.data(withJSONObject: report)
+        }
+        let event: [String: Any] = ["timestamp": "2026-11-12T07:30:00.123456789Z", "event": "future_event",
+                                    "details": ["requestID": "none"], "additionalMetadata": 1]
+        precondition(try! DiagnosticInbox.summary(reportWithEvent(event)).events == 1)
+        for (key, value) in [("event", 4), ("details", ["count": 3]), ("timestamp", "invalid"),
+                             ("timestamp", "2026-11-12T07:30:00Zgarbage")] as [(String, Any)] {
+            var incomplete = event
+            incomplete[key] = nil
+            precondition((try? DiagnosticInbox.summary(reportWithEvent(incomplete))) == nil)
+            incomplete[key] = value
+            precondition((try? DiagnosticInbox.summary(reportWithEvent(incomplete))) == nil)
         }
         for invalid in [Data(), Data("broken".utf8), Data(repeating: 32, count: DiagnosticReportFormat.maximumBytes + 1)] {
             do { _ = try DiagnosticInbox.summary(invalid); preconditionFailure("Accepted invalid report") } catch {}
@@ -170,8 +200,16 @@ import Foundation
         exports.finish(stagedReplacement)
         let abandoned = try! DiagnosticInbox.Exports(temporaryDirectory: temporary)
             .stage(reviewed, now: now.addingTimeInterval(-48 * 60 * 60))
+        let exportsFolder = abandoned.url.deletingLastPathComponent().deletingLastPathComponent()
+        let unrelated = ["-1", "+1", "0001"].map { prefix in
+            let folder = exportsFolder.appendingPathComponent("\(prefix)-\(UUID().uuidString)", isDirectory: true)
+            try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+            return folder
+        }
         _ = DiagnosticInbox.Exports(temporaryDirectory: temporary)
         precondition(!FileManager.default.fileExists(atPath: abandoned.url.path), "An expired orphan must be cleaned after restart")
+        precondition(unrelated.allSatisfy { FileManager.default.fileExists(atPath: $0.path) },
+                     "Cleanup must leave similarly named directories alone")
 
         // Simulate a protected report becoming readable after the store has
         // opened. A foreground retry recovers it without changing the identity
