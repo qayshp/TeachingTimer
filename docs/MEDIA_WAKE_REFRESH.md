@@ -3,7 +3,13 @@
 Build 24, October 29, 2026. [Issue #8](https://github.com/qayshp/TeachingTimer/issues/8)
 tracks a visible but frozen song-progress indicator, separately from blank media,
 timer Crown nonresponse, and volume silencing. The reported class used build 16.
-Exact symptom time and the native cause remain unknown.
+The exact symptom time and the native cause remain unknown.
+
+The current implementation retains the policy below. The [physical comparison](MEDIA_PROGRESS_INCIDENT_2026-11-19.md)
+reproduced the stall with the media page outside the clock timeline, with a
+bare view and with Apple's sample. The ring can freeze again while the display
+stays bright. The [swipe and wake timing plan](PHYSICAL_MEDIA_TEST_PLAN.md#timing-the-embedded-controls)
+separates the time to a fresh position from when playback and volume respond.
 
 ## Policy
 
@@ -26,7 +32,7 @@ in `MediaReloadPolicy`; no user setting is added.
 
 ## Verification and limits
 
-Deterministic tests cover the exact 30-second threshold, short wakes, callback
+At the build 24 checkpoint, deterministic tests covered the exact 30-second threshold, short wakes, callback
 ordering, one-shot behavior, 60-second cooldown, timer-page exclusion and
 navigation/background deduplication. All 12 Swift suites pass and the Simulator
 build succeeds. Existing SE 3 focus/lifecycle checks pass with unchanged class
@@ -43,7 +49,7 @@ and incorrectly assumed a screen tap cleared Lock; corrected verification uses
 InterfaceDiagnostics and the explicit Lock toggle. Private evidence is retained
 under `work/support/2026-10-29-media-wake/`.
 
-Physical validation remains required: leave real iPhone music playing, remain on
+The original physical checklist was to leave real iPhone music playing, remain on
 media while wrist-down, wake after a longer interval, observe progress and audio
 continuity, try media Crown control, then return to timer and test immediate
 Crown volume. Repeat a short wrist wake and several closely spaced wakes. The
@@ -136,7 +142,9 @@ cannot establish a reliable missing-label fix. Candidate count frame:
 
 ![Build 38 SE 3 Simulator count frame with Class and Stop count labels visible](images/review-38/count-0-labels.png)
 
-The code is an experimental branch/PR, not a distributed fix. The issue stays open: native Not Playing rendering does not establish continuously
+At this checkpoint the code was experimental.
+[PR #18](https://github.com/qayshp/TeachingTimer/pull/18) subsequently merged,
+and the freeze persisted. Rendering Not Playing does not establish continuously
 accurate song progress. A matched physical A/B comparison must keep the phone
 track/output route fixed, compare at least 30 seconds of bright-screen progress
 against the phone or synchronized video, then check dim/wake, playback continuity,

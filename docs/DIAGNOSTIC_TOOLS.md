@@ -127,6 +127,12 @@ return/skip totals per native control, page/media events and a correlated timeli
 Source filename and row numbers make timeline claims traceable. A matching launch
 may identify a build even if it predates the selected incident window.
 
+For the [embedded media comparison](PHYSICAL_MEDIA_TEST_PLAN.md#timing-the-embedded-controls),
+check the separate reload totals for page entry, long dimmed wake and return
+from background. `--detail` includes launch-relative time, display state and
+media generation when present. Compare those times only within one launch.
+The journal does not measure when the ring caught up or a command took effect.
+
 It explicitly distinguishes initial Start timestamps from scheduled class times.
 A missing schedule is not guessed from the quarter-hour rule. Last-known runtime
 state uses source-file order; backward timestamps are flagged. Cross-file equal

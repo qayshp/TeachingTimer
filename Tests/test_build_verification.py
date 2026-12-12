@@ -18,6 +18,29 @@ build = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(build)
 
 class BuildEvidenceChecks(unittest.TestCase):
+    def test_failed_watch_archive_keeps_log_and_removes_only_its_own_intermediates(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            output = root / 'watch archive'
+            tool = root / 'xcodebuild'
+            tool.write_text('''#!/bin/sh
+set -eu
+while [ "$1" != -derivedDataPath ]; do shift; done
+test -d "$2"
+touch "$2/build.db"
+echo "$2"
+exit 1
+''')
+            tool.chmod(0o700)
+            result = subprocess.run(['sh', 'scripts/check-archive.sh', str(output)],
+                                    cwd=build.ROOT, capture_output=True, text=True,
+                                    env=dict(os.environ, PATH=str(root) + os.pathsep + os.environ['PATH']))
+            self.assertNotEqual(result.returncode, 0)
+            derived = Path((output / 'build.log').read_text().strip())
+            self.assertEqual(derived.parent, output)
+            self.assertFalse(derived.exists())
+            self.assertTrue(tool.is_file())
+
     def run_verification(self, before=None, after=None, environment=None, failed_stage=None,
                          flags=('--simulator-smoke', '--prepare-ci-runtime')):
         before = before or ('a' * 40, False)
@@ -54,6 +77,8 @@ class BuildEvidenceChecks(unittest.TestCase):
         self.assertIs(report['sourceDirtyAfter'], False)
         self.assertIs(report['complete'], True)
         self.assertEqual(count, 18)
+        self.assertEqual([row['command'] for row in report['steps'] if row['name'] == 'tools'],
+                         [['sh', 'scripts/check-tools.sh']])
         self.assertNotIn('ci', report)
 
     def test_dirty_start_cannot_produce_success_even_if_final_source_is_clean(self):

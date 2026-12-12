@@ -9,7 +9,9 @@ See the [changelog](CHANGELOG.md) for user-visible changes and the
 | --- | --- |
 | First external submission, November 2 | **1.0 (37)**, signed source `a36f3be587825`, retains build 36's app behavior. Signed export, upload, Apple processing, Watch CI, CodeQL, 13 Swift suites, and 130 Python tests passed. |
 | Public beta | The Public beta group offered **1.0 (37)** when checked November 26. On November 28, the [invitation](https://testflight.apple.com/join/YA2WSmae) was titled **Session Clock** and offered **View in TestFlight**. Initial configured limit: 100. The public page omits build numbers. A new external tester's installation remains unverified. |
-| November 30 Maintainer TestFlight | **1.0 (261130.1109.76)**, source `bc111bb`. The [release run](https://github.com/qayshp/TeachingTimer/actions/runs/46492131014) confirmed Maintainer availability at 11:41 a.m. PST. Physical installation of this build remains unverified. This build includes the [class recovery and diagnostics updates](CHANGELOG.md#november-30-2026--class-recovery-and-diagnostics). The later [PR #45 run](https://github.com/qayshp/TeachingTimer/actions/runs/46500681272) skipped publishing because it changed development tooling and documentation. |
+| December 11 Maintainer TestFlight | **1.0 (261211.2200.87)**, source `00d6958`. [Watch checks](https://github.com/qayshp/TeachingTimer/actions/runs/48939208537) and [CodeQL](https://github.com/qayshp/TeachingTimer/actions/runs/48939208549) passed. The [release](https://github.com/qayshp/TeachingTimer/actions/runs/48939208484) verified pilot enrollment and internal availability at 10:27 p.m. PST. The [tap retains the native control](docs/VOLUME_CONTROL_RECOVERY.md#retained-control-after-refresh--december-11). Physical installation and post-tap Crown response remain unverified. |
+| December 10 physical Watch | The afternoon class used Beta **1.0 (261130.1109.76)**. Crown events reached the timer window but no timer volume writes appeared. The embedded media page changed the same USB output. [Evidence for #2](docs/APPLE_FEEDBACK.md#december-10-timer-crown-nonresponse). |
+| November 30 Maintainer TestFlight | **1.0 (261130.1109.76)**, source `bc111bb`. The [release run](https://github.com/qayshp/TeachingTimer/actions/runs/46492131014) confirmed Maintainer availability at 11:41 a.m. PST. The December 10 Watch records confirm later physical use. This build includes the [class recovery and diagnostics updates](CHANGELOG.md#november-30-2026--class-recovery-and-diagnostics). The later [PR #45 run](https://github.com/qayshp/TeachingTimer/actions/runs/46500681272) skipped publishing because it changed development tooling and documentation. |
 | November 29 icon update | **1.0 (261129.1219.75)**, source `809a8d6`. The [release run](https://github.com/qayshp/TeachingTimer/actions/runs/46305867562) verified internal availability. This build uses the teal beta launcher on Watch and iPhone. The [icon guide](docs/DISTRIBUTION_METADATA.md#bundled-asset-provenance) shows how to distinguish regular TestFlight, the production candidate and local Watch Debug builds. |
 | App Store 1.0 candidate | **1.0 (261120.0102.67)**, source [`f06755f3b2f9`](https://github.com/qayshp/TeachingTimer/commit/f06755f3b2f9ea1c3df8645fa36114b0d87b4dfa). [Watch verification](https://github.com/qayshp/TeachingTimer/actions/runs/44707327389), [CodeQL](https://github.com/qayshp/TeachingTimer/actions/runs/44707327287) and the [signed Store release](https://github.com/qayshp/TeachingTimer/actions/runs/44707358307) passed. Apple confirmed Store eligibility and private Maintainer pilot availability on November 20 at 01:26 PST. The same build was saved on the 1.0 draft with manual release. Two physical AirPlay classes went well. A volume drop recurred on USB-C on November 26 and blocks physical acceptance under the [existing release criteria](docs/PUBLISHING_READINESS.md#physical-acceptance-for-the-10-candidate). |
 | November 26 USB-C recurrence | Same candidate `.67`. Paired system logs show the timer writing a value near its own previous setting after a Now Playing increase. The retained timer requests stayed above zero. **FB25747428** submission and its two attachments were verified. The [volume-host A/B](https://github.com/qayshp/TeachingTimer/pull/33) on the November 26 adapter remains pending. [Evidence and limits](docs/APPLE_FEEDBACK.md#november-26-volume-drop-on-the-10-candidate). |
@@ -53,9 +55,10 @@ See the [changelog](CHANGELOG.md) for user-visible changes and the
   establish the initiating gesture or framework cause.
 - **Blank media (#1) remains resolved. Crown volume (#2) is reopened** for the
   later physical unresponsiveness; whether it shares the earlier corrected
-  refocus mechanism is unknown. Unexpected silencing (#3) recurred November 13
-  and November 26 on USB-C. Frozen progress (#8) and developer connections (#5)
-  remain open.
+  refocus mechanism is unknown. Unexpected drops (#3) have been captured
+  [over AirPlay](docs/APPLE_FEEDBACK.md#december-2-airplay-volume-follow-ups)
+  and [over USB-C](docs/APPLE_FEEDBACK.md#december-4-usb-c-volume-drops).
+  Frozen progress (#8) and developer connections (#5) remain open.
 - **Dimmed runtime recovery fixed in builds 31–32:** readiness gating prevents
   the reproduced premature Start. The matched Simulator recovery and eight
   added persisted-intent cases pass; [issue #7](https://github.com/qayshp/TeachingTimer/issues/7)
@@ -212,11 +215,13 @@ See [companion validation](docs/OPTIONAL_COMPANION.md) and the
 
 ## Next validation
 
-1. Recheck stalled song progress on new watchOS versions using the bare view
-   and Apple's sample. The physical comparison for [#8](https://github.com/qayshp/TeachingTimer/issues/8)
-   already reproduced the stall outside Teaching Timer.
-2. Compare the native volume hosts on the affected USB-C route. Finish runtime
-   guidance and physical teaching-length, battery and accessibility checks.
+1. Verify ordinary Crown response after tap, Home and media return on the
+   retained-control build. Compare the experimental hosts on the affected
+   USB-C route. Finish runtime guidance and physical teaching-length, battery
+   and accessibility checks.
+2. [Measure swipe and wrist-wake delays](docs/PHYSICAL_MEDIA_TEST_PLAN.md#timing-the-embedded-controls)
+   before changing the refresh policy. Recheck stalled progress on new watchOS
+   versions using the bare view and Apple's sample.
 3. Verify a first external install. On companion-enabled builds, check report
    transfer after an update and after a connection interruption. The
    [companion record](docs/OPTIONAL_COMPANION.md) covers the existing successful

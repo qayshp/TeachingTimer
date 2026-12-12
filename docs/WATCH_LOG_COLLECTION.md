@@ -10,6 +10,11 @@ fully awake, and on the laptop, followed by success on retry. See
 [Apple feedback status](APPLE_FEEDBACK.md). This does not establish the cause
 of the separate direct-collector error below.
 
+For `12040 → 12044 → 12018 → -402653180` with a mounted-device list returning
+no mount information, use **FB25850088**. Apple requested the same immediate
+capture procedure. A generic timeout alone cannot identify this failure.
+[December 10 request and profile dates](APPLE_FEEDBACK.md#december-10-developer-image-request).
+
 ## Capture another developer-tunnel failure for Apple
 
 For a supervised reproduction, install the requested profile in advance using
@@ -17,8 +22,10 @@ For a supervised reproduction, install the requested profile in advance using
 Find CoreDevice Framework for the relevant platforms and record which profiles
 were actually installed. A profile only affects subsequent logging. On
 November 27, CoreDevice profiles were verified on all three devices and the
-separate WatchOS Logging Profile on the Watch. Check that the temporary profiles
-are still present when preparing a later reproduction.
+separate WatchOS Logging Profile on the Watch. The phone and Watch
+CoreDevice profiles were scheduled for removal December 4. Check all three
+devices before a planned reproduction. If a failure is already happening,
+capture first and record any uncertainty about logging coverage.
 
 At the first failure, save the exact operation and full error chain with a
 timestamp and time zone. Record the Xcode, macOS, iOS and watchOS builds and the

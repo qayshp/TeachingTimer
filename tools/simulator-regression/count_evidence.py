@@ -8,6 +8,16 @@ recorded state transitions, not continuous screen observation or tactile deliver
 from datetime import datetime
 
 
+def user_cancelled_count(events):
+    """A normal finish, interruption or an old count ending cannot confirm a Stop tap."""
+    changes = [event for event in events if event['event'] in {'landmark_started', 'landmark_ended'}]
+    if [event['event'] for event in changes] != ['landmark_started', 'landmark_ended']:
+        return False
+    start, end = (event['details'] for event in changes)
+    run = start.get('runID')
+    return bool(run and run != 'none' and end.get('runID') == run and end.get('reason') == 'user_cancelled')
+
+
 def locked_count_evidence(interface, start, completion):
     errors = []
     details, ended = start.get('details', {}), completion.get('details', {})

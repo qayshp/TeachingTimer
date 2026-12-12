@@ -53,7 +53,7 @@ Elapsed time is relative to launch, not raw device uptime.
 | `scene_state_changed` | One canonical scene event with previous/current state and page/dimming/media-generation context. Background entry/exit and initial state go to the runtime journal; ordinary active/inactive transitions go to the interface file. |
 | `class_sheet_state_changed` | Whether the timer view requests its Class sheet; not confirmation of presentation completion. |
 | `media_reload_requested` | Native-view recreation request: source, manual/automatic mode, previous/new media generation, active-count flag/progress, and existing runtime context. `failureDetected: unobserved`; not proof of failure or rendered recovery. |
-| `volume_refresh_requested` | Explicit timer-volume tap, with previous/new request generation and `failureDetected: unobserved`. The December 10 reset uses `controlReplaced: true` and advances `volumeControlGeneration`. The earlier refocus-only tap records `controlReplaced: false`. Does not change page or media generation. |
+| `volume_refresh_requested` | Explicit timer-volume tap, with previous/new request generation and `failureDetected: unobserved`. The current tap keeps the control and records `controlReplaced: false`. The December 10 experiment recorded `true` and advanced `volumeControlGeneration`. Does not change page or media generation. |
 | `volume_refresh_completed` | The requested focus call returned. `completion: focus_call_returned`, `actualFocus: unobserved`, `audioRecovery: unobserved`. Not proof of Crown routing or audible recovery. |
 | `volume_setup_scheduled`, `volume_setup_cancelled` | Build 11 settling attempt on startup/background return, including attempt ID, background revision and one-second delay. Cancellation means eligibility changed or the view was removed; no control was created by that attempt. |
 | `volume_setup_requested`, `volume_setup_focus_returned` | Automatic startup/background setup, then the requested focus call returned. Build 13 creates the widget only on initial setup and retains it afterward. Sources are `startup` or `background_return`; request generation connects the lifecycle events. Actual focus and audio recovery remain unobserved. |
@@ -84,11 +84,11 @@ for a synchronous resign followed by one guarded delayed focus on the same
 journals, look for the old `controlID` being removed and a replacement receiving
 the first focus call.
 A tap is ignored while that request is pending.
-Build 11 also stages setup once on startup and actual background return. A short
-preparation indicator is not a health measurement; automatic setup does not show
-a success checkmark. Pages, class/runtime state, count, and ordinary wrist wakes
-do not themselves replace a ready widget. The manual checkmark confirms the
-returned call, never sound or successful focus. See
+Startup and actual background return use staged setup. Ordinary wrist wakes,
+page switches and class or count changes preserve a ready widget. After a
+manual tap the refresh arrow briefly gains an outline when the focus call
+returns. Neither this outline nor the preparation indicator confirms sound or
+Crown ownership. See
 [volume recovery](VOLUME_CONTROL_RECOVERY.md).
 
 Root interface events also include `mediaViewGeneration`. Build 8 introduced changes to it
@@ -104,8 +104,11 @@ not count automatic requests as failures prevented or recovered.
 Only the native media view's SwiftUI identity changes. Before build 16, manual recovery selected
 that page after the Class sheet dismissed and suppressed the duplicate page-entry
 refresh. Background return while the timer is selected defers reconstruction
-until a media visit. Ordinary inactive/active wrist wakes, timeline frames, and
-staying on the page do not trigger reloads. Check pixels separately and compare
+until a media visit. Since build 24, an active, undimmed wake with media
+selected can produce `source: long_dimmed_wake` after at least 30 seconds
+dimmed and at least 60 seconds since the last refresh. [Short or suppressed
+wakes](MEDIA_WAKE_REFRESH.md#policy), timeline frames and staying on a bright
+page do not trigger reloads. Check pixels separately and compare
 runtime, count run, and volume-control IDs across each request. System-service
 logs may still preserve an underlying termination even if the page recovers
 before the user notices; automatic refresh is not a reliable incident detector.
@@ -152,8 +155,8 @@ On October 22, the maintainer reported a different failure with Apple Music on
 iPhone → AirPlay → the same WiiM: the media page stayed entirely black, showed
 no media or transport controls, and could not control volume. The timer page
 and its volume control continued to work. This is not merely a visible "Not
-Playing" state. The Watch journal for that class has not yet been collected;
-whether this shares a cause with the earlier volume silencing remains unknown.
+Playing" state. Subsequent journal retrieval is described below. Whether
+this shares a cause with the earlier volume silencing remains unknown.
 
 These journals cannot read the receiver's volume, verify the active AirPlay
 route, capture Crown deltas, confirm real focus, or prove that sound was heard.

@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools/simulator-regression'))
-from count_evidence import locked_count_evidence
+from count_evidence import locked_count_evidence, user_cancelled_count
 
 
 def event(name, seconds, **details):
@@ -22,6 +22,16 @@ class CountLockEvidenceChecks(unittest.TestCase):
         self.assertTrue(result['verified'])
         self.assertEqual(result['dimObservedAfterSeconds'], 2)
         self.assertEqual(result['hapticDelivery'], 'unverified')
+
+    def test_only_explicit_cancellation_of_the_fresh_count_confirms_stop(self):
+        stop = event('landmark_ended', 4, reason='user_cancelled')
+        self.assertTrue(user_cancelled_count([self.start, event('haptic_submitted', 1), stop]))
+        for invalid in ([self.start, self.end], [stop], [stop, self.start],
+                        [self.start, self.start, stop], [self.start, stop, stop],
+                        [self.start, event('landmark_ended', 3, reason='class_retired')]):
+            self.assertFalse(user_cancelled_count(invalid))
+        stop['details']['runID'] = 'earlier'
+        self.assertFalse(user_cancelled_count([self.start, stop]))
 
     def test_lock_request_or_inactive_without_luminance_cannot_pass(self):
         self.assertFalse(locked_count_evidence([event('scene_state_changed', 2, sceneState='inactive')], self.start, self.end)['verified'])

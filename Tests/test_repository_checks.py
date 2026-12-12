@@ -97,6 +97,19 @@ class RepositoryChecks(unittest.TestCase):
         self.assertFalse(checker.private_artifact('TeachingTimer/Assets.xcassets/Contents.json'))
         self.assertFalse(checker.private_artifact('TeachingTimer.xcodeproj/xcshareddata/xcschemes/TeachingTimer.xcscheme'))
 
+    def test_private_export_recovery_and_transfer_names_stay_local(self):
+        names = ['TeachingTimer-diagnostics.json', 'TeachingTimer-diagnostics (1).json',
+                 'docs/TeachingTimer-report-123-fixture.json', 'photos/07-return-RuntimeDiagnostics.json',
+                 'InterfaceDiagnostics.corrupt.abc.json', 'old-LandmarkDiagnostics.json',
+                 'sysdiagnose.tar.gz.partial', 'co-sysdiagnose.tar.partial']
+        for name in names:
+            with self.subTest(name=name):
+                self.write(name, 'private file, deliberately invalid JSON')
+                self.assertEqual(checker.check_files(self.root, [name]),
+                                 [f'{name}: private/generated artifact must not be published'])
+        self.assertFalse(checker.private_artifact('Tests/RuntimeDiagnosticsChecks.swift'))
+        self.assertFalse(checker.private_artifact('tools/diagnostic-share-probe/fixtures.py'))
+
     def test_source_hygiene_reports_file_and_line(self):
         errors = checker.source_hygiene('source.swift', '\tlet value = 1 \r\nlet other = 2')
         self.assertEqual(len(errors), 4)

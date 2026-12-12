@@ -14,11 +14,23 @@ snapshots. Missing companion status is read after connectivity activation; insta
 changes update it. Sending queues a file, with one outstanding transfer allowed.
 Queued files are protected from normal report-cache cleanup. A completed transfer
 is not email delivery. The iPhone copies the temporary file before the delegate
-returns, bounds input at 2 MiB, checks JSON, and retains only the latest report.
+returns and saves the latest valid report. It limits input to 2 MiB and checks
+the format version, build, time window, journal sources, event count, timestamps
+and required event fields against the shared Watch schema. It preserves the
+original bytes for email and export.
 If the saved report is inaccessible while the iPhone is locked, opening the
 app after unlock retries the read. Email support uses
 Apple Mail with recipient, subject, body and JSON attachment prefilled. No server
-or account is added. Phone Report options → Export received report supports alternative mail apps.
+or account is added.
+
+**Report options → Export received report…** creates a temporary file for
+other apps. The [phone inbox](../TeachingTimer/DiagnosticRequest.swift)
+keeps one saved report separately from up to eight protected export copies.
+The app attempts to delete the temporary copy when sharing finishes or is
+canceled. On launch and at later exports, it checks for inactive copies older
+than 24 hours. Email support attaches the selected report directly from memory.
+See [privacy and diagnostics](PRIVACY.md#sharing-is-a-separate-choice).
+
 Received reports and Email support appear before new-request controls. Contact
 support can open an email without a report; About & privacy is a secondary page.
 If Mail cannot queue the email, the app tells the user. The saved report stays

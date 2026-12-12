@@ -438,18 +438,21 @@ def main(argv=None):
         report = json.loads((preparation / 'readiness.json').read_text())
         if source_identity(source) != identity['source']:
             raise ReleaseError('Application source changed during preparation')
-        if report.get('failed') or report.get('build') != identity['build'] or report.get('revision') != identity['source']:
-            raise ReleaseError('Preparation failed or does not match the recorded source/build')
+        if (report.get('failed') or report.get('version') != identity['version']
+                or report.get('build') != identity['build'] or report.get('revision') != identity['source']):
+            raise ReleaseError('Preparation failed or does not match the recorded source, version and build')
         journal.data['preparationSteps'] = [{k: s[k] for k in ['name', 'startedAt', 'elapsedSeconds', 'status']}
                                            for s in report['steps']]
         if args.rehearsal:
+            if report.get('stage') != 'unsigned_archive_verified' or report.get('signed') is not False:
+                raise ReleaseError('Rehearsal requires a verified unsigned archive')
             journal.data.update(status='rehearsal_complete', uploaded=False, completedAt=now())
             journal.save()
             return
         internal_only = not args.app_store_candidate
         stage = ('signed_internal_testflight_export_verified' if internal_only
                  else 'signed_app_store_candidate_export_verified')
-        if (report.get('stage') != stage
+        if (report.get('stage') != stage or report.get('signed') is not True
                 or report.get('sourceRevisionVerified') is not True or report['export']['passed'] is not True):
             audience = 'internal-only' if internal_only else 'App Store eligible'
             raise ReleaseError('Publishing requires the verified ' + audience + ' signed export')

@@ -68,7 +68,7 @@ final class WKInterfaceDevice {
         let originalStartAngle = model.startAngle
         let originalWait = clock.waits.first!.0
         let submittedAtStart = device.submissions.count
-        let nextBeat = model.nextScheduledBeat
+        assert(originalWait == clock.now.advanced(by: .seconds(10)))
         let originalResult = defaults.string(forKey: "landmarkResult.v2")
         let progressBeforeSnapshot = model.progress
         let clockBeforeSnapshot = clock.now
@@ -79,7 +79,7 @@ final class WKInterfaceDevice {
             assert(snapshot.events.contains { $0.event == "landmark_started" })
             assert(model.isActive && model.result == .running && model.configuration.hapticsEnabled)
             assert(model.startAngle == originalStartAngle && model.progress == progressBeforeSnapshot)
-            assert(model.nextScheduledBeat == nextBeat && model.beatsDelivered == 0)
+            assert(model.beatsDelivered == 0)
             assert(clock.now == clockBeforeSnapshot && clock.waits.count == 1 && clock.waits.first!.0 == originalWait)
             assert(device.submissions.count == submittedAtStart && snapshotPublications == 0)
             assert(defaults.string(forKey: "landmarkResult.v2") == originalResult)
@@ -178,7 +178,9 @@ final class WKInterfaceDevice {
         // it retains the same 60-second arc and 64.8-second visual lifetime.
         let beforeSilent = device.submissions.count
         model.start(configuration: .init(hapticsEnabled: false)); await drain()
-        assert(model.isActive && model.nextScheduledBeat == nil)
+        assert(model.isActive && clock.waits.count == 1)
+        assert(clock.waits.first?.0 == clock.now.advanced(by: .seconds(64.8)),
+               "A silent count must wait only for completion, with no beat deadlines")
         assert(model.frame(at: Date().addingTimeInterval(30)).isVisible)
         clock.advanceNext(); await drain()
         assert(!model.isActive && model.result == .completed)

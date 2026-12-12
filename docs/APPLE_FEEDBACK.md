@@ -3,6 +3,31 @@
 This page records submitted reports and dated status checks. Raw device logs,
 identifiers and private evidence packages stay outside Git.
 
+## December 10 timer Crown nonresponse
+
+The same native control in Beta `261130.1109.76` issued volume writes in the
+morning. During the afternoon class, Crown events reached the timer window
+even after refresh taps. No timer volume writes appeared. Two zero readings
+had no matching zero write on the phone. The embedded Now Playing page read
+78.9% shortly after the final screenshot and changed the same USB output.
+[Issue #2](https://github.com/qayshp/TeachingTimer/issues/2) records the verified
+**FB25329167** reply with three screenshots and two redacted excerpts.
+The [subsequent refresh change](VOLUME_CONTROL_RECOVERY.md#retained-control-after-refresh--december-11)
+still needs an on-device check.
+
+## December 10 developer-image request
+
+**FB25850088** tracks the Watch mounted-image metadata failure, separately
+from tunnel negotiation in **FB25329139**. The December 3 journal copy returned
+`12040 → 12044 → 12018 → -402653180` at 9:28 p.m. PST. The earlier Watch
+capture predates that failure. The December 10 timeouts lacked this error chain.
+
+Apple requested another reproduction with CoreDevice Framework logging,
+the exact time and an immediate `devicectl diagnose` including the Mac and
+affected devices. The November 27 phone and Watch profiles had scheduled
+removal dates of December 4. Verify current coverage on all three devices
+before a planned reproduction. Follow the [capture procedure](WATCH_LOG_COLLECTION.md#capture-another-developer-tunnel-failure-for-apple).
+
 ## December 4 USB-C volume drops
 
 Three incidents occurred during Apple Music playback over USB-C. At 2:08 p.m.
@@ -20,6 +45,22 @@ logs do not locate that baseline or explain the afternoon zero. The December 4
 follow-up and both redacted log excerpts were sent to **FB25747428** and
 verified in Feedback Assistant. The original diagnostics are retained privately.
 [Issue #3](https://github.com/qayshp/TeachingTimer/issues/3)
+
+A 7:45 p.m. timer screenshot shows a roughly quarter-filled arc. The phone
+last reported 91.1% about 13 seconds earlier, with no logged change in between.
+The readings were not simultaneous. The arc cannot establish an exact numeric
+value or which baseline the next Crown turn used.
+
+## December 3 USB-C recovery
+
+After several hours in the background, Beta `261130.1109.76` refocused the
+morning's volume control. The native framework briefly reported volume
+unavailable, then returned to 100%. At 4:35 p.m. PST a timer request set
+the phone's USB volume to zero. The request identifiers match across devices.
+No further timer request appeared before the swipe. The embedded Now Playing
+service then sent 31 matched commands, raising volume to 84.8%. A correct
+reading before the drop still leaves the adjustment baseline unknown.
+[Issue #3](https://github.com/qayshp/TeachingTimer/issues/3) · **FB25747428**
 
 ## December 2: AirPlay volume follow-ups
 
@@ -39,6 +80,13 @@ document the repeat. The system captures stalled at authorization, leaving
 the repeat's native command path unobserved. The result and its limits were
 sent to **FB25747428** in a verified text-only reply.
 [Matched-level comparison](PHYSICAL_MEDIA_TEST_PLAN.md#matched-airplay-level-repeat)
+
+## December 2 Watch-local progress comparison
+
+The [Watch-local comparison](MEDIA_PROGRESS_INCIDENT_2026-11-19.md#december-2-follow-up-with-watch-local-playback)
+reproduced stalled progress in a bare embedded view while standalone Now
+Playing advanced. [Issue #8](https://github.com/qayshp/TeachingTimer/issues/8)
+records verification of the reply and four screenshots in **FB25379883**.
 
 ## December 2: macOS authorization dialog hang
 

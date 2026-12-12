@@ -12,7 +12,10 @@ import subprocess
 import tempfile
 import unittest
 
-from test_verification_reuse_workflow import RELEASE, job, shell, step
+if __package__:
+    from .test_verification_reuse_workflow import RELEASE, job, shell, step
+else:
+    from test_verification_reuse_workflow import RELEASE, job, shell, step
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location('testflight_notes', ROOT / 'scripts/testflight-notes.py')

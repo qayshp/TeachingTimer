@@ -91,7 +91,8 @@ evidence; the externally available beta may be an earlier build.
 | Two dots, bottom | Two swipe pages: the teaching face and Apple's native media controls. |
 
 Enable **Minutes left** in Settings for the remaining-minutes label. Before the
-scheduled start it shows the start time instead. A visual-only count temporarily
+scheduled start it shows the start time. At the scheduled end it changes to
+**Class time up**. A visual-only count temporarily
 uses that line for **Visual count**; session startup or renewal can also take
 priority. The preference stays enabled.
 
@@ -138,9 +139,10 @@ haptic, Crown-volume or Always-On verification.
 ## Music during teaching
 
 The timer targets the iPhone; native Now Playing can instead show Watch music.
-Check the source before class. Swiping to media and back restores timer Crown
-focus in reported cases. If the timer volume ring is unresponsive, tap it once
-to refresh and give it a moment before trying the Crown again.
+Check the source before class. If the timer stops adjusting volume, tap the
+speaker once and allow about a quarter second before trying the Crown again.
+The outline around the arrow acknowledges the attempt. If the timer still
+doesn't respond, try the media page or the phone's volume buttons.
 
 Native song progress can still freeze even when Pause and volume work. Swipe
 away and back to refresh its position; it can stall again. Eligible longer

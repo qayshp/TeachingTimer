@@ -562,13 +562,17 @@ final class WKExtendedRuntimeSession {
         let intentBytes = defaults.data(forKey: "teachingRuntimeIntent.v1")!
         let startedAt = model.startedAt
         let context = model.diagnosticContext
+        let formatter = ISO8601DateFormatter()
         var publications = 0
         let observation = model.objectWillChange.sink { publications += 1 }
         defer { observation.cancel() }
 
         for _ in 0..<3 {
             let snapshot = await model.diagnosticSnapshots()
-            assert(snapshot.runtime.events.contains { $0.event == "runtime_started" })
+            let start = snapshot.runtime.events.first { $0.event == "runtime_started" }
+            assert(start?.details["intentClassID"] == formatter.string(from: originalClass.initialStartPressedAt))
+            assert(start?.details["startedAt"] == formatter.string(from: startedAt!))
+            assert(start?.details["expirationDate"] == formatter.string(from: native.expirationDate!))
             assert(snapshot.runtime.events.last?.details["runtimeID"] == context["runtimeID"])
             assert(model.phase == .running && !model.needsRestart && model.startedAt == startedAt)
             assert(model.diagnosticContext == context && publications == 0)

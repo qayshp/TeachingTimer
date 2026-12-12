@@ -57,6 +57,24 @@ def events_after(baseline, current):
     return current[matches[0] + 1:]
 
 
+def media_navigation_checks(events, scenario):
+    """Require the full gesture sequence, including the final timer return."""
+    turns = [('page', 'nowPlaying'), ('reload', 'page_entry')]
+    back = [('page', 'classProgress')]
+    expected = turns + back
+    if scenario == 'media':
+        expected = turns + [('reload', 'background_return')] + back + expected
+    observed = []
+    for event in events:
+        details = event['details']
+        if event['event'] == 'page_selection_changed':
+            observed.append(('page', details.get('selectedPage')))
+        elif event['event'] == 'media_reload_requested':
+            valid = details.get('selectedPage') == 'nowPlaying' and details.get('refreshMode') == 'automatic'
+            observed.append(('reload', details.get('source') if valid else None))
+    return observed == expected
+
+
 def select_service(output):
     labels = []
     for line in output.splitlines():
@@ -179,7 +197,6 @@ def main():
         raise RuntimeError("Class was not established; inspect captures before continuing")
     capture("02-class")
     baseline = journal()
-    controls = {e["details"]["controlID"] for e in baseline if e["event"] == "volume_control_created"}
     ui("start-count", "tap", .5, .76)
     if args.scenario == "focus":
         ui("crown-up-initial", "crown", 8); capture("03-initial-crown")
@@ -215,14 +232,13 @@ def main():
     final = journal()
     new = events_after(baseline, final)
     checks = {
-        "sameHostPID": returned.rsplit(":", 1)[-1].strip() == host_pid,
+        "sameHostPID": host_pid.isdigit() and int(host_pid) > 0 and returned.rsplit(":", 1)[-1].strip() == host_pid,
         "sameClassBytes": preferences().get("teachingClassContext.v1") == original_class,
-        "mediaPageSelected": any(e["event"] == "page_selection_changed" and e["details"].get("selectedPage") == "nowPlaying" for e in new),
-        "automaticMediaRefreshRequested": any(e["event"] == "media_reload_requested" for e in new),
+        "orderedMediaNavigation": media_navigation_checks(new, args.scenario),
+        "noNewVolumeControl": any(e["event"] == "volume_control_created" and e["details"].get("controlID")
+                                  for e in baseline) and not any(
+            e["event"] in {"volume_control_created", "volume_control_dismantled"} for e in new),
     }
-    created = [e for e in new if e["event"] == "volume_control_created"
-               and e["details"].get("controlID") not in controls]
-    checks["noNewVolumeControl"] = not created
     if args.scenario == "focus":
         requests = [e["details"] for e in new if e["event"] == "volume_refresh_requested"]
         completions = [e["details"] for e in new if e["event"] == "volume_refresh_completed"]

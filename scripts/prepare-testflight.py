@@ -19,6 +19,7 @@ from pathlib import Path
 import plistlib
 import re
 import subprocess
+import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -239,7 +240,10 @@ def main(argv=None):
                 command += ['SOURCE_REVISION=' + source_state()['head']]
         if args.build_number:
             command += ['CURRENT_PROJECT_VERSION=' + args.build_number]
-        run('build', command + ['archive'])
+        # An archive cleans its scheme's intermediates, even if another archive
+        # from the same checkout is using them with a different -archivePath.
+        with tempfile.TemporaryDirectory(dir=output, prefix='DerivedData-') as derived:
+            run('build', command + ['-derivedDataPath', derived, 'archive'])
         inspection = artifact.inspect(archive, require_complication=True,
                                       require_companion_privacy=args.app_store_candidate)
         (output / 'artifact-inspection.json').write_text(json.dumps(inspection, indent=2) + '\n')

@@ -13,7 +13,9 @@ suite_count=0
 check() {
     check_name=$1
     shift
-    swiftc -warnings-as-errors "$@" -o "$check_dir/$check_name"
+    # Compile each standalone suite in one frontend pass. Keep assertions,
+    # warnings and debug semantics enabled even in whole-module mode.
+    swiftc -Onone -whole-module-optimization -warnings-as-errors "$@" -o "$check_dir/$check_name"
     "$check_dir/$check_name"
     suite_count=$((suite_count + 1))
 }

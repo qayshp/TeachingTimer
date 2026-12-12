@@ -236,14 +236,60 @@ class VerificationReuseRoutingChecks(unittest.TestCase):
                 self.assertEqual(Expression(field(release, 'environment'), data).value(),
                                  'testflight-maintainer' if publishes else 'testflight-rehearsal')
 
-    def test_store_candidate_credentials_require_verified_main_dispatch(self):
-        for ref in ('refs/heads/codex/feature', 'refs/tags/release'):
-            data = context(event='workflow_dispatch', mode='store-candidate', ref=ref)
-            self.assertFalse(eligible(RELEASE, 'release', data))
-        data = context(event='workflow_dispatch', mode='store-candidate')
-        self.assertTrue(eligible(RELEASE, 'release', data))
-        data['needs']['verify']['result'] = 'failure'
-        self.assertFalse(eligible(RELEASE, 'release', data))
+    def test_dispatch_rejects_invalid_mode_or_publish_ref_before_mac_and_at_release(self):
+        code = shell(step(job(RELEASE, 'changes'), 'Classify changed files'))
+        for ref in ('refs/heads/main', 'refs/heads/codex/feature', 'refs/tags/main'):
+            for mode in ('rehearsal', 'publish', 'store-candidate', 'unknown', ''):
+                with self.subTest(ref=ref, mode=mode), tempfile.TemporaryDirectory() as folder:
+                    output = Path(folder) / 'output'
+                    env = dict(os.environ, GITHUB_REF=ref, EVENT_NAME='workflow_dispatch',
+                               RELEASE_MODE=mode, GITHUB_OUTPUT=str(output))
+                    result = subprocess.run(['bash', '-e', '-c', code], cwd=ROOT,
+                                            env=env, capture_output=True, timeout=10)
+                    allowed = mode == 'rehearsal' or (
+                        ref == 'refs/heads/main' and mode in ('publish', 'store-candidate'))
+                    self.assertEqual(result.returncode == 0, allowed, result.stderr)
+                    self.assertEqual(output.exists(), allowed)
+                    if allowed:
+                        self.assertIn('release_verify=true', output.read_text().splitlines())
+                    # Even a successful classifier alone cannot bypass the final gate.
+                    data = context(event='workflow_dispatch', mode=mode, ref=ref)
+                    self.assertEqual(eligible(RELEASE, 'release', data), allowed)
+                    data['needs']['verify']['result'] = 'failure'
+                    self.assertFalse(eligible(RELEASE, 'release', data))
+
+    def test_missing_push_before_cannot_force_manual_full_publication(self):
+        code = shell(step(job(RELEASE, 'changes'), 'Classify changed files'))
+        head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+        for before in ('', '0' * 40, 'unavailable', 'f' * 40, head):
+            with self.subTest(before=before), tempfile.TemporaryDirectory() as folder:
+                output = Path(folder) / 'output'
+                env = dict(os.environ, GITHUB_REF='refs/heads/main', EVENT_NAME='push',
+                           PUSH_BEFORE=before, GITHUB_SHA=head, GITHUB_OUTPUT=str(output))
+                result = subprocess.run(['bash', '-e', '-c', code], cwd=ROOT,
+                                        env=env, capture_output=True, timeout=10)
+                if before == head:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn('publish=false', output.read_text().splitlines())
+                else:
+                    self.assertNotEqual(result.returncode, 0, result.stdout)
+                    self.assertFalse(output.exists())
+
+    def test_manual_mac_tool_tests_run_once_per_distinct_source(self):
+        verify = job(RELEASE, 'verify')
+        self.assertIn('working-directory: source', step(
+            verify, 'Verify application models, Simulator and unsigned archives'))
+        for name in ('Check out release tools', 'Test release tooling'):
+            condition = re.search(r'^        if: (.+)$', step(verify, name), re.M)[1]
+            for workflow, extra_check in (('a' * 40, False), ('b' * 40, True)):
+                data = {'github': {'workflow_sha': workflow, 'sha': 'a' * 40}}
+                self.assertEqual(Expression(condition, data).value(), extra_check)
+
+    def test_release_artifact_names_distinguish_attempts_of_the_same_run(self):
+        for name, prefix in [('verify-reused', 'reused-watch-verification'),
+                             ('verify', 'testflight-checks'), ('release', 'testflight-release')]:
+            self.assertIn('name: ' + prefix + '-${{ github.run_id }}-${{ github.run_attempt }}',
+                          job(RELEASE, name))
 
     def test_workflow_cancellation_blocks_release_even_after_successful_verification(self):
         for event in ('push', 'workflow_dispatch'):

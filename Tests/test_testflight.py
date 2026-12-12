@@ -14,6 +14,7 @@ from unittest.mock import patch
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+WATCH_MANIFEST = (ROOT / 'TeachingTimer/PrivacyInfo.xcprivacy').read_bytes()
 spec = importlib.util.spec_from_file_location('pilot', ROOT / 'scripts/prepare-testflight.py')
 pilot = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pilot)
@@ -41,7 +42,7 @@ class TestFlightChecks(unittest.TestCase):
                     Entitlements={'application-identifier': 'TEAM.' + pilot.WATCH_ID,
                                   'get-task-allow': False, 'beta-reports-active': True})
 
-    def exported_package(self, root, manifest=(ROOT / 'TeachingTimer/PrivacyInfo.xcprivacy').read_bytes(),
+    def exported_package(self, root, manifest=WATCH_MANIFEST,
                          *, store_candidate=False, companion_manifest=None):
         ipa = root / 'candidate.ipa'
         container, watch, complication = self.package(store_candidate=store_candidate)
@@ -317,6 +318,10 @@ class SignedSourceChecks(unittest.TestCase):
             def run(name, command, destination, timeout):
                 commands.append((name, command))
                 if name == 'build':
+                    derived = Path(command[command.index('-derivedDataPath') + 1])
+                    self.assertEqual(derived.parent, destination)
+                    self.assertTrue(derived.is_dir())
+                    (derived / 'temporary.db').touch()
                     archive = destination / 'TeachingTimer.xcarchive'
                     container = archive / 'Products/Applications/TeachingTimerDistribution.app'
                     watch = container / 'Watch/TeachingTimer.app'
@@ -350,6 +355,9 @@ class SignedSourceChecks(unittest.TestCase):
                                + (['--external-eligible'] if external_eligible else []) + extra)
                 except SystemExit as failure:
                     error = str(failure)
+                for name, command in commands:
+                    if name == 'build':
+                        self.assertFalse(Path(command[command.index('-derivedDataPath') + 1]).exists())
                 report = json.loads((output / 'readiness.json').read_text())
                 return report, error, commands, state.call_count, export.call_count, export_options
 

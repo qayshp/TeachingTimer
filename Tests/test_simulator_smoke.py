@@ -117,14 +117,18 @@ class SimulatorSmokeChecks(unittest.TestCase):
 class VolumeRefocusChecks(unittest.TestCase):
     @staticmethod
     def launch(launch_id):
-        native = dict(controlID='control-' + launch_id, source='refocus', volumeRequestGeneration='2')
+        native = dict(controlID='control-' + launch_id, source='refocus', volumeRequestGeneration='2',
+                      supersededRequest='false', controlDismantled='false')
         return [event('app_launched', launch_id),
                 event('volume_control_created', launch_id, controlID=native['controlID']),
                 event('volume_refresh_requested', launch_id, source='timer_tap', controlReplaced='false',
                       volumeRequestGeneration='2'),
-                event('volume_focus_call_returned', launch_id, **native, call='resignFocus'),
-                event('volume_focus_call_returned', launch_id, **native, call='focus'),
-                event('volume_refresh_completed', launch_id, source='timer_tap', volumeRequestGeneration='2'),
+                event('volume_focus_call_returned', launch_id, **native, call='resignFocus',
+                      requestID='resign', latestRequestID='resign'),
+                event('volume_focus_call_returned', launch_id, **native, call='focus',
+                      requestID='focus', latestRequestID='focus'),
+                event('volume_refresh_completed', launch_id, source='timer_tap', volumeRequestGeneration='2',
+                      completion='focus_call_returned'),
                 event('volume_control_dismantled', launch_id, controlID=native['controlID'])]
 
     def test_two_retained_controls_pass_despite_teardown_after_completion(self):
@@ -153,6 +157,17 @@ class VolumeRefocusChecks(unittest.TestCase):
         stale[4]['details']['volumeRequestGeneration'] = '1'
         with self.assertRaisesRegex(AssertionError, 'resign then refocus'):
             smoke.assert_volume_refocus(fixed + stale)
+
+    def test_superseded_control_and_unrelated_completion_do_not_prove_refresh(self):
+        for index, key, value in ((3, 'controlDismantled', 'true'), (4, 'supersededRequest', 'true'),
+                                  (4, 'latestRequestID', 'different'), (4, 'requestID', ''),
+                                  (5, 'source', 'background'), (5, 'volumeRequestGeneration', '1'),
+                                  (5, 'completion', 'cancelled')):
+            with self.subTest(key=key):
+                changed = self.launch('maximum')
+                changed[index]['details'][key] = value
+                with self.assertRaises(AssertionError):
+                    smoke.assert_volume_refocus(self.launch('normal') + changed)
 
 
 class SmokeVerificationChecks(unittest.TestCase):

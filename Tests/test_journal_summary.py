@@ -61,6 +61,26 @@ class SummaryTests(unittest.TestCase):
         self.assertNotIn("build 16", report)
         self.assertIn("Selected events: 1", report)
 
+    def test_unknown_launch_id_cannot_link_an_unrelated_build(self):
+        self.write(0, [event("app_launched", build="16", launchID="unknown"),
+                       event("page_selection_changed", 15, launchID="unknown")])
+        report, _ = js.summarize(self.paths, start=js.date("2026-10-26T20:00:10Z"))
+        self.assertIn("Build unknown", report)
+        self.assertNotIn("build 16", report)
+
+    def test_distinguishes_wake_and_entry_without_inferring_visible_response(self):
+        self.write(0, [event("media_reload_requested", source="page_entry"),
+                       event("media_reload_requested", 1, source="long_dimmed_wake", launchID="fresh",
+                             launchElapsedSeconds="61.15", mediaViewGeneration="2", luminanceReduced="false"),
+                       event("media_reload_requested", 2, source="background_return")])
+        report, _ = js.summarize(self.paths, limit=1)
+        for source in ("page_entry", "long_dimmed_wake", "background_return"):
+            self.assertIn(f"Media reloads from {source}: 1", report)
+        self.assertIn("cannot time the visible ring", report)
+        detail, _ = js.summarize(self.paths, detail=True)
+        for field in ("launchID=fresh", "launchElapsedSeconds=61.15", "mediaViewGeneration=2", "luminanceReduced=false"):
+            self.assertIn(field, detail)
+
     def test_unknown_build_and_schedule_are_not_inferred(self):
         self.write(0, [event("runtime_started", runtimeID="r", phase="running", intentClassID="2026-10-26T20:00:00Z")])
         report, _ = js.summarize(self.paths)

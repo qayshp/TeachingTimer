@@ -290,17 +290,16 @@ mindfulness runtime and automatic renewal without claiming prior acceptance.
 No app sign-in is required. The build's saved What to Test and single external
 group assignment were read back after submission.
 
-The public invitation is enabled for anyone, with a 100-tester cap and automatic
-tester notification enabled at submission. The current public page still says
-it is not accepting testers. Approval and a usable installation invitation remain
-pending; link creation is not evidence of either. The initial public support route
-accepts descriptions and cropped screenshots without requiring journal export.
-Build 36 remains assigned to the existing internal Maintainer pilot; build 35
-remains the last user-confirmed physical Beta. No automatic installation is
-promised by an upload, group assignment or link creation.
+At submission, the invitation had a 100-tester cap and automatic tester
+notification enabled. The page did not accept testers yet. Build 36 was
+assigned to the internal Maintainer pilot and build 35 was the last confirmed
+physical Beta at that checkpoint. On November 26 the public group offered
+build 37. The November 28 [invitation check](../DEVELOPMENT_STATUS.md)
+showed **View in TestFlight**. A new external installation still needs
+verification.
 
 Apple says Internal Only uploads can join only internal groups. Builds through
-36 used that audience, so the public beta needs a new eligible upload. The first
+36 used that audience, so build 37 needed a new eligible upload. The first
 external submission requires TestFlight App Review. Keep these stages separate:
 
 1. Validate clean candidate source and its signed external-eligible export.
@@ -353,11 +352,11 @@ Repeat for `InterfaceDiagnostics.json` and `LandmarkDiagnostics.json`. Use the
 bounded connection workflow in [diagnostic tools](DIAGNOSTIC_TOOLS.md).
 Development copies alone do not prove TestFlight container access. The owner
 pilot retrieved all three Beta files in one developer-enabled setup; this does
-not establish general tester access. If access fails,
-record the error and evaluate a user-triggered export before depending on beta
-journals. The app has no tester-facing journal export/upload control; a support
-email address or QR code alone cannot attach its private files. TestFlight
-feedback/crash reports do not include these custom files automatically. The
+not establish general tester access. Build 37 accepts descriptions and
+screenshots. On newer builds, use the [optional companion](OPTIONAL_COMPANION.md)
+to prepare and email a filtered report. A support address or QR code alone
+cannot attach private files. TestFlight feedback and crash reports do not
+automatically include these journals. The
 [private intake plan](PRIVATE_SUPPORT_PLAN.md) tracks this separate gate.
 System-log collection remains a separate workflow with its existing connection
 limits. See [Apple's TestFlight instructions](https://testflight.apple.com/).
@@ -385,18 +384,16 @@ entitlements and the actual Watch privacy manifest passed validation; source
 cleanliness/revision checks passed. The local IPA SHA-256 is
 `c1811957673066550863b5629334f0e033b258e43b1008138cf04e0d64e39523`.
 Xcode reported upload success November 2, 2026 at 23:09:35 PST. PR-18 Watch CI,
-CodeQL and AccessLint all pass. The draft remains open for physical comparison.
+CodeQL and AccessLint passed. At that checkpoint the draft remained open for comparison.
 
 The refreshed App Store Connect browser requested sign-in at that checkpoint.
 Processing, saved What to Test and group availability were therefore unverified;
 the signed preparation/upload records are retained privately. On November 3,
-processing was verified: the external-eligible build is Ready to Submit and is
-eligible for internal testing, but remains unassigned to tester groups. Its test
-notes/group assignment are still pending. The intended destination is
-the internal Maintainer pilot, with build 37 also available as the unchanged
-hosting baseline. No public-group assignment, physical install or launch was
-performed. Browser authentication is now available; no rebuild is required merely
-to finish that earlier experiment's group assignment.
+the external-eligible build showed Ready to Submit. It was eligible for
+internal testing but unassigned. This check established no public-group
+assignment, physical install or launch. PR #18 later merged and the
+[physical comparison](MEDIA_PROGRESS_INCIDENT_2026-11-19.md) reproduced
+the stall even with the timeline change.
 
 TestFlight supports sharing multiple builds and organizing tester groups. For
 this experiment, choose 37 and 38 manually, one at a time on the same Watch:
@@ -470,15 +467,14 @@ See the [notes update/preview and exact-source contract](../TestFlight/README.md
 Apple controls the post-update presentation; API readback verifies saved text,
 not a physical first-launch screen. No app modal is added.
 
-The **TestFlight maintainer release** workflow builds on a GitHub-hosted Mac.
-Every push to `main` runs the change classifier and lightweight repository/Python
-checks. Only app inputs (or an unrecognized path, treated conservatively as an
-app input) run full Mac/Xcode verification and may publish to TestFlight. Docs-only
-and CI/tooling-only changes do not sign or upload an app; workflow changes run
-`actionlint`, and other tooling changes run Python tooling tests. Swift test-harness
-changes receive Mac verification without an upload. The Watch-check workflow's
-stable required-result job reports whether its applicable checks passed. Manual
-rehearsals and publishes always run full verification. See
+Every push to `main` runs the release classifier. Automatic publishing
+requires a valid comparison with the previous commit on `main`. Missing
+history, a zero SHA or an unreadable diff stops the release. Only app inputs
+and unrecognized paths are eligible for automatic publishing. Watch checks
+run repository, Python and applicable workflow lint checks. Native tools
+and Swift tests can trigger Mac verification without publishing. The Watch
+workflow's **Required result** job reports whether applicable checks passed.
+Manual rehearsals and publishes always run full verification. See
 [automation check boundaries](AUTOMATION.md#maintainer-testflight-release).
 
 For automatic main pushes, the credential-free verification gate waits for the
@@ -508,16 +504,15 @@ and [manual .67](https://github.com/qayshp/TeachingTimer/actions/runs/4470735830
 releases, with the manual job finishing first. [Issue #24](https://github.com/qayshp/TeachingTimer/issues/24)
 tracks a single publisher queue and admission checks before automatic upload.
 
-The workflow also retains a manual `workflow_dispatch` trigger. Choose **Use
-workflow from: main**, then provide an unused build number, optional testing notes,
-and either `rehearsal` or `publish`. Empty notes use the reviewed recent-changes
-file from the selected application commit; an explicit override is validated.
-Rehearsal remains the default and never
-uploads. The tools and application come from the exact selected workflow commit;
-there is no free-form application-ref input. The release job checks out the same
-SHA selected by the source job and accepted by the applicable verification gate.
-A command-line build-number override changes both
-payloads without dirtying source; the archive retains its exact revision.
+For manual dispatch, provide an unused build number and choose `rehearsal`,
+`publish` or [`store-candidate`](#app-store-candidate). Publishing modes require
+`main` and fail before Mac verification on other refs. Leave testing notes
+empty to use the reviewed file from the selected commit or supply a validated
+override. The default rehearsal never uploads. There is no free-form
+application-ref input. The release job checks out the same SHA selected by
+the source job and accepted by the applicable verification gate.
+A command-line build-number override updates the iPhone app, Watch app and
+complication without dirtying the source. The archive retains its exact revision.
 
 The credential-bearing publishing environment permits only `main`. Merge reviewed
 application changes before publishing them with this workflow. Another branch
@@ -542,7 +537,7 @@ Full verification boots disposable small and large Watch Simulators; no physical
 device is contacted. Reuse reads a validated report; signed publishing still
 creates and verifies its own archive/export from immutable source. It never
 reuses a Simulator binary or unsigned archive as a signed release.
-Verification also compiles the five standalone diagnostic fixtures and four
+Verification also compiles the six standalone diagnostic fixtures and four
 Simulator-inspection helpers through `scripts/check-simulator-tools.sh`; it
 does not exercise their audio, sharing or UI behavior.
 
@@ -600,8 +595,11 @@ needed by normal pull-request verification.
 
 ### Timing, errors and resume
 
-The run summary and `testflight-release-RUN_ID` artifact contain `summary.md` and
-`release.json`: source/build identity, local IPA digest, UTC stage timestamps,
+New runs keep reports separate by attempt. Look for
+`testflight-checks-RUN_ID-ATTEMPT` on manual verification or
+`reused-watch-verification-RUN_ID-ATTEMPT` on automatic releases. The
+`testflight-release-RUN_ID-ATTEMPT` artifact contains `summary.md` and
+`release.json` with source/build identity, local IPA digest, UTC stage timestamps,
 monotonic durations, archive/export substeps, polling observations and final
 verified status. GitHub dispatch/job times and Xcode identity are recorded too.
 Neither the private IPA, raw signing logs, API tokens nor credentials are uploaded

@@ -39,10 +39,10 @@ struct ClockAdditions: View {
                 let startAngle = Double(startMinute) * .pi / 30
                 let boundaryAngle = startAngle + progress * 2 * .pi
                 let endAngle = startAngle + 2 * .pi
-                graphics.stroke(perimeterPath(from: startAngle, to: boundaryAngle, size: size),
+                graphics.stroke(perimeterPath(from: startAngle, to: boundaryAngle, layout: layout),
                     with: .color(.white.opacity(0.45)),
                     style: StrokeStyle(lineWidth: 0.75, lineCap: .butt, dash: [1, 3]))
-                graphics.stroke(perimeterPath(from: boundaryAngle, to: endAngle, size: size),
+                graphics.stroke(perimeterPath(from: boundaryAngle, to: endAngle, layout: layout),
                     with: .color(.white),
                     style: StrokeStyle(lineWidth: 2.5, lineCap: .butt))
             }
@@ -79,14 +79,13 @@ struct ClockAdditions: View {
 
     /// Uses the same ray/perimeter geometry as the ticks and end marker.
     /// One-degree subdivisions follow the rounded corners without a new animation.
-    private func perimeterPath(from start: Double, to end: Double, size: CGSize, inset: CGFloat = 0) -> Path {
+    private func perimeterPath(from start: Double, to end: Double, layout: TimerFaceLayout) -> Path {
         var path = Path()
         guard end > start else { return path }
         let steps = max(1, Int(ceil((end - start) * 180 / .pi)))
         for index in 0...steps {
             let angle = start + (end - start) * Double(index) / Double(steps)
-            let point = TimerFaceLayout(size: size).dialPoint(
-                angle: angle, inset: SquircleClockTuning.edgeInset + inset)
+            let point = layout.dialPoint(angle: angle, inset: SquircleClockTuning.edgeInset)
             if index == 0 { path.move(to: point) } else { path.addLine(to: point) }
         }
         return path

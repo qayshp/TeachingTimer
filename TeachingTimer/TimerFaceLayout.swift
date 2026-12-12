@@ -38,7 +38,6 @@ struct TimerFaceLayout {
     var optionsWidth: CGFloat { 44 * scale }
     var countWidth: CGFloat { controlsWidth - optionsWidth - 4 }
     var volumeSize: CGSize { CGSize(width: 64 * scale, height: 28) }
-    var volumeBackingSide: CGFloat { 38 }
     var volumeCenter: CGPoint { CGPoint(x: dialCenter.x, y: trackFrame.minY + 27 * scale) }
     var volumeRefreshFrame: CGRect {
         CGRect(x: volumeCenter.x - volumeSize.width / 2,

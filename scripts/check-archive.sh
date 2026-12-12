@@ -14,13 +14,17 @@ if [ "$#" -gt 1 ]; then
 fi
 if [ "$#" -eq 1 ]; then
   test ! -e "$1" || { printf 'Output already exists\n' >&2; exit 2; }
-  mkdir -p "$1"
+  mkdir -p "$(dirname "$1")"
+  mkdir "$1"
   archive_dir=$(CDPATH= cd -- "$1" && pwd)
 else
   archive_dir=$(mktemp -d /tmp/TeachingTimerArchive.XXXXXX)
 fi
+derived=$(mktemp -d "$archive_dir/DerivedData.XXXXXX")
+trap 'rm -rf "$derived"' EXIT
 xcodebuild -project TeachingTimer.xcodeproj -scheme TeachingTimer \
   -configuration Release -destination 'generic/platform=watchOS' \
+  -derivedDataPath "$derived" \
   -archivePath "$archive_dir/TeachingTimer.xcarchive" \
   CODE_SIGNING_ALLOWED=NO archive > "$archive_dir/build.log" 2>&1 || {
   tail -80 "$archive_dir/build.log"

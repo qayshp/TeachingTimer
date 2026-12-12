@@ -25,7 +25,7 @@ from media_evidence import media_sequence_errors
 
 HERE = Path(__file__).resolve().parent
 ACTIONS = BASELINE_ACTIONS
-LIFECYCLE = {'sameHostPID', 'sameClassBytes', 'mediaPageSelected', 'automaticMediaRefreshRequested', 'noNewVolumeControl'}
+LIFECYCLE = {'sameHostPID', 'sameClassBytes', 'orderedMediaNavigation', 'noNewVolumeControl'}
 
 
 @contextmanager
@@ -57,6 +57,28 @@ def artifact_identity(app):
                 sourceMetadata=metadata, executableSHA256=digest.hexdigest())
 
 
+def control_captures_complete(folder):
+    """A reported frame count cannot stand in for the source images."""
+    try:
+        frames = json.loads((folder / 'frames.json').read_text())
+    except (OSError, ValueError):
+        return False
+    stages = ['ready'] * 3
+    for cycle in range(2):
+        for label, count in [('count', 6), ('locked', 4), ('awake', 3), ('cancelled', 2)]:
+            stages.extend([f'{label}-{cycle}'] * count)
+    if not isinstance(frames, list) or len(frames) != len(stages):
+        return False
+    for index, (frame, stage) in enumerate(zip(frames, stages)):
+        name = f'{index:03d}-{stage}.png'
+        if not isinstance(frame, dict) or frame.get('file') != name or frame.get('stage') != stage:
+            return False
+        if not (folder / name).is_file() or not (folder / name).stat().st_size:
+            return False
+    return all(path.is_file() and path.stat().st_size for path in (
+        folder / 'full-count-locked-finish.png', folder / 'full-count-awake-finish.png'))
+
+
 def evidence_errors(stage, evidence, folder):
     """Process exit alone is insufficient; require the runner's expected assertions."""
     errors = []
@@ -84,9 +106,9 @@ def evidence_errors(stage, evidence, folder):
                 errors.append('visual review required: media pixel gate incomplete or flagged')
     elif stage == 'controls':
         if (evidence.get('frames', 0) != 33 or evidence.get('fullCountCompleted') is not True
-                or evidence.get('lockedCountEvidence', {}).get('verified') is not True
-                or not (folder / 'frames.json').is_file()
-                or not (folder / 'full-count-locked-finish.png').is_file()):
+                or not isinstance(evidence.get('lockedCountEvidence'), dict)
+                or evidence['lockedCountEvidence'].get('verified') is not True
+                or not control_captures_complete(folder)):
             errors.append('control capture sequence incomplete')
     else:
         errors.append('unknown stage')

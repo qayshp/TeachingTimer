@@ -32,6 +32,8 @@ final class ExtendedRuntimeController: NSObject, ObservableObject {
     private var classWasSynchronized = false
     private let launchID = UUID().uuidString
     private let launchInstant = ContinuousClock().now
+    // Main-actor confined. Avoid building up to three formatters per callback.
+    private static let journalDateFormatter = ISO8601DateFormatter()
     private var runtimeID: String?
     private var expirationWarningReceived = false
     private var earlyHandoffRequested = false
@@ -50,18 +52,11 @@ final class ExtendedRuntimeController: NSObject, ObservableObject {
         record("app_launched", extra: [
             "version": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown",
             "build": Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "unknown",
-            "revision": Self.buildMetadata["revision"] ?? "unknown",
-            "builtAt": Self.buildMetadata["builtAt"] ?? "unknown",
+            "revision": RuntimeDiagnostics.buildMetadata["revision"] ?? "unknown",
+            "builtAt": RuntimeDiagnostics.buildMetadata["builtAt"] ?? "unknown",
             "os": ProcessInfo.processInfo.operatingSystemVersionString
         ])
         recordPersistenceEvents(intentStore.takePersistenceEvents())
-    }
-
-    private static var buildMetadata: [String: String] {
-        guard let url = Bundle.main.url(forResource: "BuildInfo", withExtension: "plist"),
-              let data = try? Data(contentsOf: url),
-              let metadata = try? PropertyListDecoder().decode([String: String].self, from: data) else { return [:] }
-        return metadata
     }
 
 #if CONTROLLER_CHECKS
@@ -100,17 +95,17 @@ final class ExtendedRuntimeController: NSObject, ObservableObject {
         details["stopRequested"] = String(stopRequested)
         details["savedRuntimeIntent"] = intentStore.value?.state.rawValue ?? "none"
         if let id = intentStore.value?.classID {
-            details["intentClassID"] = ISO8601DateFormatter().string(from: id)
+            details["intentClassID"] = Self.journalDateFormatter.string(from: id)
         }
         details["expirationWarningReceived"] = String(expirationWarningReceived)
         details["earlyHandoffRequested"] = String(earlyHandoffRequested)
         details["automaticReplacement"] = String(automaticReplacement)
         if let startedAt {
-            details["startedAt"] = ISO8601DateFormatter().string(from: startedAt)
+            details["startedAt"] = Self.journalDateFormatter.string(from: startedAt)
             details["elapsedWallSeconds"] = String(Date().timeIntervalSince(startedAt))
         }
         if let expiration = runtimeSession?.expirationDate {
-            details["expirationDate"] = ISO8601DateFormatter().string(from: expiration)
+            details["expirationDate"] = Self.journalDateFormatter.string(from: expiration)
         }
         diagnostics.record(event, details: details)
     }
@@ -191,8 +186,6 @@ final class ExtendedRuntimeController: NSObject, ObservableObject {
         stopRequested = false
         renewalPending = false
         needsRestart = false
-        earlyHandoffRequested = false
-        startedAt = nil
         let replacement = WKExtendedRuntimeSession()
         replacement.delegate = self
         runtimeSession = replacement

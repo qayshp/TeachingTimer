@@ -22,7 +22,10 @@ python3 scripts/catalog-local-artifacts.py --root work \
 
 The output directory must be new and within ignored `work/`. The script creates a
 private Markdown index and JSON inventory with sizes, file counts and artifact
-locations. It does not contact devices, read journal contents, validate archives,
+locations. Evidence paths include journal copies and backups, exported reports,
+combined captures, partial transfers and extracted log archives. A partial file
+can still be listed even if its transfer failed. The inventory does not contact
+devices, read journal contents, validate archives,
 follow symbolic links, move or delete inputs. Output can expose personal names
 and paths; do not publish it. Use archive validation records and original
 operation manifests to establish collection/installation outcomes.
