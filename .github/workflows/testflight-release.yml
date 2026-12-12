@@ -48,12 +48,27 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           PUSH_BEFORE: ${{ github.event.before }}
+          RELEASE_MODE: ${{ inputs.mode }}
         run: |
-          if [ "$EVENT_NAME" = push ] && [ -n "$PUSH_BEFORE" ] && ! echo "$PUSH_BEFORE" | grep -q '^0\+$'; then
+          # Verification may fall back to all checks on missing history. An
+          # automatic upload must have an actual range authorizing publication.
+          if [ "$EVENT_NAME" = push ]; then
+            if [[ "$GITHUB_REF" != refs/heads/main ||
+                  ! "$PUSH_BEFORE" =~ ^[0-9a-f]{40}$ || "$PUSH_BEFORE" =~ ^0+$ ]]; then
+              echo 'Automatic releases require a main push with a valid previous commit.' >&2
+              exit 1
+            fi
             python3 scripts/change-impact.py --base "$PUSH_BEFORE" --head "$GITHUB_SHA" --output "$GITHUB_OUTPUT"
-          else
+          elif [ "$EVENT_NAME" = workflow_dispatch ]; then
+            case "$RELEASE_MODE:$GITHUB_REF" in
+              rehearsal:*|publish:refs/heads/main|store-candidate:refs/heads/main) ;;
+              *) echo 'Publish and store-candidate require main. Use rehearsal to verify a branch.' >&2; exit 1 ;;
+            esac
             # Manual rehearsal/publish always receives complete verification.
             python3 scripts/change-impact.py --all --output "$GITHUB_OUTPUT"
+          else
+            echo 'Unsupported release event.' >&2
+            exit 1
           fi
       - name: Summarize release routing
         env:
@@ -215,6 +230,7 @@ jobs:
     timeout-minutes: 40
     steps:
       - name: Check out release tools
+        if: github.workflow_sha != github.sha
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           ref: ${{ github.workflow_sha }}
@@ -229,7 +245,9 @@ jobs:
       - name: Record selected toolchain
         run: |
           xcodebuild -version
+      # Full application verification already runs check-tools.sh on this Mac.
       - name: Test release tooling
+        if: github.workflow_sha != github.sha
         run: sh automation/scripts/check-tools.sh
       - name: Verify application models, Simulator and unsigned archives
         working-directory: source
@@ -238,7 +256,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: testflight-checks-${{ github.run_id }}
+          name: testflight-checks-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/application-verification/verification.json
             ${{ runner.temp }}/application-verification/*.log
@@ -269,7 +287,9 @@ jobs:
          needs.verify.result == 'success' &&
          needs.verify-reused.result == 'skipped' &&
          needs.workflow-lint.result == 'success' &&
-         (inputs.mode != 'store-candidate' || github.ref == 'refs/heads/main'))
+         (inputs.mode == 'rehearsal' ||
+          ((inputs.mode == 'publish' || inputs.mode == 'store-candidate') &&
+           github.ref == 'refs/heads/main')))
       )
     runs-on: xcode-27
     timeout-minutes: 60
@@ -407,7 +427,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: testflight-release-${{ github.run_id }}
+          name: testflight-release-${{ github.run_id }}-${{ github.run_attempt }}
           retention-days: 30
           if-no-files-found: ignore
           path: |

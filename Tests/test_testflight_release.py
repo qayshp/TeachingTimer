@@ -3,7 +3,6 @@ import base64
 from datetime import datetime, timedelta
 import hashlib
 import importlib.util
-import io
 import json
 from pathlib import Path
 import platform
@@ -395,7 +394,8 @@ class PublicationChecks(unittest.TestCase):
                     ipa=output/'export/candidate.ipa';ipa.write_bytes(b'fixture IPA')
                     stage = ('signed_app_store_candidate_export_verified' if store_candidate
                              else 'signed_internal_testflight_export_verified')
-                    data=dict(build='42',revision='a'*40,sourceRevisionVerified=True,steps=[],
+                    data=dict(version='1.0', build='42', revision='a'*40, sourceRevisionVerified=True,
+                        signed=not rehearsal, steps=[],
                         stage=exported_stage or ('unsigned_archive_verified' if rehearsal else stage),
                         export=dict(passed=True,sha256=hashlib.sha256(ipa.read_bytes()).hexdigest()))
                     (output/'readiness.json').write_text(json.dumps(data))
@@ -442,6 +442,18 @@ class PublicationChecks(unittest.TestCase):
             self.assertIsNone(error);self.assertEqual(clients,0)
             self.assertEqual(commands,['archive_and_export']);self.assertFalse(data['uploaded'])
             self.assertEqual(data['status'],'rehearsal_complete')
+
+    def test_resume_rejects_incomplete_signed_or_mismatched_rehearsal_evidence(self):
+        for change in ({'stage': 'starting'}, {'signed': True}, {'version': '1.1'}):
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as folder:
+                self.run_release(folder, FakeApple(), rehearsal=True)
+                path = Path(folder) / 'report/preparation/readiness.json'
+                path.write_text(json.dumps(dict(json.loads(path.read_text()), **change)))
+                data, error, commands, clients = self.run_release(folder, FakeApple(), rehearsal=True, resume=True)
+                self.assertEqual(data['status'], 'failed')
+                self.assertIsNotNone(error)
+                self.assertEqual(commands, [])
+                self.assertEqual(clients, 0)
 
     def test_existing_apple_build_stops_before_any_build_or_upload(self):
         with tempfile.TemporaryDirectory() as folder:

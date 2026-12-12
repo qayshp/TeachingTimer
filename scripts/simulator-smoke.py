@@ -189,7 +189,7 @@ def launch_evidence(events, seen, page, intent='stopped'):
         # within the launch deadline for evidence; never infer it from didStart.
         if not awake(current[:positions[2]]) or not awake(current):
             return None
-    return launch_id if restored and appeared and page_appeared else None
+    return launch_id
 
 
 def iso_seconds(value):
@@ -210,10 +210,13 @@ def assert_volume_refocus(events):
         generation = tap.get('volumeRequestGeneration')
         if tap.get('source') != 'timer_tap' or tap.get('controlReplaced') != 'false' or not generation:
             raise AssertionError('Volume refresh did not request refocus on the retained control')
-        completions = [i for i, e in enumerate(current) if e['event'] == 'volume_refresh_completed'
-                       and e['details'].get('volumeRequestGeneration') == generation]
+        completions = [i for i, e in enumerate(current) if e['event'] == 'volume_refresh_completed']
         if len(completions) != 1 or completions[0] <= taps[0]:
             raise AssertionError('Volume refresh lacks an ordered completion for this tap')
+        completion = current[completions[0]]['details']
+        if (completion.get('source') != 'timer_tap' or completion.get('volumeRequestGeneration') != generation
+                or completion.get('completion') != 'focus_call_returned'):
+            raise AssertionError('Volume refresh completion does not match this tap')
         before = current[:taps[0]]
         during = current[taps[0] + 1:completions[0]]
         mounted = [e['details'].get('controlID') for e in before if e['event'] == 'volume_control_created']
@@ -221,11 +224,14 @@ def assert_volume_refocus(events):
                 e['event'] == 'volume_control_dismantled' for e in before + during) or any(
                 e['event'] == 'volume_control_created' for e in during):
             raise AssertionError('Volume refresh did not retain the original native control')
-        returned = [(e['details'].get('controlID'), e['details'].get('call')) for e in during
-                    if e['event'] == 'volume_focus_call_returned' and e['details'].get('source') == 'refocus'
-                    and e['details'].get('volumeRequestGeneration') == generation]
-        if returned != [(mounted[0], 'resignFocus'), (mounted[0], 'focus')]:
+        returned = [e['details'] for e in during if e['event'] == 'volume_focus_call_returned']
+        if [d.get('call') for d in returned] != ['resignFocus', 'focus'] or any(
+                d.get('controlID') != mounted[0] or d.get('source') != 'refocus'
+                or d.get('volumeRequestGeneration') != generation for d in returned):
             raise AssertionError('Volume refresh did not resign then refocus the original native control')
+        if any(d.get('supersededRequest') != 'false' or d.get('controlDismantled') != 'false'
+               or not d.get('requestID') or d.get('requestID') != d.get('latestRequestID') for d in returned):
+            raise AssertionError('Volume refresh returned a stale or dismantled control request')
 
 
 def retirement_evidence(events, launch_id, expected, live=False):

@@ -54,6 +54,8 @@ class BuildEvidenceChecks(unittest.TestCase):
         self.assertIs(report['sourceDirtyAfter'], False)
         self.assertIs(report['complete'], True)
         self.assertEqual(count, 18)
+        self.assertEqual([row['command'] for row in report['steps'] if row['name'] == 'tools'],
+                         [['sh', 'scripts/check-tools.sh']])
         self.assertNotIn('ci', report)
 
     def test_dirty_start_cannot_produce_success_even_if_final_source_is_clean(self):

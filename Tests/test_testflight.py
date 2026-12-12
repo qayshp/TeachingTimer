@@ -14,6 +14,7 @@ from unittest.mock import patch
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+WATCH_MANIFEST = (ROOT / 'TeachingTimer/PrivacyInfo.xcprivacy').read_bytes()
 spec = importlib.util.spec_from_file_location('pilot', ROOT / 'scripts/prepare-testflight.py')
 pilot = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pilot)
@@ -41,7 +42,7 @@ class TestFlightChecks(unittest.TestCase):
                     Entitlements={'application-identifier': 'TEAM.' + pilot.WATCH_ID,
                                   'get-task-allow': False, 'beta-reports-active': True})
 
-    def exported_package(self, root, manifest=(ROOT / 'TeachingTimer/PrivacyInfo.xcprivacy').read_bytes(),
+    def exported_package(self, root, manifest=WATCH_MANIFEST,
                          *, store_candidate=False, companion_manifest=None):
         ipa = root / 'candidate.ipa'
         container, watch, complication = self.package(store_candidate=store_candidate)
