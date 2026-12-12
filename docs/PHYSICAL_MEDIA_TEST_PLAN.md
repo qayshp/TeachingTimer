@@ -8,6 +8,31 @@ FB25379883. Use the [minimal probe and comparison](MEDIA_PROGRESS_INCIDENT_2026-
 when checking a new watchOS version. For the separate timer-volume drop, use
 the [Control A and Isolated B comparison](ROADMAP.md#next-work).
 
+## Timing the embedded controls
+
+Use one installed build, track, player, output and comfortable starting level.
+Verify that playback is audible and the phone position is advancing before
+each trial. Keep iPhone Device Hub screen sharing off if it silences the
+player. With consent, record both physical screens and the gesture on one
+timeline. A Mac mirror alone can introduce delay or miss frames.
+
+1. Compare a swipe from timer to media with a wake while media stays selected.
+   For wake trials allow at least 30 seconds **dimmed** and 60 seconds since
+   any media refresh. Check for `page_entry` or `long_dimmed_wake` in the
+   [journal](INTERFACE_DIAGNOSTICS.md). Record a background return or a
+   suppressed wake separately.
+2. Mark the end of the swipe or wrist raise and the first visible media frame.
+   Time the first ring position consistent with the phone. Keep watching for
+   another stall. Observe the ring without touching controls first, since
+   Pause or Play can update it.
+3. In separate trials, record when the first tap or small Crown turn happens
+   after the transition, then measure from that input to the first corresponding
+   phone play-state or volume change. Check both Pause and Play. Record missed
+   inputs, unexpected drops and repeats separately. Stop turning on a drop.
+4. Compare matched trials by action and report the number, range and timing
+   uncertainty. A successful first attempt only bounds when the control became
+   ready. A journal callback alone cannot time visible or audible recovery.
+
 ## December 2 quiet-speaker to AirPlay comparison
 
 ### Initial comparison
@@ -56,8 +81,8 @@ reentry timing still need to be isolated. [Apple follow-up](APPLE_FEEDBACK.md#de
 
 ## Purpose
 
-Compare steady song progress, the update after page reentry, and the build-25
-wake refresh. Record whether Pause and volume still work. Paired Simulator
+Compare steady song progress, the update after page reentry, and the
+[wake refresh introduced in build 24](MEDIA_WAKE_REFRESH.md). Record whether Pause and volume still work. Paired Simulator
 media discovery remains open under FB25294079. The [October 30 incident](MEDIA_PROGRESS_INCIDENT_2026-10-30.md)
 records the original classroom observations.
 
@@ -99,7 +124,7 @@ selection; do not remove that guard to reuse it here.
 
 A separate diagnostic identity or minimal native-view probe may compare refresh
 on/off without overwriting the teaching build. Capture original progress before
-build 25's mitigation recreates the view; a normal-looking post-refresh frame
+the wake refresh recreates the view. A normal-looking post-refresh frame
 alone cannot show whether a freeze occurred.
 
 Only after the supervised control/observation loop works should we arrange a

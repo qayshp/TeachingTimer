@@ -19,8 +19,9 @@ work/simulator-tools-new/check-screen-text work/simulator-tools-new/ScreenText w
 `verify-build.py` includes the repository, tooling and Swift checks, a Simulator
 build and unsigned archives. With `--simulator-smoke`, it also boots disposable
 small and large Watches serially, checks runtime recovery and class retirement,
-and runs the Count button UI test. Omitting that flag skips the booted Watch
-tests. Use smaller checks while iterating and full verification for a candidate. The output directory must be new.
+and tests Count and volume refresh. Omitting that flag skips booted Watch
+tests. Use smaller checks while iterating and full verification for a candidate.
+The output directory must be new.
 The [Simulator-tools script](../scripts/check-simulator-tools.sh) compiles the
 fixtures and helpers listed below. The separate screen-text smoke check runs
 the compiled OCR helper against two synthetic images.
@@ -34,8 +35,8 @@ SE/Ultra outline fixtures and invalid-image guards without opening Device Hub.
 | Swift models/controllers | Class anchoring/persistence, clock edges, geometry/layout, runtime intent/renewal, landmark deadlines/cancellation/restart, journal retention and volume/media policies. | Standalone executables use WatchKit boundary doubles; they cannot establish watchOS acceptance or physical effects. |
 | Python tooling | Device command failures/retries, journal summaries, build inspection, action/evidence classification and suite result handling. | Device/process boundaries are faked. Test success is not a successful transfer or deployment. |
 | Build/archive | Simulator compilation, website QR decoding, bundled policy/license/website resources, exact reviewed privacy-manifest declarations, and structural inspection of development/distribution archives. Signed export checks inspect the Watch manifest again in the IPA. | Manifest comparison is not an API-usage audit or Apple privacy approval. Unsigned success is not signed distribution, installation or App Store validation. QR decoding is not a physical camera test. |
-| Booted Watch smoke | Runs serially on disposable small/large Watches using the same newest available compatible runtime. Checks saved class/Stop persistence, real running-intent recovery after process replacement, live retirement on timer and media pages, and overdue-class retirement on launch. Fresh journals and persisted values must agree. XCTest reads the Count and session buttons and taps Count at default and maximum text size. | Screenshots require human review. No swipe/menu interaction, pixel assertion, Crown ownership, phone audio, physical haptics or full-duration WatchKit expiry/renewal is tested. No existing Simulator or physical device is targeted. |
-| Diagnostic tools | Compiles the phone-audio, native-volume, timeline-clock, diagnostic-share and Now Playing progress probes, plus HubInput, ScreenText, MediaPixels, ControlOutline and the OCR smoke fixture. | Compilation catches SDK and syntax regressions; no simulator boots, UI interactions, audio, sharing or device behavior is tested. |
+| Booted Watch smoke | Runs serially on disposable small/large Watches using the same newest available compatible runtime. Checks saved class/Stop persistence, real running-intent recovery after process replacement, live retirement on timer and media pages, and overdue-class retirement on launch. Fresh journals and persisted values must agree. XCTest checks Count and session controls, taps volume refresh during a count and verifies the count continues at default and maximum text sizes. The journal must show refocus on the same native control. | Screenshots require human review. No swipe/menu interaction, pixel assertion, Crown ownership, phone audio, physical haptics or full-duration WatchKit expiry/renewal is tested. No existing Simulator or physical device is targeted. |
+| Diagnostic tools | Compiles the phone-audio, Watch-audio, native-volume, timeline-clock, diagnostic-share and Now Playing progress probes, plus HubInput, ScreenText, MediaPixels, ControlOutline and the OCR smoke fixture. | Compilation catches SDK and syntax regressions; no simulator boots, UI interactions, audio, sharing or device behavior is tested. |
 | Screen-text smoke | Runs real text recognition on two harmless 324×394 synthetic images containing nine action/navigation labels. Requires exact labels, corroborated fast recognition, raw confidence and expected centers. | Each image has a 20-second deadline plus bounded termination. This checks OCR execution and its output contract, not app rendering, live UI interaction or device state. |
 | Control-outline smoke | Runs the real pixel-measurement helper on 15 independent SE/Ultra fixtures, plus three invalid resolutions. Covers thin/thick outlines, each missing side, black/text-only images, short crossings and the obsolete Ultra inset. | Five-second per-image deadline plus bounded termination. This checks calibrated straight-side coverage, not complete control visibility or touchability. |
 
@@ -62,9 +63,11 @@ host executables with WatchKit boundary doubles. The local Device Hub workflow
 below adds swipe, menu and Lock scenarios. See [build evidence](BUILD_VERIFICATION.md)
 for retained artifacts. CI does not touch physical devices.
 
-Native-tooling changes request full Mac verification in Watch checks without
-publishing. Automatic app releases require the completed Watch verification for
-their exact commit; manual TestFlight rehearsals/publishes run fresh full checks.
+Changes confined to standalone probes or their inspection helpers run the
+[short native checks](CI_EFFICIENCY.md#standalone-simulator-tools-and-duplicate-linux-checks).
+Changes to the app, model tests or booted Simulator harness run full Mac
+verification. Automatic app releases require Watch verification for the
+exact commit. Manual TestFlight releases and rehearsals run fresh full checks.
 See the
 [measured timing review](CI_EFFICIENCY.md) for the gate, savings and next options;
 the change does not remove native fixtures, real runtime observations or security
@@ -103,7 +106,12 @@ Each Watch runs the same scenarios:
   absent.
 - **Overdue launch:** a class already past retirement, with saved running intent,
   must retire on launch without starting a runtime.
-- **Accessible actions:** in a fresh stopped class, XCTest checks the button labels, Count value, hit targets and the transition from Start to Stop and back. It exercises both the default and maximum text sizes. See the [Watch face checks](../tools/watch-face-checks/README.md).
+- **Accessible actions.** In a stopped class, XCTest checks button labels,
+  Count value, hit targets and the transition from Start to Stop and back.
+  It taps the speaker during the visual count and checks that the count
+  remains active. The runner matches the refresh to returned resign and focus
+  calls on the original control in both text sizes. See the
+  [Watch face checks](../tools/watch-face-checks/README.md).
 
 Fixtures are written only into fresh, never-launched app installations on the
 owned test device. No live preferences or system clocks are changed. Live
@@ -262,7 +270,11 @@ concurrency prevent a docs-only follow-up from suppressing an earlier app scan.
 Tests execute the actual routing shell and final result gate, including unknown
 events, manual/scheduled runs, missing history, moves/deletions, and an app PR
 followed by a docs commit. Source inclusion must still be verified against the
-hosted database after changing build/toolchain behavior. See the
+hosted database after changing build/toolchain behavior. The
+[platform-coverage comparison](https://github.com/qayshp/TeachingTimer/issues/49)
+found that both tested builds included all 31 production files but omitted
+iPhone-only branches in shared code. Require extracted source locations for
+each platform before adopting the faster build. See the
 [CI timing review](CI_EFFICIENCY.md#implemented-selective-swift-codeql-execution)
 for baseline evidence and migration validation.
 
@@ -310,7 +322,8 @@ journals and logs private under ignored `work/`.
   cadence, physical haptics, wet-finger usability, battery use or class-length
   runtime reliability on a Watch.
 - Build 16 remains a preserved rollback checkpoint; [current status](../DEVELOPMENT_STATUS.md)
-  identifies the actual installed build. Simulator reset authority
+  records the last installation evidence. Verify the live build in About
+  before testing. Simulator reset authority
   does not authorize a Watch install. Signed/TestFlight deployment and journal
   access remain separately verified workflows.
 
@@ -328,9 +341,10 @@ The TestFlight run summary records the source revision and whether release
 verification and automatic publication were selected. Manual runs show the
 requested mode.
 
-- Every push and pull request runs tracked-file/documentation validation and the
-  Python tooling tests on Ubuntu.
-- Changes under the Watch app, Xcode project, app configuration or package
+- Every push to `main` and every pull request runs tracked-file and documentation
+  validation and the Python tooling tests on Ubuntu.
+- Changes under the Watch app, complication, iPhone companion, Xcode project,
+  app configuration or package
   inputs, plus bundled `LICENSE`/`docs/PRIVACY.md` and the build-metadata script,
   also run the Mac Simulator build, Swift suites and unsigned archive
   checks. Swift test-harness changes run that Mac verification without triggering
@@ -352,7 +366,9 @@ documentation-only, app, mixed, tooling, Swift-test and unknown-path cases. Keep
 the app input rules conservative and extend the tests when project layout or
 generated app resources change. The Watch-check workflow has a stable
 required-result job that reports success only after every applicable check
-passes. Unknown paths take the full verification and publishing path.
+passes. Unknown paths request full verification and publishing. A missing,
+zero or unusable previous SHA stops automatic release even though Watch
+checks can run full verification with missing history.
 Main-branch Watch checks use a concurrency group per commit, so a later docs-only
 push cannot cancel unfinished verification of an earlier app change. Pull-request
 runs still replace older runs of the same PR because their comparison includes
@@ -375,7 +391,7 @@ to the existing Maintainer pilot.
 [Setup, credentials, reports and resume limits](TESTFLIGHT_PREPARATION.md#automatic-and-manual-github-release).
 
 Release tests use a synthetic API and fake clock for visibility delays, failure,
-timeouts, exact destination matching, duplicate-build refusal, idempotent notes/
+timeouts, destination and tester enrollment checks, duplicate-build refusal, idempotent notes/
 groups, metadata-only resume and uncertain-upload handling. A temporary generated
 P-256 key exercises the real CryptoKit JWT helper and independently verifies its
 signature with OpenSSL. Credential tests validate profile identity/expiry and

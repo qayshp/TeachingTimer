@@ -59,7 +59,7 @@ absence of an app account. The detailed draft below and the separate
 [runtime-use inquiry](#runtime-use-briefing-for-apple--not-submitted) were not
 submitted as standalone requests; no Apple intended-use guidance has been received.
 
-Teaching Timer Beta is a Watch-first clock for yoga teachers. The optional iPhone
+Teaching Timer is a Watch-first clock for yoga teachers. The optional iPhone
 interface requests diagnostic reports and prepares support email; it is not
 required for teaching. No app login or test account is required.
 Clock and count features work without music. No workout or HealthKit access is used.
@@ -113,18 +113,18 @@ media/volume defects and recovery limits are listed in the [issue map](ISSUE_TRA
 
 ### Bounded source-to-declaration inventory
 
-The initial November 2 review, updated for the current companion flow November
-13, follows the listed source paths and [privacy manifest](../TeachingTimer/PrivacyInfo.xcprivacy). It is not a binary or
-framework-wide API audit, a guarantee that no API was missed, or a final App Store
-privacy/legal declaration. Artifact checks separately verify that the reviewed
-manifest is present in the archive and IPA.
+The initial November 2 inventory now covers the listed source paths and the
+[Watch](../TeachingTimer/PrivacyInfo.xcprivacy) and [phone](../PhoneSupport/PrivacyInfo.xcprivacy)
+privacy manifests, including the December 12 review of temporary exports.
+Artifact checks verify the declarations in the archive and IPA. This
+inventory does not cover every framework API or settle App Store disclosures.
 
 | Inspected use / data | Source evidence | Declaration or decision boundary |
 | --- | --- | --- |
 | App-owned preferences and recovery values | [ClassContext](../TeachingTimer/ClassContext.swift), [RuntimeIntentStore](../TeachingTimer/RuntimeRenewalRules.swift), [LandmarkController](../TeachingTimer/LandmarkController.swift), [Settings](../TeachingTimer/ClassControlsView.swift) and [persistence recovery](../TeachingTimer/PersistenceDiagnostics.swift) read/write class timing, runtime intent, count result and settings through UserDefaults/@AppStorage. | The manifest declares UserDefaults reason `CA92.1`. The inspected uses are app-owned storage, consistent with [Apple's reason for app-only defaults](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitype). This does not authorize reading another app's preferences. |
 | Monotonic media-refresh intervals | [MediaReloadPolicy](../TeachingTimer/MediaReloadPolicy.swift) compares `ProcessInfo.systemUptime` samples for dim duration and refresh cooldown. Those absolute samples remain private policy state. | The manifest declares system-boot-time reason `35F9.1`, covering elapsed intervals/timers. [Apple's rule](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitype) distinguishes shareable in-app elapsed intervals from raw uptime and other derived data. Related [count](../TeachingTimer/LandmarkController.swift), [runtime](../TeachingTimer/ExtendedRuntimeController.swift) and [focus](../TeachingTimer/VolumeControlDiagnostics.swift) diagnostics use elapsed `ContinuousClock` durations; do not treat this declaration as permission to export raw boot-time values. |
 | Local operational journals and recovery files | [RuntimeDiagnostics](../TeachingTimer/RuntimeDiagnostics.swift) and [LandmarkDiagnostics](../TeachingTimer/LandmarkDiagnostics.swift) store timestamps, lifecycle/errors and count submissions on the Watch. Valid journals trim on writes at seven days and caps of 10,000/10,000/20,000 events. | There is no automatic developer upload. Corrupt-journal copies are separate files and can accumulate without a count/time cap; they are not covered by the valid journals' rolling limits. Preference recovery is separately one value per store. Exported copies need their own handling/retention assessment. |
-| Filtered diagnostics and optional companion | [Report builder](../TeachingTimer/DiagnosticReport.swift), [Watch report UI](../TeachingTimer/DiagnosticSharingView.swift), [prepared-file cache](../TeachingTimer/DiagnosticReportFile.swift), [Watch Connectivity](../TeachingTimer/DiagnosticCompanion.swift) and [phone support](../PhoneSupport/SupportApp.swift) prepare and explicitly transfer filtered JSON, then offer user-reviewed email or export. | Reports can disclose usage times and approved configuration summaries, but omit raw preference files. They are capped at 2 MiB; Watch cache keeps at most eight files with later-preparation cleanup after 24 hours while protecting current/outstanding files. The phone retains only the latest received report until replaced/deleted. Physical receipt is verified; general reliability and final distribution declarations remain open. |
+| Filtered diagnostics and optional companion | [Report builder](../TeachingTimer/DiagnosticReport.swift), [Watch report UI](../TeachingTimer/DiagnosticSharingView.swift), [prepared-file cache](../TeachingTimer/DiagnosticReportFile.swift), [Watch Connectivity](../TeachingTimer/DiagnosticCompanion.swift) and [phone support](../PhoneSupport/SupportApp.swift) prepare and explicitly transfer filtered JSON, then offer user-reviewed email or export. | Reports can disclose usage times and approved configuration summaries, but omit raw preference files. They are capped at 2 MiB; Watch cache keeps at most eight files with later-preparation cleanup after 24 hours while protecting current/outstanding files. The [phone inbox](../TeachingTimer/DiagnosticRequest.swift) keeps the latest received report until replaced or deleted. Temporary file exports have [separate cleanup rules](PRIVACY.md#sharing-is-a-separate-choice). Physical receipt is verified; general reliability and final distribution declarations remain open. |
 | Optional support intake | [Support](../SUPPORT.md) asks for a description first. Email can include the sender, message and any chosen attachments. The [intake procedure](PRIVATE_SUPPORT_PLAN.md) keeps that exchange private. | Public build 37 uses descriptions and optional cropped screenshots. The 1.0 draft has a published privacy disclosure for its optional companion workflow. Recheck it against the final candidate. |
 
 Apple excludes data processed solely on-device from its collection answers, but
@@ -166,6 +166,10 @@ all applicable criteria; voluntary email alone does not establish an exemption.
   Apple. This checklist records no account answers or legal determination.
 
 ## November 2 candidate checkpoints
+
+The following build, installation, support and privacy states are historical.
+Use [current verification](../DEVELOPMENT_STATUS.md) and [the release gates](PUBLISHING_READINESS.md)
+for later evidence.
 
 Build 37 at clean source `a36f3be587825e27b424cf54355ea13afdfded83` passed signed
 external-eligible archive/export and local checks (13 Swift suites / 130 Python

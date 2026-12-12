@@ -4,6 +4,15 @@ User-facing beta milestones. Build availability and last confirmed installation
 live in [current status](DEVELOPMENT_STATUS.md); these notes do not imply every
 build was installed or passed hardware validation.
 
+## December 11, 2026 — timer volume refresh
+
+- Maintainer **1.0 (261211.2200.87)** keeps the original volume control when
+  you tap its speaker. The previous experiment replaced it and could leave the
+  Crown unresponsive. Give the tap about a quarter second before turning.
+- The brief outline acknowledges the request. If volume still fails or drops,
+  use the media page for the iPhone track or the phone's own volume buttons.
+  [Physical validation remains open](docs/VOLUME_CONTROL_RECOVERY.md#retained-control-after-refresh--december-11).
+
 ## November 30, 2026 — class recovery and diagnostics
 
 Maintainer TestFlight **1.0 (261130.1109.76)** includes these changes.

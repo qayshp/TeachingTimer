@@ -1,17 +1,16 @@
 # Active roadmap
 
-Updated November 30, 2026 after reviewing classroom recovery and the support flow.
-GitHub issues own the task
-checklists; this page owns their order. [Current status](../DEVELOPMENT_STATUS.md)
+Updated December 12, 2026. GitHub issues own the task checklists. This page
+orders the work. [Current status](../DEVELOPMENT_STATUS.md)
 owns build, installation and distribution facts.
 
 ## Next work
 
 | Priority | Work | Completion gate |
 | --- | --- | --- |
-| P0 — [#3](https://github.com/qayshp/TeachingTimer/issues/3) | Diagnose timer-volume drops on the 1.0 candidate | Compare Control A and Isolated B on the adapter involved in the November 26 event. Set speaker volume to zero, then connect USB-C and confirm audible volume before the first Crown turn. Compare trials with and without using the timer while the phone was on speaker. [Incident and Apple follow-ups](APPLE_FEEDBACK.md#november-26-volume-drop-on-the-10-candidate). |
-| P0 — [#2](https://github.com/qayshp/TeachingTimer/issues/2) | Recurrent timer-volume unresponsiveness | Build-39 Apple Music/USB class needed phone buttons; refresh/media return did not recover. Capture a short matched reproduction promptly; late phone logs lack the relevant detail. Preserve normal Crown responsiveness. [Evidence](VOLUME_INCIDENT_2026-11-12.md). |
-| P0 — [#8](https://github.com/qayshp/TeachingTimer/issues/8) | Diagnose frozen native song progress | Physical comparisons reproduced the stall in Apple's workout sample and a bare native view. A Watch sysdiagnose and the comparison reached Apple. Keep the [minimal probe](MEDIA_PROGRESS_INCIDENT_2026-11-19.md) available for a targeted follow-up or watchOS regression check. |
+| P0 — [#3](https://github.com/qayshp/TeachingTimer/issues/3) | Diagnose timer-volume drops on the 1.0 candidate | Compare Control A and Isolated B on the USB-C adapter involved on November 26. Record the room and physical adapter privately. Start with the iPhone speaker at zero, with and without using the timer there. Confirm the USB-C level before the first Crown turn. [Incident and Apple follow-ups](APPLE_FEEDBACK.md#december-4-usb-c-volume-drops). |
+| P0 — [#2](https://github.com/qayshp/TeachingTimer/issues/2) | Recurrent timer-volume unresponsiveness | Verify initial, post-tap and media-return Crown volume on the retained-control build. Compare with the [December 10 missing writes](APPLE_FEEDBACK.md#december-10-timer-crown-nonresponse) on the same output if it recurs. Preserve normal Crown responsiveness. |
+| P0 — [#8](https://github.com/qayshp/TeachingTimer/issues/8) | Diagnose frozen native song progress | [Measure swipe and wake latency](PHYSICAL_MEDIA_TEST_PLAN.md#timing-the-embedded-controls) on the same track and output before changing refresh frequency. Keep the [minimal probe](MEDIA_PROGRESS_INCIDENT_2026-11-19.md) for watchOS regression checks. |
 | P0 — [#9](https://github.com/qayshp/TeachingTimer/issues/9) | Establish supported runtime policy | Documented Apple guidance on actual yoga teaching and renewal, or a supported alternative. Beta review approval alone does not complete this. |
 | P1 — [#27](https://github.com/qayshp/TeachingTimer/issues/27) | Awake-relaunch runtime rejection | Use the smoke runner’s first-failure and final evidence to compare cold and running-process relaunches. Keep the runtime assertion in force while investigating code 3. |
 | P1 — [#10](https://github.com/qayshp/TeachingTimer/issues/10) | Release-critical hardware validation | Supervised media/route/count checks, teaching-length renewal and battery results, readable controls and accessibility. Requires coordinated physical use. |
@@ -19,6 +18,7 @@ owns build, installation and distribution facts.
 | P1 — [#26](https://github.com/qayshp/TeachingTimer/issues/26) | Private tester journal sharing | Support received reports requested from iPhone and prepared on Watch. A physical development build passed phone request, first Mail composition and local file export. Retest interruptions and upgrade preservation. [Validation](OPTIONAL_COMPANION.md). |
 | P1 — [#14](https://github.com/qayshp/TeachingTimer/issues/14) | Contribution and release safeguards | Main still has no required-check enforcement. Define a practical recovery/bypass policy; retain durable source tags/notes after workflow artifacts expire. |
 | P2 — [#24](https://github.com/qayshp/TeachingTimer/issues/24) | Release ordering | Exact-source Watch verification reuse and fixed PST build timestamps stable across reruns are implemented. Define source ordering and serialize publishers across automatic and manual releases. |
+| P2 — [#49](https://github.com/qayshp/TeachingTimer/issues/49) | Swift CodeQL platform coverage | Check extracted Watch and iPhone branches in shared files before adopting a faster scan. [Coverage limits](AUTOMATION.md#selective-swift-codeql-scheduling). |
 | P2 — [#17](https://github.com/qayshp/TeachingTimer/issues/17) | Transient missing Simulator controls | Keep original early/delayed captures and separate capture timing, dim state and actual missing pixels. The Ultra outline checker is calibrated with regression coverage; older early-rendering observations still merit follow-up. |
 | P3 — [#15](https://github.com/qayshp/TeachingTimer/issues/15) | Performance baseline | Runtime invariant table and 1,280 seeded mixed events are implemented. A synthetic Watch run measured background writer latency. Measure render cost and realistic workload separately; physical battery work remains in #10. |
 | Later — [#40](https://github.com/qayshp/TeachingTimer/issues/40) | Preset countdowns for timed circuits | Review the Watch sketches and validate quick repeat starts alongside the existing one-minute count-up. Keep this separate from the 1.0 validation work. |
@@ -27,8 +27,8 @@ Within a priority tier, work top to bottom. Physical-device and Apple-dependent
 items can proceed alongside the laptop-only release/test work. There is no
 unattended hardware test scheduled.
 
-Completed in this review: [#13](https://github.com/qayshp/TeachingTimer/issues/13)
-now has a [teaching-face visual key](TEACHING_FACE_GUIDE.md);
+[Issue #13](https://github.com/qayshp/TeachingTimer/issues/13) added a
+[teaching-face visual key](TEACHING_FACE_GUIDE.md).
 [#22](https://github.com/qayshp/TeachingTimer/issues/22) corrects bundled-input
 release gating, manual build-number validation and diagnostic-tool compilation.
 The narrow [#25](https://github.com/qayshp/TeachingTimer/issues/25) recovery-label
@@ -36,9 +36,10 @@ layout fix is recorded in the review's before/after captures.
 [#23](https://github.com/qayshp/TeachingTimer/issues/23) is also complete: real
 hosted Watch launches and class/Stop persistence passed on watchOS 26.5 and 27.2.
 The November 6 expansion adds small/large matrices with real running-session
-recovery, timed class retirement on both pages and overdue-launch checks. Local
-and both hosted paths passed; [exact coverage](AUTOMATION.md#booted-watch-smoke-check)
-still excludes menu interactions, physical audio/haptics and full-length renewal.
+recovery, timed class retirement on both pages and overdue-launch checks.
+Local and both hosted paths passed. The [current suite](AUTOMATION.md#booted-watch-smoke-check)
+also covers Count and volume refresh. Menu navigation, physical audio,
+haptics and full-length renewal still need separate checks.
 The follow-up adds compiler/source hygiene and clearer gear/session controls;
 main verification can no longer be cancelled by a later docs-only push.
 Screenshot OCR [#30](https://github.com/qayshp/TeachingTimer/issues/30) is corrected
@@ -66,7 +67,7 @@ translucent settings button and are subdued beneath system time.
 Use the [issue map](ISSUE_TRACKER.md) for silencing (#3), developer connections
 (#5), paired Simulator media (#6), frozen progress (#8) and awake runtime
 recovery (#27). The [November 6 review](ISSUE_REVIEW_2026-11-06.md) records the
-latest closure decisions, tests and evidence limits.
+closure decisions, tests and evidence limits at that checkpoint.
 Keep them separate unless evidence establishes a shared cause. Resolution should
 consider the identified cause, correction, relevant tests and subsequent use;
 it does not require proof that a symptom can never recur.
@@ -86,15 +87,16 @@ has both readiness gates satisfied and is tracked independently.
 
 **#1 blank media** remains resolved after the targeted correction, passing
 follow-ups and owner evidence. Retain its reopen criteria. **#2 Crown volume**
-is reopened for the November 12 timer-control failure despite refresh, page
-return and force-close recovery attempts. The earlier refocus correction remains
-valid historical evidence; the recurrent symptom has no established shared cause.
-**#3 silencing** remains open after two logged USB-C incidents. Three later
-USB-C classes worked. The P0 comparison above tests whether changing the timer
-volume host affects the first Crown adjustment on a route that failed. **#6 paired Simulator media** awaits
-Apple support guidance. **#5 connection failures** needs a CoreDevice capture at the next failure.
-The November 27 reply was verified and the requested logging profiles are in place.
-TestFlight provides a separate installation path.
+reopened after the November 12 failure. The December 10 trace shows Crown
+input at the app window without a corresponding timer volume write. **#3
+silencing** has matched volume drops over both AirPlay and USB-C. Neither
+experimental host reproduced the drop on AirPlay in the [December 2 comparison](https://github.com/qayshp/TeachingTimer/pull/33#issuecomment-7356543879),
+so that test could not distinguish them.
+
+**#6 paired Simulator media** awaits Apple guidance. **#5 connection failures**
+and the separate [developer-image request](APPLE_FEEDBACK.md#december-10-developer-image-request)
+need a CoreDevice capture on recurrence. Check temporary profile coverage on
+the Mac, Watch and phone before a planned reproduction.
 
 The [supervised media plan](PHYSICAL_MEDIA_TEST_PLAN.md) includes initial focus,
 Home return, refresh and media return with known playback routes. An overnight

@@ -7,8 +7,8 @@ updates on a Watch that supports Always-On.
 ## Get the beta
 
 [Join the public beta](https://testflight.apple.com/join/YA2WSmae).
-On November 26, 2026, the invitation showed **Session Clock** and the public
-TestFlight group offered **1.0 (37)**. The instructions below are for that build.
+The public group offered **1.0 (37)** on November 26, 2026. The November 28
+invitation showed **Session Clock**. These instructions cover build 37.
 
 Open the invitation on your paired iPhone in TestFlight, accept it, and install
 **Teaching Timer Beta** on your Watch. Open the Watch app and confirm **Version

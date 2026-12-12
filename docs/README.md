@@ -32,6 +32,7 @@ overrides, exact-source handoff and preview commands.
 | [Automation map](AUTOMATION.md) | Offline/CI, interactive Simulator and physical evidence boundaries. |
 | [Build verification](BUILD_VERIFICATION.md) | Reproducible build/archive checks and artifact inspection. |
 | [CI timing and safeguards](CI_EFFICIENCY.md) | Measured bottlenecks, duplicate-verification reduction and ranked improvements that preserve useful checks. |
+| [Watch face accessibility checks](../tools/watch-face-checks/README.md) | Count, session and volume-refresh actions on two disposable Watch sizes. |
 | [Simulator regression runner](../tools/simulator-regression/README.md) | Interactive lifecycle, action, focus and rendering checks with bounded evidence capture. |
 | [Device Hub testing](DEVICE_HUB_TESTING.md) | Lock/Always-On, haptic sound and remote-input limits. |
 | [Time-edge checks](TIME_EDGE_TESTS.md) | Scheduled-time, clock-change and monotonic-count cases. |
@@ -47,7 +48,13 @@ overrides, exact-source handoff and preview commands.
 | [Diagnostic sharing probe](../tools/diagnostic-share-probe/README.md) | Historical native Watch sharing experiment; Simulator attachment staging, not receipt. |
 | [Diagnostic sharing plan](DIAGNOSTIC_EXPORT_PLAN.md) | Current companion route plus the superseded native Watch share-sheet design. |
 
-## Current additions
+## Current guidance and dated reviews
+
+- [December Crown nonresponse and developer-image request](APPLE_FEEDBACK.md#december-10-timer-crown-nonresponse)
+  and [December USB-C volume drops](APPLE_FEEDBACK.md#december-4-usb-c-volume-drops).
+- [Retained-control refresh](VOLUME_CONTROL_RECOVERY.md#retained-control-after-refresh--december-11)
+  and [matched wake and swipe timing plan](PHYSICAL_MEDIA_TEST_PLAN.md#timing-the-embedded-controls).
+
 
 - [November 13 consistency review](CONSISTENCY_REVIEW_2026-11-13.md): menu and
   support wording, current versus historical documentation, report contracts,
@@ -64,13 +71,13 @@ overrides, exact-source handoff and preview commands.
 
 - [November 5 full review](REVIEW_2026-11-05.md): pipelines, runtime tests, five-size Simulator inspection, issue triage, Apple status and local cleanup.
 
-- [V1 readiness review](V1_READINESS_REVIEW.md): current iterative audit, fixes, evidence and release gates.
+- [V1 readiness review](V1_READINESS_REVIEW.md): November 2 audit, fixes, evidence and release gates.
 
 - [Build 26 on newer runtimes](RUNTIME_27_2_VALIDATION.md): 15-action pass, input-helper adjustment and paired-media test limits.
 
 - [Publishing readiness](PUBLISHING_READINESS.md): onboarding and outstanding release gates.
 - [Private support intake](PRIVATE_SUPPORT_PLAN.md): verified incoming/outgoing email, description-based public support and owner-pilot attachment-delivery checks.
-- [Supervised physical media plan](PHYSICAL_MEDIA_TEST_PLAN.md): preparation only; no run scheduled.
+- [Supervised physical media plan](PHYSICAL_MEDIA_TEST_PLAN.md): AirPlay comparison, planned timing checks and supervised test boundaries.
 - [Settings and information pages](SETTINGS_PASS_25.md): build 25 preferences and
   build 27 Help/Privacy/About screenshots and limits.
 - [Media wake refresh](MEDIA_WAKE_REFRESH.md): current bounded recovery policy.

@@ -18,14 +18,16 @@ fixtures/helpers, executes native OCR/outline checks, and rehearses the
 development, TestFlight and App Store archives. The last check verifies the
 production icons and display names, embedded Watch targets and both apps'
 privacy manifests. The [automation map](AUTOMATION.md#offline-and-ci-checks)
-lists the five media, timing and sharing probes. Verification compiles them
+lists the six media, timing and sharing probes. Verification compiles them
 without starting playback.
 
 Add `--simulator-smoke` to create disposable small/large Watches and exercise
 fresh-process recovery, intentional Stop, saved state and real class-retirement
 deadlines. On each size, XCTest taps Count to start and stop a visual-only
-count at default and maximum text size. It checks the accessibility labels and
-values, and that Count and Start session remain hittable with separate frames.
+count at default and maximum text sizes. It checks button labels, values
+and separate hit targets, then taps volume refresh during the count. The
+runner verifies the journal's ordered resign and focus calls on the same
+control. Actual Crown ownership remains a physical check.
 See the [Watch face checks](../tools/watch-face-checks/README.md) for the
 fixture. Spoken VoiceOver, paired playback, Crown volume, and tactile haptics
 still require physical checks. CI also supplies `--prepare-ci-runtime` to
@@ -44,7 +46,7 @@ After compiling the Simulator tools, the `screen-text-smoke` stage runs the real
 OCR helper on two harmless 324×394 synthetic images containing nine labels.
 It checks exact text, corroborated fast recognition, raw confidence and normalized
 centers, with a 20-second deadline per image plus bounded termination. This is
-an OCR execution check. The booted Watch tests exercise Count through XCTest.
+an OCR execution check. The booted Watch tests exercise Count and volume refresh through XCTest.
 Swipe, menu and Lock scenarios use the separate local Device Hub workflow.
 
 Every step has its own log and status in `verification.json`. Failed commands
@@ -72,10 +74,12 @@ stderr and the result report. These verification artifacts do not upload whole
 application archives, signing profiles, private physical-device journals or
 physical-device captures. Workflow actions are pinned to commit hashes.
 
-Watch checks own full Mac verification for non-publishing native-tooling pushes.
-The release workflow retains cheap self-checks for those changes. For automatic
-main-branch app candidates, it reuses the completed successful Watch workflow's
-exact-source schema-2 report and digest-verified artifact, instead of repeating
+For standalone probe or inspection-helper changes, Watch checks use
+`--native-tools-only` for compilation, OCR and outline fixtures. Swift model
+tests and changes to the booted Watch harness still run full Mac verification.
+These tooling changes alone do not trigger publishing. For automatic
+main-branch app candidates, the release workflow reuses the successful Watch
+workflow's exact-source schema-2 report and digest-verified artifact, avoiding
 the Mac matrix and unsigned archives. Repository/workflow identity, source/run
 attempt, clean before/after state and every required stage must match; stale,
 incomplete or failed evidence blocks publication. PR evidence is not promoted

@@ -1,6 +1,6 @@
 # Privacy and diagnostics
 
-Policy updated November 13, 2026 for the optional iPhone support companion.
+Updated December 12, 2026 to clarify temporary iPhone export files.
 
 Teaching Timer has no developer-operated account service, advertising or analytics
 SDK. The app does not automatically upload its journals to the developer. It does
@@ -41,15 +41,17 @@ is performed.
 
 **Settings → Help → Send diagnostics to iPhone** prepares a filtered report.
 The iPhone support app is optional; teaching remains independent on the Watch.
-An explicit request from the iPhone collects the selected interval (last 2 hours,
-last 24 hours, or all retained events) while the Watch app is open. Alternatively, review and send a selected interval from Watch Help. Watch Connectivity transfers it to
-the paired companion; no developer server receives it. The phone keeps the latest
-received report in local application support, excluded from backup, until replaced,
-deleted using the app, or the app is removed. Email support opens a composer with
-our address and the report attached; the user reviews and sends it. A configured
-Apple Mail account is needed for that composer. Phone file export is available
-for other mail apps. Neither an opened composer nor completed device transfer
-establishes email delivery.
+While the Watch app is open, you can request the last 2 hours, last 24 hours
+or all retained events from your iPhone. You can also review and send a
+selected interval from Watch Help. Watch Connectivity transfers the report
+to the paired iPhone. No developer server receives it. The iPhone saves the
+latest report locally and excludes it from backup. It stays there until you
+replace it, delete it in the app or remove the app.
+
+**Email support** opens a mail composer with our address and the report attached.
+You review and send the email. This requires a configured Apple Mail account.
+You can also use **Export received report…** to share with another app.
+Transferring a report to the phone or opening an email does not send it to us.
 
 The report includes app/build/OS versions, exact event timestamps, class/session
 and interface state, count timing and selected error codes. Generated run IDs
@@ -62,13 +64,18 @@ history and omitted fields are disclosed.
 The report is limited to 2 MiB; an oversized selection is rejected rather than
 silently shortened. No system logs, audio or other apps' data are collected.
 
-Prepared files are held in an app-owned cache, excluded from backup. Up to eight
-files (at most 16 MiB of report content) are kept. During a later preparation,
-files older than 24 hours are removed unless retained by the current report
-view or an outstanding transfer. Cleanup is not scheduled in the background and cannot run if the app is
-never used again. The system may clear caches sooner. Leaving the sharing view
-does not immediately delete a file that its destination may still be reading.
-The original journals, prepared files and recipient copies have separate lifetimes.
+The Watch caches up to eight prepared reports (16 MiB total), excluded from
+backup. When you prepare another report, it removes files older than 24 hours
+unless the current view or a pending transfer still needs them.
+
+On iPhone, **Export received report…** creates a protected temporary copy.
+The app allows up to eight such copies and tries to delete each one when
+sharing finishes or you cancel. On launch and before later exports, the app
+checks for unused copies older than 24 hours and tries to remove them.
+
+Cleanup depends on later use of the app. The system may clear temporary files
+sooner. Deleting a saved report does not remove the original Watch journals
+or copies already shared with another app or recipient.
 
 Developer-tool copying to a trusted Mac was separately verified for the
 maintainer's TestFlight build on a developer-enabled Watch; ordinary testers

@@ -237,10 +237,15 @@ after runner assignment. The native tool stages consumed about 47–74 seconds
 of those jobs, excluding setup and metadata. The saving applies to standalone
 tooling changes. App revisions still run the full matrix and all three archives.
 
-The two-size smoke matrix shares one temporary XCTest build. It still runs
-the Count and session UI test on each Watch, checks the destination in each
+The two-size smoke matrix shares one temporary XCTest build. It runs the
+Count, session and volume-refresh checks on each Watch, verifies the destination in each
 result bundle and retains both sets of evidence. The shared build is scoped to
 one matrix. Standalone and comparison runs still build their own test runner.
+
+Manual TestFlight verification runs the Mac tooling suite as part of the full
+application checks. Only a different workflow revision requires a second
+checkout and tooling pass. The independent Ubuntu checks for main pushes and
+pull requests remain in place.
 
 ## Next optimizations, in order
 
