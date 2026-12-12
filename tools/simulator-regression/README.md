@@ -70,8 +70,10 @@ TeachingTimer is at Home. It tests recovery without terminating the app host.
 Missing or ambiguous services stop the test. This deliberate fault does not
 establish the cause of physical-Watch blank pages.
 
-The result checks host process, saved class bytes, control identity, page changes
-and refresh requests. **Inspect screenshots separately**, including the delayed
+The result checks host process, saved class bytes, control identity and the
+ordered media entries, refresh reasons and timer returns. The media scenario
+also requires the background-return refresh between entry and the first
+swipe back. **Inspect screenshots separately**, including the delayed
 media capture: successful callbacks do not mean that pixels rendered, focus was
 acquired, phone volume changed, or haptics were delivered. With no compatible
 phone media source, an unchanged volume ring is inconclusive.
@@ -133,7 +135,9 @@ before and after each labeled screenshot. A tap or inactive scene alone is not
 proof of dimming. Missing, stale or conflicting evidence fails the stage; saved
 transition records establish reported state, while pixels still need review.
 A final full-duration count must finish normally while locked; its run ID and
-completion deadline are checked. OCR and count
+completion deadline are checked. The two Stop taps must end their own counts
+with `user_cancelled`. The combined suite verifies all 33 numbered captures in
+order and both final locked and awake images. OCR and count
 outline measurements flag frames for review; they never prove disappearance,
 touchability or native audio behavior. See the [investigation and correction](../../docs/TIMER_CONTROL_INVESTIGATION.md).
 

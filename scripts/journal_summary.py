@@ -23,6 +23,8 @@ FIELDS = ("source", "previousPage", "selectedPage", "observedPage", "previousSce
           "failureDetected", "actualFocus", "audioRecovery", "completion",
           "requestedFocus", "call", "settlingSeconds", "secondsSinceRequest",
           "landmark", "pulse", "count", "lateness", "action")
+DETAIL_FIELDS = ("launchID", "launchElapsedSeconds", "luminanceReduced", "mediaViewGeneration",
+                 "volumeRequestGeneration", "controlID", "requestID")
 
 
 def date(value):
@@ -126,7 +128,11 @@ def summarize(paths, zone="UTC", start=None, end=None, limit=120, detail=False):
     if start and end and start > end:
         raise ValueError("--start must not follow --end")
     sources, all_rows, warnings = load(paths)
-    rows = [r for r in all_rows if (start is None or r["date"] >= start) and (end is None or r["date"] <= end)]
+
+    def in_window(row):
+        return (start is None or row["date"] >= start) and (end is None or row["date"] <= end)
+
+    rows = [r for r in all_rows if in_window(r)]
     runtime = [r for r in rows if r["kind"] == "RuntimeDiagnostics"]
     landmark = [r for r in rows if r["kind"] == "LandmarkDiagnostics"]
 
@@ -144,9 +150,9 @@ def summarize(paths, zone="UTC", start=None, end=None, limit=120, detail=False):
         out.append(f"| {safe(source['name'])} | {source['valid']} / {source['count']} | {span} |")
     out += ["", f"Selected events: {len(rows)}. Observed ranges are not guarantees of continuous coverage or retained earlier history.", "",
             "## Builds", ""]
-    launch_ids = {r["details"].get("launchID") for r in rows}
+    launch_ids = {r["details"].get("launchID") for r in rows} - {None, "", "none", "unknown"}
     builds = [r for r in all_rows if r["name"] == "app_launched" and
-              (r in rows or (r["details"].get("launchID") and r["details"].get("launchID") in launch_ids))]
+              (in_window(r) or r["details"].get("launchID") in launch_ids)]
     if not builds:
         out.append("Build unknown: no matching app_launched event in the supplied snapshot.")
     for row in builds:
@@ -207,12 +213,18 @@ def summarize(paths, zone="UTC", start=None, end=None, limit=120, detail=False):
     for name in ("page_selection_changed", "page_appeared", "page_disappeared", "scene_state_changed", "luminance_changed", "media_reload_requested", "volume_refresh_requested", "volume_refresh_completed"):
         entries = [r for r in rows if r["name"] == name]
         out.append(f"- {name}: {len(entries)}")
-    out += ["", "Automatic media refresh is not a detected failure or proof of recovery.", "",
+    refreshes = Counter(r["details"].get("source") or "unknown" for r in runtime
+                        if r["name"] == "media_reload_requested")
+    for source, count in sorted(refreshes.items()):
+        out.append(f"- Media reloads from {safe(source)}: {count}")
+    out += ["", "Automatic media refresh is not a detected failure or proof of recovery.",
+            "Page appearance records a callback. It cannot time the visible ring or the first working playback or volume command.", "",
             "## Timeline", "", "Wall-clock sorted; equal timestamps across journals do not establish causal ordering. Source rows allow verification.", "",
             "| Time | Event | Recorded context | Source row |", "| --- | --- | --- | --- |"]
     timeline = sorted((r for r in rows if detail or compact(r)), key=lambda r: r["date"])
+    fields = FIELDS + DETAIL_FIELDS if detail else FIELDS
     for row in timeline[:limit]:
-        context = "; ".join(f"{key}={safe(row['details'][key])}" for key in FIELDS if key in row["details"])
+        context = "; ".join(f"{key}={safe(row['details'][key])}" for key in fields if key in row["details"])
         out.append(f"| {stamp(row['date'])} | {safe(row['name'])} | {context} | {safe(row['file'])}:{row['row']} |")
     if len(timeline) > limit:
         out.append(f"\nTimeline limited to {limit} of {len(timeline)} entries; narrow --start/--end or raise --limit. Aggregates above cover the whole selected window.")

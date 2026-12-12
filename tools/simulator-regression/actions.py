@@ -13,7 +13,8 @@ from datetime import datetime, timezone
 import plistlib
 import subprocess
 import time
-from run import checked, reset_test_app
+from count_evidence import user_cancelled_count
+from run import checked, events_after, reset_test_app
 from ocr import readable_text, recognize_text
 
 BUNDLE = 'com.qayshp.TeachingTimer'
@@ -152,8 +153,8 @@ def main():
         results.append(label)
         capture('PASS-' + label)
         (output / 'result.json').write_text(json.dumps({'passed': results, 'complete': False}, indent=2))
-    def event_since(name, offset, journal='RuntimeDiagnostics'):
-        return any(e['event'] == name for e in events(journal)[offset:])
+    def event_since(name, offset):
+        return any(e['event'] == name for e in events()[offset:])
     def menu():
         ui('tap', .22, .12)
     def dismiss():
@@ -297,11 +298,13 @@ def main():
     information_pages('during-class', original)
     dismiss()  # Settings → class summary.
     dismiss()  # Done → face.
-    offset = len(events('LandmarkDiagnostics'))
+    count_baseline = events('LandmarkDiagnostics')
+    def count_events():
+        return events_after(count_baseline, events('LandmarkDiagnostics'))
     ui('tap', .5, .76)
-    check('count-started', lambda: event_since('landmark_started', offset, 'LandmarkDiagnostics'))
+    check('count-started', lambda: any(e['event'] == 'landmark_started' for e in count_events()))
     ui('tap', .5, .76)
-    check('count-cancelled', lambda: event_since('landmark_ended', offset, 'LandmarkDiagnostics') and context() == original)
+    check('count-cancelled', lambda: user_cancelled_count(count_events()) and context() == original)
     menu()
     offset = len(events())
     tap('stop-session', 'Stop', 'Stop session', scroll=True)
@@ -332,20 +335,21 @@ def main():
     tap('confirm-new', 'Start new', scroll=True)
     check('new-class-replaces-anchor', lambda: context() is not None and context()['initialStartPressedAt'] != edited['initialStartPressedAt'])
     new_class = context()
-    offset = len(events())
-    ui('swipe', .85, .55, .15, .55)
-    check('active-class-media-navigation', lambda: context() == new_class and any(e['event'] == 'page_selection_changed' and e['details'].get('selectedPage') == 'nowPlaying' for e in events()[offset:]))
-    ui('swipe', .15, .55, .85, .55)
-    check('active-class-timer-return', lambda: context() == new_class and any(e['event'] == 'page_selection_changed' and e['details'].get('selectedPage') == 'classProgress' for e in events()[offset:]))
+    def swipe_to(label, page, expected_class):
+        baseline = events()
+        start, end = (.85, .15) if page == 'nowPlaying' else (.15, .85)
+        ui('swipe', start, .55, end, .55)
+        check(label, lambda: context() == expected_class and any(
+            e['event'] == 'page_selection_changed' and e['details'].get('selectedPage') == page
+            for e in events_after(baseline, events())))
+    swipe_to('active-class-media-navigation', 'nowPlaying', new_class)
+    swipe_to('active-class-timer-return', 'classProgress', new_class)
     menu()
     tap('end-class', 'End class', scroll=True)
     tap('confirm-end', 'End class', scroll=True, minimum_y=.45)
     check('end-clears-class', lambda: context() is None)
-    offset = len(events())
-    ui('swipe', .85, .55, .15, .55)
-    check('media-navigation', lambda: any(e['event'] == 'page_selection_changed' and e['details'].get('selectedPage') == 'nowPlaying' for e in events()[offset:]))
-    ui('swipe', .15, .55, .85, .55)
-    check('timer-return-keeps-class', lambda: context() is None and any(e['event'] == 'page_selection_changed' and e['details'].get('selectedPage') == 'classProgress' for e in events()[offset:]))
+    swipe_to('media-navigation', 'nowPlaying', None)
+    swipe_to('timer-return-keeps-class', 'classProgress', None)
     finish('baseline')
 
 if __name__ == '__main__':

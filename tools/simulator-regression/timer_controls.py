@@ -16,7 +16,7 @@ import subprocess
 import time
 from actions import choose_text
 from ocr import readable_text, recognize_text
-from count_evidence import locked_count_evidence
+from count_evidence import locked_count_evidence, user_cancelled_count
 from run import checked, events_after, reset_test_app
 
 BUNDLE = 'com.qayshp.TeachingTimer'
@@ -227,9 +227,10 @@ def main():
         sample(f'locked-{cycle}', True, 4, reduced=True)
         display_state(False, f'awake-{cycle}')
         sample(f'awake-{cycle}', True, 3, reduced=False)
-        baseline = events('LandmarkDiagnostics')
         ui('tap', .5, .76)
         wait_event('LandmarkDiagnostics', 'landmark_ended', baseline)
+        if not user_cancelled_count(events_after(baseline, events('LandmarkDiagnostics'))):
+            raise RuntimeError('Expected Stop to cancel this count after wake')
         sample(f'cancelled-{cycle}', False, 2)
     # Exercise a complete real-duration count while locked, distinct from the
     # cancellation captures. Submission logs do not establish tactile delivery.

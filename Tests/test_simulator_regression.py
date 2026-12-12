@@ -147,6 +147,27 @@ class MediaResultChecks(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 regression.finish_result(Path(folder), 'focus', {'sameClassBytes': False})
 
+class NavigationEvidenceChecks(unittest.TestCase):
+    def test_partial_or_misordered_round_trip_cannot_pass_on_one_good_entry(self):
+        media = dict(event='page_selection_changed', details=dict(selectedPage='nowPlaying'))
+        timer = dict(event='page_selection_changed', details=dict(selectedPage='classProgress'))
+        entry = dict(event='media_reload_requested', details=dict(
+            selectedPage='nowPlaying', refreshMode='automatic', source='page_entry'))
+        wake = dict(entry, details=dict(entry['details'], source='background_return'))
+        trip = [media, entry, timer]
+        full = [media, entry, wake, timer, *trip]
+        self.assertTrue(regression.media_navigation_checks(trip, 'focus'))
+        self.assertTrue(regression.media_navigation_checks(full, 'media'))
+        self.assertFalse(regression.media_navigation_checks(trip, 'media'))
+        for index in range(len(full)):
+            with self.subTest(missing=index):
+                self.assertFalse(regression.media_navigation_checks(full[:index] + full[index + 1:], 'media'))
+        self.assertFalse(regression.media_navigation_checks([media, wake, entry, timer, *trip], 'media'))
+        for change in (dict(selectedPage='classProgress'), dict(refreshMode='manual'), dict(source='long_dimmed_wake')):
+            wrong = dict(entry, details=dict(entry['details'], **change))
+            self.assertFalse(regression.media_navigation_checks([media, wrong, timer], 'focus'))
+
+
 class JournalBoundaryChecks(unittest.TestCase):
     def test_retention_does_not_hide_new_events(self):
         first, last, new = {'event': 'first'}, {'event': 'last'}, {'event': 'new'}

@@ -88,6 +88,30 @@ class SimulatorSuiteChecks(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             self.assertTrue(suite.evidence_errors('actions', dict(complete=True, passed=list(suite.ACTIONS)), Path(folder)))
 
+    def test_control_frame_count_cannot_hide_missing_or_repeated_images(self):
+        evidence = dict(frames=33, fullCountCompleted=True, lockedCountEvidence=dict(verified=True))
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            stages = ['ready'] * 3
+            for cycle in (0, 1):
+                stages += ([f'count-{cycle}'] * 6 + [f'locked-{cycle}'] * 4
+                           + [f'awake-{cycle}'] * 3 + [f'cancelled-{cycle}'] * 2)
+            frames = [dict(stage=stage, file=f'{index:03d}-{stage}.png') for index, stage in enumerate(stages)]
+            for frame in frames:
+                (root / frame['file']).write_bytes(b'capture')
+            (root / 'full-count-locked-finish.png').write_bytes(b'locked')
+            manifest = root / 'frames.json'
+            manifest.write_text(json.dumps(frames))
+            self.assertTrue(suite.evidence_errors('controls', evidence, root))
+            (root / 'full-count-awake-finish.png').write_bytes(b'awake')
+            self.assertEqual(suite.evidence_errors('controls', evidence, root), [])
+            for invalid in ('bad JSON', '{}', json.dumps(frames[1:]), json.dumps([frames[1], *frames[1:]])):
+                manifest.write_text(invalid)
+                self.assertTrue(suite.evidence_errors('controls', evidence, root))
+            manifest.write_text(json.dumps(frames))
+            (root / frames[9]['file']).write_bytes(b'')
+            self.assertTrue(suite.evidence_errors('controls', evidence, root))
+
     def test_current_action_result_includes_information_pages_and_settings(self):
         # Independent fixture: deriving results from suite.ACTIONS hid the old
         # 14-action wrapper / 21-action runner mismatch.
