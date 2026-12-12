@@ -10,8 +10,10 @@ before starting, and leave the source unchanged while verification runs.
 This command does not install to physical devices or upload an app. The optional
 Simulator smoke check installs and launches only in its disposable Simulators.
 The Watch Simulator build uses local ad-hoc signing. The three device archives
-are unsigned. Verification records
-the exact commit, selected Xcode path, Xcode/Swift versions and installed SDKs.
+are unsigned. Each archive uses temporary Derived Data in its own output
+directory so concurrent rehearsals cannot clean each other's build files.
+Build logs stay in that directory even on failure. Verification records the
+exact commit, selected Xcode path, Xcode/Swift versions and installed SDKs.
 It runs repository and model/tool checks, decodes the website QR assets, builds
 the Watch app and the combined iPhone/Watch Simulator target, compiles diagnostic
 fixtures/helpers, executes native OCR/outline checks, and rehearses the
