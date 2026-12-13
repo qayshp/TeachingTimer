@@ -8,6 +8,14 @@ folders, not public issues/attachments without review.
 
 ## Copy the app journals
 
+Get permission before accessing a physical Watch. Confirm the installed
+build and target container. The command below defaults to the development
+app (`com.qayshp.TeachingTimer`). For the TestFlight Watch app, add
+`--bundle net.qays.TeachingTimer.watchkitapp`. Both can be installed.
+On a connection failure, preserve the first attempt and follow the
+[capture procedure](WATCH_LOG_COLLECTION.md#capture-another-developer-tunnel-failure-for-apple)
+before retrying.
+
 ```sh
 python3 scripts/watch_device.py journals \
   --device 'EXPLICIT_WATCH_IDENTIFIER' \
@@ -42,14 +50,13 @@ a failure or that brightness is necessary throughout a transfer.
 
 ## Install a prepared signed app
 
-Only run this when physical installation is requested:
+Use this example only for an authorized development install.
 
 ```sh
 python3 scripts/watch_device.py install \
   --device 'EXPLICIT_WATCH_IDENTIFIER' \
   --app /absolute/path/to/TeachingTimer.app \
-  --output work/support/NEW-INSTALL \
-  --launch
+  --output work/support/NEW-INSTALL
 ```
 
 Local checks reject a Simulator app, a mismatched bundle ID, missing build or
@@ -64,8 +71,8 @@ reports **version present / install unconfirmed**: an older install of that same
 version might already have been there. It neither claims success nor blindly
 reinstalls. A successful build on the Mac is never treated as device deployment.
 
-`--launch` explicitly requests launch after acknowledged installation and matching
-bundle/version/build. Without it the app is not launched. Launch needs its own
+Add `--launch` only when launch is also authorized. The tool first requires
+acknowledged installation and matching bundle, version and build. Launch needs its own
 successful result and process ID; a launch failure never triggers reinstallation.
 The completion message promptly releases the user from holding the Watch awake.
 A launch acknowledgement is not independent evidence of visible pixels or sound.
@@ -80,8 +87,7 @@ when appropriate. This tool intentionally cannot start a large system capture.
 The three journal copies passed on the developer-enabled Watch in the
 [TestFlight owner pilot](TESTFLIGHT_PILOT_RESULTS.md) and again during the
 [November 13 collection](WATCH_LOG_COLLECTION.md#november-13-device-services-and-retention).
-For a TestFlight Watch build, pass `--bundle net.qays.TeachingTimer.watchkitapp`
-to the journal command. These results cover the tested developer setup.
+These results cover the tested developer setup.
 Other testers can use the [optional companion](OPTIONAL_COMPANION.md) to send
 a filtered report without developer access.
 

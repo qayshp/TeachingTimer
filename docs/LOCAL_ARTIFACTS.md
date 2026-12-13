@@ -1,54 +1,95 @@
 # Local artifacts and evidence
 
-`work/` is ignored and private. Public guides describe findings; original
-journals, sysdiagnoses, signed builds and raw UI captures do not belong in Git.
-No memory store, device container or user-wide Xcode cache is managed here.
+A fresh checkout normally has no `work/` or `outputs/` directory. Both are
+[ignored by Git](../.gitignore) and local to each checkout. Ignoring a path
+provides no access control or backup. Keep original journals, sysdiagnoses,
+signed builds, raw captures and inventories private. Ordinary
+[development checks](../CONTRIBUTING.md#which-checks-to-run) need none of them.
 
-| Location under work/ | Meaning | Handling |
-| --- | --- | --- |
-| `support/YYYY-MM-DD-topic/` | Incident and test evidence: original copies, failed attempts, manifests, notes and derived analysis. | Preserve original bytes and exact failure records. Label later summaries; do not overwrite an earlier capture. |
-| `checkpoints/` | Signed teaching fallback and its metadata. | Preserve until the maintainer chooses to retire it. A Git tag alone does not retain a signed installable app. |
-| `device-builds/` | Prepared historical device artifacts. | Preserve signing/source provenance; do not treat them as currently installed. |
-| `maintenance/YYYY-MM-DD/` | Private inventory, consistency review and cleanup/test results. | New folder per pass; catalog is an observation, not proof of archive validity. |
-| `history/` | Loose early screenshots/build logs grouped with a relocation manifest. | Compatibility links preserve old paths; never substitute historical images for current screenshots. |
-| `DerivedData*`, generated builds and probe outputs | Rebuildable products/caches, sometimes nested in evidence folders. | Inventory before reclaiming. Do not delete signed checkpoints or diagnostic archives based on age. |
+Run commands from the directory containing `TeachingTimer.xcodeproj`. Treat
+paths in older incident notes as records of where evidence was collected.
+Cloning the repository or switching worktrees does not copy those files.
+
+## When evidence is missing
+
+1. Check [development status](../DEVELOPMENT_STATUS.md) and the
+   [documentation index](README.md) for a dated finding, source revision,
+   build or workflow run. For repeatable checks, use the
+   [automation guide](AUTOMATION.md) and record a new result separately.
+2. If an original matters, contact the maintainer privately through
+   [support](../SUPPORT.md). Identify the incident or run, build, question
+   and smallest useful excerpt. Request a redacted summary or a check on the
+   original machine first. Avoid requesting a whole device archive or folder.
+3. If the owner agrees to share an artifact, confirm the recipient and
+   private transfer method. Keep originals unchanged and inspect a copy.
+   Check the manifest, size and digest where available. Review derived
+   excerpts for names, identifiers, timestamps, paths and account data
+   before sharing. Never request credentials or signing keys.
+4. Record what you inspected, what the earlier report established and what
+   remains unverified. If the original is unavailable, cite the dated finding
+   and say so. A missing local file says nothing about the original outcome.
+
+## Where to keep new work
+
+Use a fresh directory for each attempt. Record the date and time zone, app
+build or source revision, environment, action and observed result. Keep failed
+attempts alongside later retries and link them in a short summary. For an
+incident, distinguish capture initiation, transfer, archive validation and
+analysis. Save only a sanitized account of the findings in the repository.
+
+| Location under `work/` | Contents and handling |
+| --- | --- |
+| `support/YYYY-MM-DD-topic/` | Original incident captures, failed transfers, manifests and derived analysis. Preserve original bytes and error records. |
+| `checkpoints/` | Signed teaching fallback and metadata. Preserve until the maintainer retires it. A Git tag retains source only. |
+| `device-builds/` | Historical device builds. Keep signing and source provenance. Verify installation separately. |
+| `maintenance/YYYY-MM-DD/` | Private inventories, consistency reviews and cleanup results. Use a new subdirectory for each pass. |
+| `history/` | Early screenshots and build logs. Preserve relocation manifests, compatibility links and original OS/build labels. |
+| `DerivedData*`, build and probe outputs | Inventory these before cleanup. Rebuildable caches may sit beside irreplaceable evidence. |
 
 ## Inventory without modifying evidence
 
+If `work/` already exists, run the following from the repository root. The
+output directory must be new and ignored by Git. Use a different name for
+a second run in the same second.
+
 ```sh
 python3 scripts/catalog-local-artifacts.py --root work \
-  --output work/maintenance/NEW-DATE/catalog
+  --output "work/maintenance/$(date -u +%Y-%m-%d)/catalog-$(date -u +%H%M%S)"
 ```
 
-The output directory must be new and within ignored `work/`. The script creates a
-private Markdown index and JSON inventory with sizes, file counts and artifact
-locations. Evidence paths include journal copies and backups, exported reports,
-combined captures, partial transfers and extracted log archives. A partial file
-can still be listed even if its transfer failed. The inventory does not contact
-devices, read journal contents, validate archives,
-follow symbolic links, move or delete inputs. Output can expose personal names
-and paths; do not publish it. Use archive validation records and original
-operation manifests to establish collection/installation outcomes.
+The [catalog tool](../scripts/catalog-local-artifacts.py) writes a private
+`README.md` and `inventory.json` with sizes, file counts, paths and any scan
+errors. It skips maintenance directories and records symbolic links without
+following them. This command covers this checkout's `work/` only. It leaves
+`outputs/`, external caches and devices untouched.
 
-A generated index cannot detect every contradiction in prose. For incident
-summaries, retain the original operation result and add a final reconciliation
-that points to subsequent successful retries or validated archives. Failed and
-partial attempts remain evidence rather than being silently relabeled success.
+The inventory uses file metadata. It can list partial transfers alongside
+journal copies, exported reports and extracted log archives. Check original
+operation manifests and archive validation results before drawing conclusions.
+Review scan errors and confirm which products are reproducible before cleanup.
+The tool never deletes inputs. Preserve signed checkpoints and incident
+captures regardless of age.
 
-The historical chat working directory may no longer exist. The canonical source
-checkout is `/Users/qayshp/github-clones/TeachingTimer`; use it explicitly when
-running tools. Paths in private historical records remain provenance.
+## December 12, 2026 evidence preservation
+
+The private maintenance review retained the compressed December 2, 3, 4 and
+10 captures. Fourteen extracted archives were removed after matching the
+files to the originals by path and SHA-256. An older note may still name
+an extracted directory. Ask for the matching original and validation record.
+Extract only the required members to a fresh private directory. Some duplicate
+downloads were hard-linked, so keep originals read-only and edit independent
+copies. Earlier incomplete transfers remain failed attempts even when another
+copy was subsequently verified.
 
 ## November 5, 2026 cleanup
 
 A metadata inventory preceded removal of 146 compiler-cache/intermediate
 directories (32,634 generated files, about 2.10 GiB allocated). Only enumerated
-`ModuleCache.noindex` and `Build/Intermediates.noindex` directories were removed;
-each path was checked for symlinks and excluded from active worktrees,
+`ModuleCache.noindex` and `Build/Intermediates.noindex` directories were removed.
+Each path was checked for symlinks and excluded from active worktrees,
 checkpoints and historical device-build trees. These files regenerate on build.
 
 Signed products, archives, build logs, raw journals, sysdiagnoses, Apple feedback
-attachments and manifests were retained. The private inventory, explicit removal
-plan and successful result live under `work/maintenance/2026-11-05-review/` in
-the canonical checkout. This was a local cleanup, not deletion from devices or
-from Git history.
+attachments and manifests were retained. The private inventory, removal plan
+and result were recorded under `work/maintenance/2026-11-05-review/` on the
+machine used for that pass. The cleanup left devices and Git history unchanged.

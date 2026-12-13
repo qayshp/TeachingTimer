@@ -6,14 +6,23 @@ does not replace the separate physical teaching checklist.
 
 ## Offline and CI checks
 
+Choose the commands you need. The first two run on Linux or macOS. The
+others require a Mac with [Xcode and the relevant SDKs](../CONTRIBUTING.md#start-in-a-git-checkout).
+The combined check requires clean, committed source and already includes
+the other checks in this list. Use a new output directory for each run.
+
 ```sh
 python3 scripts/check-repository.py
 sh scripts/check-tools.sh
 sh scripts/check.sh
-python3 scripts/verify-build.py work/verification-new --simulator-smoke
+
+# Standalone native fixtures. Build the helpers before running the OCR check.
 sh scripts/check-control-outline.sh work/control-outline-smoke-new
 sh scripts/check-simulator-tools.sh work/simulator-tools-new
 work/simulator-tools-new/check-screen-text work/simulator-tools-new/ScreenText work/screen-text-smoke-new
+
+# Combined check with disposable Watch Simulators.
+python3 scripts/verify-build.py work/verification-new --simulator-smoke
 ```
 
 `verify-build.py` includes the repository, tooling and Swift checks, a Simulator
@@ -21,7 +30,6 @@ build and unsigned archives. With `--simulator-smoke`, it also boots disposable
 small and large Watches serially, checks runtime recovery and class retirement,
 and tests Count and volume refresh. Omitting that flag skips booted Watch
 tests. Use smaller checks while iterating and full verification for a candidate.
-The output directory must be new.
 The [Simulator-tools script](../scripts/check-simulator-tools.sh) compiles the
 fixtures and helpers listed below. The separate screen-text smoke check runs
 the compiled OCR helper against two synthetic images.
@@ -34,7 +42,7 @@ SE/Ultra outline fixtures and invalid-image guards without opening Device Hub.
 | Repository | Tracked local Markdown targets and heading fragments, source notices, source whitespace/line-ending hygiene, Python and shell syntax, JSON/plist parsing, standalone Swift suite wiring and private/generated-file exclusions. | Heading checks cover the repository's ATX/plain-text/inline-code forms, including duplicate IDs. Remote URLs, non-Markdown fragments, reference links and other heading syntax remain outside this bounded checker; it is not a general Markdown renderer or legal audit. |
 | Swift models/controllers | Class anchoring/persistence, clock edges, geometry/layout, runtime intent/renewal, landmark deadlines/cancellation/restart, journal retention and volume/media policies. | Standalone executables use WatchKit boundary doubles; they cannot establish watchOS acceptance or physical effects. |
 | Python tooling | Device command failures/retries, journal summaries, build inspection, action/evidence classification and suite result handling. | Device/process boundaries are faked. Test success is not a successful transfer or deployment. |
-| Build/archive | Simulator compilation, website QR decoding, bundled policy/license/website resources, exact reviewed privacy-manifest declarations, and structural inspection of development/distribution archives. Signed export checks inspect the Watch manifest again in the IPA. | Manifest comparison is not an API-usage audit or Apple privacy approval. Unsigned success is not signed distribution, installation or App Store validation. QR decoding is not a physical camera test. |
+| Build/archive | Simulator compilation, website QR decoding, bundled policy/license/website resources and structural inspection of three archives. All three check the Watch privacy manifest. The App Store candidate also checks the iPhone manifest. Signed exports repeat the corresponding manifest checks in the IPA. | Manifest comparison is not an API-usage audit or Apple privacy approval. Unsigned success is not signed distribution, installation or App Store validation. QR decoding is not a physical camera test. |
 | Booted Watch smoke | Runs serially on disposable small/large Watches using the same newest available compatible runtime. Checks saved class/Stop persistence, real running-intent recovery after process replacement, live retirement on timer and media pages, and overdue-class retirement on launch. Fresh journals and persisted values must agree. XCTest checks Count and session controls, taps volume refresh during a count and verifies the count continues at default and maximum text sizes. The journal must show refocus on the same native control. | Screenshots require human review. No swipe/menu interaction, pixel assertion, Crown ownership, phone audio, physical haptics or full-duration WatchKit expiry/renewal is tested. No existing Simulator or physical device is targeted. |
 | Diagnostic tools | Compiles the phone-audio, Watch-audio, native-volume, timeline-clock, diagnostic-share and Now Playing progress probes, plus HubInput, ScreenText, MediaPixels, ControlOutline and the OCR smoke fixture. | Compilation catches SDK and syntax regressions; no simulator boots, UI interactions, audio, sharing or device behavior is tested. |
 | Screen-text smoke | Runs real text recognition on two harmless 324×394 synthetic images containing nine action/navigation labels. Requires exact labels, corroborated fast recognition, raw confidence and expected centers. | Each image has a 20-second deadline plus bounded termination. This checks OCR execution and its output contract, not app rendering, live UI interaction or device state. |
@@ -240,9 +248,10 @@ watchOS 26. No workflow was changed or rerun for this inspection.
 
 ### Selective Swift CodeQL scheduling
 
-`.github/workflows/codeql.yml` owns advanced setup; repository default setup is
-disabled to allow its uploads. Python and Actions retain analysis on every main
-push and pull request. `scripts/codeql-impact.py` selects the expensive Swift job
+The [CodeQL workflow](../.github/workflows/codeql.yml) uses advanced setup.
+Keep repository default setup disabled to allow its uploads. Python and
+Actions run on each push to `main` and each pull request targeting `main`.
+`scripts/codeql-impact.py` selects the Swift job
 for app/resource, dependency, project/configuration, bundled-input and security
 configuration changes. Unknown paths and missing/unusable history scan in full.
 Edits to the CodeQL workflow, its configuration or its routing scripts also select Swift. Both Watch checks and CodeQL compare the PR head with its unique merge base. Pushes use the before and after revisions. When a comparison cannot be resolved, the workflows select the full checks.
@@ -384,17 +393,19 @@ fresh full verification as the recovery path. The
 records the detailed safeguards. Publisher serialization and ordering remain
 separate work in [#24](https://github.com/qayshp/TeachingTimer/issues/24).
 
-The release workflow still separates credential-free verification/rehearsal
-from internal publishing. It supports an immutable dispatch revision and unused
-build number, timed upload/processing, verified test notes, and assignment only
-to the existing Maintainer pilot.
+The release workflow separates verification and rehearsal from publishing.
+App-affecting main pushes and manual `publish` runs produce internal-only
+builds. Manual `store-candidate` runs use production branding and require
+App Store eligibility. Both publishing modes require `main`, use the
+existing Maintainer pilot and leave App Review submission separate.
 [Setup, credentials, reports and resume limits](TESTFLIGHT_PREPARATION.md#automatic-and-manual-github-release).
 
 Release tests use a synthetic API and fake clock for visibility delays, failure,
 timeouts, destination and tester enrollment checks, duplicate-build refusal, idempotent notes/
-groups, metadata-only resume and uncertain-upload handling. A temporary generated
-P-256 key exercises the real CryptoKit JWT helper and independently verifies its
-signature with OpenSSL. Credential tests validate profile identity/expiry and
+groups, metadata-only resume and uncertain-upload handling. On macOS with
+`swiftc` and `openssl` available, a temporary P-256 key exercises the CryptoKit
+JWT helper and OpenSSL verifies the signature. Other environments skip this
+test. Credential tests validate profile identity/expiry and
 cleanup after failure without accessing any real keychain or Apple service.
 These checks do not establish live API permissions, CI signing, Apple processing,
 or physical TestFlight installation.

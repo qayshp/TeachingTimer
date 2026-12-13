@@ -4,6 +4,12 @@ User-facing beta milestones. Build availability and last confirmed installation
 live in [current status](DEVELOPMENT_STATUS.md); these notes do not imply every
 build was installed or passed hardware validation.
 
+## December 12, 2026 — iPhone report handling
+
+- Maintainer **1.0 (261212.1432.88)** checks incoming and saved diagnostic
+  events before displaying a report. Cleanup of old export copies is limited
+  to the app's own export folders. [Companion checks and limits](docs/OPTIONAL_COMPANION.md#report-compatibility).
+
 ## December 11, 2026 — timer volume refresh
 
 - Maintainer **1.0 (261211.2200.87)** keeps the original volume control when

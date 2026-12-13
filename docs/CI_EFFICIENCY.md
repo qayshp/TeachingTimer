@@ -77,8 +77,9 @@ paths and manual force-full behavior are covered by the routing regression cases
 
 ## Implemented: selective Swift CodeQL execution
 
-The tracked `.github/workflows/codeql.yml` replaces GitHub's repository default
-setup. Python and Actions analysis still run on every main push and pull request.
+The [CodeQL workflow](../.github/workflows/codeql.yml) replaces GitHub's
+repository default setup. Python and Actions run on every push to `main` and
+every pull request targeting `main`.
 Swift scans run for production Watch/phone sources and resources, dependency
 manifests, Xcode project/configuration, bundled documents and build metadata,
 CodeQL configuration and routing edits, and unknown inputs. Known non-bundled
@@ -93,12 +94,13 @@ Unavailable Git history selects full analysis. A failed classifier or missing
 output also runs Swift and fails the final workflow result. For pull requests both workflows compare the unique merge base with the PR head. A main-branch change after the fork therefore cannot trigger an unrelated PR build. Pushes compare the two exact tips, including force pushes. Missing history or ambiguous merge bases select full verification. Deleted and renamed app paths participate in both comparisons. A later docs-only main push cannot
 cancel an earlier app scan.
 
-This selects job execution, not Swift source files or queries. Full-target
-Autobuild, default security queries, the default remote threat model and the
-three language categories remain. The scan still builds every production
-target, with no cached build products or source exclusions. Repository default
-setup must stay disabled:
-GitHub otherwise blocks advanced-workflow uploads. The
+Routing selects whether Swift runs. It leaves Autobuild, the default security
+queries, the default remote threat model and the three language categories
+unchanged. The workflow sets no source exclusions and restores no build
+products. Verify platform-specific coverage in the extracted database.
+[The coverage comparison](AUTOMATION.md#selective-swift-codeql-scheduling)
+found iPhone-only branches missing even when all production files appeared.
+Keep repository default setup disabled for advanced-workflow uploads. The
 [migration guide](https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/configure-code-scanning/configuring-advanced-setup-for-code-scanning)
 explains that prerequisite.
 
