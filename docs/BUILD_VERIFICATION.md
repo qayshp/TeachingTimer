@@ -16,7 +16,9 @@ python3 scripts/verify-build.py work/verification-new
 
 This command does not install to physical devices or upload an app. The optional
 Simulator smoke check installs and launches only in its disposable Simulators.
-The Watch Simulator build uses local ad-hoc signing. The three device archives
+The [local check](../DEVELOPMENT_STATUS.md#december-13-fresh-checkout) illustrates
+why a build number alone cannot identify the source. The Watch Simulator
+build uses local ad-hoc signing. The three device archives
 are unsigned. Each archive uses temporary Derived Data in its own output
 directory so concurrent rehearsals cannot clean each other's build files.
 Build logs stay in that directory even on failure. Verification records the

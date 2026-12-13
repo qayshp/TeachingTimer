@@ -33,6 +33,22 @@ answer different questions.
   exercised synthetic files. Earlier [physical deliveries](docs/OPTIONAL_COMPANION.md#later-physical-delivery--november-12)
   used other builds. Upgrade and interruption coverage remains incomplete.
 
+## December 13 fresh checkout
+
+A clean clone at [`6e6d938`](https://github.com/qayshp/TeachingTimer/commit/6e6d938b543b3c385d0187519f5a879eb7ec7221)
+had the same app and tooling as `299afd3`. On this Mac with Xcode 27.2
+(27B52) and Python 3.9.6, all 16 [default verification stages](docs/BUILD_VERIFICATION.md#local-verification)
+passed, including both Simulator builds and three unsigned archives.
+No Simulator was booted. All three archives recorded the checked-in build
+number **41** and the new source revision. The [release workflow](docs/TESTFLIGHT_PREPARATION.md#automatic-and-manual-github-release)
+overrides that number. Match the revision and distribution record before
+identifying any local artifact as a historical release.
+
+A separate reviewer resumed from the README and ran the [#27 failure tests](docs/README.md#resume-work).
+The first proposed command missed those cases. The corrected command passed
+all six, including preservation of delayed journal evidence. This exercise
+did not access devices, sign for distribution or upload.
+
 ## What to preserve and investigate
 
 - The Watch owns the class, runtime and Count. It can teach without the
