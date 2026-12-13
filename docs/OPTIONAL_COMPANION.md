@@ -41,6 +41,28 @@ The receipt message names **Saved report** rather than relying on above/below.
 Connection activity is shown newest first on both devices, retaining the latest
 20 entries in arrival order even if the wall clock changes.
 
+## Report compatibility
+
+[Watch and phone transport](../TeachingTimer/DiagnosticCompanion.swift)
+uses `diagnostics-v2` for a phone request with a UUID. The Watch also accepts
+legacy v1 requests. Transferred files still use kind `diagnostics-v1` and
+schema 1. A valid late or Watch-initiated report can replace the saved report
+without completing a different pending phone request. Verify both the phone
+and Watch build during upgrades.
+
+Keep [report filtering](../TeachingTimer/DiagnosticReport.swift),
+[shared validation](../TeachingTimer/DiagnosticReportFormat.swift) and
+[inbox checks](../Tests/DiagnosticRequestChecks.swift) aligned. Review each
+new field for privacy before including it. Test using synthetic reports.
+
+On December 12, source `03c7625` passed three local inbox checks on an
+iPhone 18 Pro Simulator, iOS 27.2 (24B8117). An invalid current report
+with an older report present showed no report. Removing the invalid file
+allowed migration of the seven-event older report. A valid current file
+then showed its one event. App sources were unchanged in `299afd3`.
+This was a private storage fixture. The portable checks above exercise the
+contract without recreating that UI run, WatchConnectivity or Mail delivery.
+
 ## Later physical delivery — November 12
 
 The owner prepared a report on the Watch, sent it to the phone and emailed it
@@ -103,7 +125,7 @@ Reference: https://developer.apple.com/documentation/technotes/tn3157-updating-y
 ## Maintainer TestFlight pilot — November 8
 
 **1.0 (261108.1359.32)** from PR #29 revision `3f20c2577a828563661a173870b113a68eb32cc0`
-is available to the Maintainer pilot. [Release run 42527911603](https://github.com/qayshp/TeachingTimer/actions/runs/42527911603)
+was available to the Maintainer pilot. [Release run 42527911603](https://github.com/qayshp/TeachingTimer/actions/runs/42527911603)
 verified a clean source checkout, all 15 Swift suites / 277 Python tests, ten
 lifecycle launches each on watchOS 27.2 SE 3 40 mm and Ultra 4 49 mm, helper
 builds and both archive paths. Signing/export and Apple processing passed;
@@ -119,6 +141,13 @@ physical installation, transfer, email receipt and upgrade preservation were
 unverified. The later physical result is recorded below.
 
 ## Connection and mail follow-up — November 11
+
+During the upgrade, TestFlight on the phone showed `261108.1359.32` while
+the Watch About page still showed `261106.1118.29`. Both TestFlight entries
+offered Open and launched on different devices. The owner reported matching
+versions after reinstalling on the Watch. The cause is unknown. Check both
+build labels before diagnosing reachability. Preserve data before considering
+a reinstall.
 
 A physical build-32 report reached the support mailbox through the iPhone mail
 composer: valid schema-1 JSON, 58,129 bytes and 85 events. This confirms one
@@ -146,7 +175,7 @@ transport refusal, and preparation-before-queue ordering.
 
 ## Maintainer follow-up release — November 11
 
-**1.0 (261111.1849.33)** is available to Maintainers from source
+**1.0 (261111.1849.33)** was available to Maintainers from source
 `ee83fb446e4b2e70d79a1ce4ed522d8493fb551d`.
 [Release run 43144012103](https://github.com/qayshp/TeachingTimer/actions/runs/43144012103)
 passed 16 Swift suites, 277 Python tests, repository/QR/helper checks, the booted
@@ -154,7 +183,7 @@ SE 3 40 mm and Ultra 4 49 mm lifecycle matrix, and unsigned archive checks.
 Signed archive/export/upload passed. Apple processing was VALID; testing notes,
 Maintainer group membership and IN_BETA_TESTING were read back. Availability was
 confirmed at 19:14:05 PST, approximately 97 seconds after upload completed.
-The temporary branch release allowance was removed; only main remains allowed.
+After removal of the temporary branch release allowance, only main was allowed.
 No physical installation or new-build delivery test was performed by the agent.
 At that November 11 checkpoint, PR #29 was unmerged; it subsequently merged on
 November 12. Recheck both installed version labels after updating. Use

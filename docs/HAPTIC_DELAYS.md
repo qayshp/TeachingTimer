@@ -15,7 +15,8 @@ Build 14 keeps lateness as diagnostic information, not a run-wide stop condition
 - A group, or its remaining pulses, is skipped if it can no longer fit before
   the next landmark or the original 64.8-second completion. Later groups are
   still attempted. A long suspension cannot produce a burst of obsolete counts.
-- Stop, End class, and replacement with a new class still cancel pending work.
+- Stop count, End class and replacement with a new class cancel pending work.
+  Stop session alone preserves the class and any active Count.
   Generation guards prevent old pending pulses leaking into a fresh count.
 - Visual-only mode, the 60-second arc, and its original 64.8-second lifetime
   remain unchanged. A delayed OS completion callback can still arrive later.

@@ -17,7 +17,8 @@ capture procedure. A generic timeout alone cannot identify this failure.
 
 ## Capture another developer-tunnel failure for Apple
 
-For a supervised reproduction, install the requested profile in advance using
+Arrange device access, any profile installation and the scope of collection
+with the owner first. For a supervised reproduction, prepare the profile using
 [Apple's CoreDevice instructions](https://developer.apple.com/feedback-assistant/profiles-and-logs/).
 Find CoreDevice Framework for the relevant platforms and record which profiles
 were actually installed. A profile only affects subsequent logging. On
@@ -50,8 +51,11 @@ as a comparison. Record its outcome and time even if the retry also fails.
 
 Before attaching anything, test the archive and inventory its host, Watch and
 iPhone members. List missing or separately collected parts and the incident
-times they cover. Send complete private evidence through Feedback Assistant.
-Reference FB25329139 if filing a new report after closure.
+times they cover. Collection permission covers local evidence only. Before
+submitting through Feedback Assistant, obtain the owner's approval for the
+final text and exact attachments. Use FB25329139 for tunnel failures and
+FB25850088 for the mounted-image metadata error. Reference the original
+report if a new filing is needed after closure.
 
 ## macOS authorization during device capture
 

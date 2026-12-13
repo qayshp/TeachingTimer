@@ -68,11 +68,16 @@ helped. A short description or cropped screenshot is enough. The
 
 ## Build and contribute
 
+Start with [project constraints](AGENTS.md), [current source, builds and
+verification](DEVELOPMENT_STATUS.md), then [resume work by task](docs/README.md#resume-work).
+The [contributor guide](CONTRIBUTING.md#which-checks-to-run) lists setup and
+checks for each kind of change, including checks that run without Xcode.
+
 Use Xcode with the watchOS 26 SDK or newer. Open `TeachingTimer.xcodeproj`,
 choose **TeachingTimer** and a Watch simulator, and run. Select the newest
-compatible runtime under the [Simulator policy](AGENTS.md). If building for
-your own physical Watch, configure your development team and bundle identifier
-before signing.
+compatible runtime under the [Simulator policy](AGENTS.md#simulator-runtime-policy).
+For your own physical Watch, configure your development team and bundle
+identifiers before signing.
 
 For clean, committed source, run the checks, Simulator builds, and unsigned
 archive rehearsals together:
@@ -81,8 +86,7 @@ archive rehearsals together:
 python3 scripts/verify-build.py work/verification-new
 ```
 
-The [contributor guide](CONTRIBUTING.md) lists narrower checks and setup. The
-[automation map](docs/AUTOMATION.md) distinguishes CI, interactive Simulator,
+The [automation map](docs/AUTOMATION.md) distinguishes CI, interactive Simulator,
 and physical tests. Browse the [documentation index](docs/README.md),
 [roadmap](docs/ROADMAP.md), and [publishing gates](docs/PUBLISHING_READINESS.md)
 for ongoing work.

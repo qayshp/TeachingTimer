@@ -7,6 +7,11 @@ procedure and dated upload milestones. The
 delivery without a developer connection. The timing of automatic updates on
 the Watch remains unverified.
 
+For a build check, start with [local preparation](#rehearsal-and-signed-preparation).
+For a release, use the [GitHub workflow](#automatic-and-manual-github-release).
+If an upload was interrupted, check the [saved release report](#timing-errors-and-resume)
+before retrying. The dated pilot entries below describe their original builds.
+
 ## November 2 external submission checkpoint
 
 On November 2, 2026, **build 37 was submitted for the first external Beta App
@@ -67,44 +72,59 @@ The optional iPhone app replaced the stub in PR #29 and kept its bundle ID.
 
 ## Rehearsal and signed preparation
 
-Unsigned CI/local check (no account access):
+Run from the repository root on a Mac with the
+[build prerequisites](BUILD_VERIFICATION.md#local-verification). Unsigned
+rehearsals need no account access. These two commands check the beta and
+production packages respectively.
 
 ```sh
 sh scripts/prepare-testflight.sh work/testflight-rehearsal-new
+sh scripts/prepare-testflight.sh --app-store-candidate work/store-rehearsal-new
 ```
 
-Signed, local internal-only export (permits automatic provisioning):
+For signed exports, choose one audience below. You need access to the
+project's Apple Developer team and a clean, committed checkout. Xcode can
+update provisioning. Set the shell variable `BUILD_NUMBER` to an unused
+positive integer or `YYMMDD.HHmm.sequence`. Without `--build-number`, local
+preparation uses the checked-in build number, which may already be in use.
 
 ```sh
-sh scripts/prepare-testflight.sh --signed work/testflight-pilot-new
+# Internal-only TestFlight export.
+sh scripts/prepare-testflight.sh --signed --build-number "${BUILD_NUMBER:?}" \
+  work/testflight-pilot-new
 ```
-
-Signed, local export eligible for external TestFlight review (explicit opt-in):
 
 ```sh
-sh scripts/prepare-testflight.sh --signed --external-eligible work/testflight-public-new
+# Alternative beta export eligible for external TestFlight review.
+sh scripts/prepare-testflight.sh --signed --external-eligible \
+  --build-number "${BUILD_NUMBER:?}" work/testflight-public-new
 ```
 
-`--external-eligible` requires `--signed`. Omitting it preserves the internal-only
-default. It changes the export audience, not application behavior; it does not
-submit review, invite testers or create a link.
+`--external-eligible` requires `--signed` and retains the
+beta branding. The separate `--app-store-candidate` option selects the
+`TeachingTimerAppStore` scheme with production branding. Its signed export
+also permits external distribution. The two options are mutually exclusive.
+Neither submits for review, invites testers or creates a link.
 
 All modes require a new output directory and preserve logs and `readiness.json`.
 The signed path archives with the separate scheme, verifies Watch resources and
 matching symbols, then asks Xcode for an App Store Connect export. The export is
-marked **TestFlight Internal Only** by default; the explicit external option
-sets `testFlightInternalTestingOnly` to false. Both retain the explicit build
-number and include symbols. Embedded profiles/signatures and exact identities are
-checked; an expired, wildcard, development, device-limited or enterprise profile
-is not accepted as a TestFlight export. None of these commands uploads or installs.
+marked **TestFlight Internal Only** by default. Either audience option above
+sets `testFlightInternalTestingOnly` to false. All signed exports keep the
+requested build number and include symbols. Export checks cover profiles,
+signatures, entitlements and identities for the iPhone app, Watch app and
+complication. They reject expired, wildcard, development, device-limited
+and enterprise profiles. None of these commands uploads or installs.
 Private builds, provisioning material and raw logs remain in ignored `work/`.
 
-From build-32 tooling, archive inspection and the exported IPA must both contain
-the expected Watch privacy manifest: no tracking or declared collection, plus
-the reviewed UserDefaults and system-boot-time reasons. Missing, malformed,
-duplicate or unexpected declarations fail the check. This is a package-policy
-consistency check, not an API-usage audit or Apple privacy approval. The previously
-exported build 31 already passes it; no privacy defect was found in that artifact.
+Both the archive and exported IPA must contain the expected Watch privacy
+manifest, with tracking off, no declared collection and the reviewed defaults
+and system-boot-time reasons. The App Store candidate also checks the
+[iPhone manifest](../PhoneSupport/PrivacyInfo.xcprivacy) at both stages.
+Missing, malformed, duplicate or unexpected declarations fail the check.
+Package checks alone cannot establish actual API usage or Apple approval.
+The original Watch check was added in build 32. The exported build 31
+already passed it.
 
 Signed preparation requires a clean Git checkout, including untracked source.
 It records the full commit in the binary and rechecks the checkout after archive,
@@ -112,9 +132,9 @@ before export. A changed HEAD, new edits or mismatched archive revision stops th
 export. Ignored private build outputs are allowed. Unsigned rehearsals still
 support work in progress; neither mode stages or commits files automatically.
 
-Build 29 declares `ITSAppUsesNonExemptEncryption = NO` in both payloads, and
-package checks require the actual plist Boolean. The source has no custom or
-third-party cryptography; it relies on Apple system services. Reassess this
+Build 29 declared `ITSAppUsesNonExemptEncryption = NO` in its two payloads.
+Current package checks require the plist Boolean in all three payloads.
+The app relies on Apple system services for cryptography. Reassess this
 declaration if dependencies or data-transfer behavior change. See Apple's
 [export-declaration key](https://developer.apple.com/documentation/bundleresources/information-property-list/itsappusesnonexemptencryption)
 and [export-compliance guidance](https://developer.apple.com/documentation/Security/complying-with-encryption-export-regulations).
@@ -454,10 +474,10 @@ and display names, and requires Apple to report the build as App Store eligible.
 It assigns the candidate only to the Maintainer pilot, where the exact build
 can be tested before it is selected for App Review.
 
-For a local unsigned production archive, run
-`python3 scripts/prepare-testflight.py work/store-rehearsal --app-store-candidate`
-with a new output directory. App Review and manual release take place separately
-in App Store Connect. Main-branch pushes and ordinary manual `publish` use
+For a local unsigned production archive, use the
+[production rehearsal](#rehearsal-and-signed-preparation). App Review and
+manual release take place separately in App Store Connect.
+Main-branch pushes and ordinary manual `publish` use
 the muted teal beta icons for the internal-only build. An App Store candidate
 uses the orange production icons when installed from TestFlight. See
 [the icon variants](DISTRIBUTION_METADATA.md#bundled-asset-provenance).
@@ -521,14 +541,18 @@ context. Do not copy an arbitrary branch into a privileged default-branch job;
 that can expose default-branch caches even when no signing secret is supplied.
 
 - **Rehearsal** is the default. It runs checks and creates a real unsigned
-  distribution archive with the requested build number. It needs no credentials,
-  never calls the App Store Connect API and does not assign a group. Its status is explicitly
-  `rehearsal_complete`, never `available`.
+  distribution archive with the requested build number. It uses the workflow's
+  GitHub token for timing data but needs no Apple credentials. It never calls
+  the App Store Connect API or assigns a group. Success is `rehearsal_complete`.
 - **Publish** uses the protected `testflight-maintainer` environment. It validates
   the app and existing internal group, rejects an already-used build number,
   signs/exports an internal-only package, uploads it, polls Apple, saves/verifies
   What to Test, assigns only Maintainer pilot and verifies `IN_BETA_TESTING`.
   It never creates/invites testers, enables a public link or submits App Review.
+- **Store-candidate** uses the same protected environment and pilot, verifies
+  the production package and requires `APP_STORE_ELIGIBLE` from Apple.
+  [Selecting this build for review](PUBLISHING_READINESS.md#submit-and-release)
+  is a separate step.
 
 The hosted `xcode-27` runner explicitly selects Xcode 27.2 and records its actual
 version/build. GitHub's published image may differ from the local Mac; a missing
@@ -543,9 +567,15 @@ does not exercise their audio, sharing or UI behavior.
 
 ### One-time credentials
 
-Create the GitHub environment **testflight-maintainer**, restricted to workflow
-runs from `main`. Keep the separate rehearsal environment free of credentials.
-The publishing environment needs these secrets:
+These settings are specific to this project's release workflow.
+[Signing setup](../scripts/ci-signing.py) checks the team's three bundle IDs.
+The [publisher](../scripts/testflight-release.py) checks a specific App Store
+Connect app and internal group. Changing a fork's secrets alone cannot
+redirect publishing to a different app.
+
+Restrict **testflight-maintainer** to runs from `main`. Keep
+**testflight-rehearsal** free of signing and Apple API secrets. Only the
+publishing environment needs the following secrets.
 
 | Secret | Value |
 | --- | --- |
@@ -557,14 +587,6 @@ The publishing environment needs these secrets:
 | `CONTAINER_PROFILE_BASE64` | Base64 App Store profile for `net.qays.TeachingTimer` |
 | `WATCH_PROFILE_BASE64` | Base64 App Store profile for `net.qays.TeachingTimer.watchkitapp` |
 | `COMPLICATION_PROFILE_BASE64` | Base64 App Store profile for `net.qays.TeachingTimer.watchkitapp.complications` |
-
-The watch-face launcher adds a third signed payload inside the Watch app. Before
-publishing that candidate, register the extension identifier, create its explicit
-App Store provisioning profile using the existing CI distribution certificate,
-and store it as `COMPLICATION_PROFILE_BASE64` in the protected publishing
-environment. A new certificate is not required. Source support and unsigned
-verification do not establish that this profile or a signed release is ready;
-see [current status](../DEVELOPMENT_STATUS.md).
 
 Use an App Manager team API key for TestFlight metadata/distribution. Team keys
 have role-level access across the account's apps; the release client additionally
@@ -595,10 +617,10 @@ needed by normal pull-request verification.
 
 ### Timing, errors and resume
 
-New runs keep reports separate by attempt. Look for
-`testflight-checks-RUN_ID-ATTEMPT` on manual verification or
-`reused-watch-verification-RUN_ID-ATTEMPT` on automatic releases. The
-`testflight-release-RUN_ID-ATTEMPT` artifact contains `summary.md` and
+Reports are separate by attempt. The workflow requests 14 days of retention
+for `testflight-checks-RUN_ID-ATTEMPT` on manual verification or
+`reused-watch-verification-RUN_ID-ATTEMPT` on automatic releases. It requests
+30 days for `testflight-release-RUN_ID-ATTEMPT`, which includes `summary.md` and
 `release.json` with source/build identity, local IPA digest, UTC stage timestamps,
 monotonic durations, archive/export substeps, polling observations and final
 verified status. GitHub dispatch/job times and Xcode identity are recorded too.
@@ -617,20 +639,27 @@ means first observed server-side readiness after notes/group readback; it is not
 an exact server transition, client refresh, Watch download or installation time.
 Apple failure/compliance states stop the release visibly. A 404 from the specific
 Maintainer build-assignment POST just after processing is retried within the
-existing deadline, with membership rechecked before each write. Destination GET
-failures, authentication errors and other mutation errors still stop immediately.
+existing deadline, with membership rechecked before each write. The client
+retries GET requests on HTTP 429 or server errors up to three times. A
+destination GET 404, authentication error or other failed write stops the run.
 The November 12 observed assignment failure recovered through metadata-only
 resume; tests now cover that narrow retry. No processing timeout or failed
 request is reported as success.
 
-An interrupted or failed upload is never blindly repeated. The report preserves
-whether the upload command actually succeeded. After a successful upload, the
-CLI can resume metadata using a downloaded `release.json`, the same source/build/
-notes, and API credentials; the private IPA/signing keys are not needed again:
+After a successful upload, the CLI can resume testing notes and pilot
+assignment without the IPA or distribution signing keys. Verify that
+`release.json` records `uploadStartedAt`, `uploadCommandSucceededAt` and
+`localExportSHA256`. Keep the original report and use a private working copy
+of the directory containing `release.json` as `--output`. The command updates
+that copy and can write metadata in App Store Connect.
+
+Use the exact clean source commit, the saved `notes.txt` and the build number
+from `identity.build` as `BUILD_NUMBER`. For a `store-candidate` release,
+add `--app-store-candidate` to match the saved mode.
 
 ```sh
 python3 scripts/testflight-release.py --resume \
-  --source /path/to/clean-reviewed-checkout --build-number 42 \
+  --source /path/to/clean-reviewed-checkout --build-number "${BUILD_NUMBER:?}" \
   --notes-file /private/path/notes.txt --output /private/path/saved-release-report
 ```
 
@@ -667,9 +696,12 @@ No older toolchain was silently selected.
 
 For the signed live test, branch `codex/testflight-live-validation` at
 `190e0738b82d03b9a24c9e9192a3ff86badafab8` combines layout source `76a1544`
-with the merged automation. Its application implementation is unchanged from
-build 41; the requested build-number override is 42. The layout and media draft
-PRs remain separate and unmerged. All 162 Python tests, 13 Swift suites,
+with the merged automation and a build-number override of 42. Its
+`TeachingTimer/` and `TeachingTimer.xcodeproj/` trees match
+[build 41](#build-41-maintainer-layout-pilot) at `30df065a33e8`, including
+the layered dial. [PR #18](https://github.com/qayshp/TeachingTimer/pull/18)
+changed the media timeline later that day in `2e02452`.
+All 162 Python tests, 13 Swift suites,
 repository checks and actionlint passed for this integration. Normal future
 publishing requires reviewed app changes on `main`; this branch was allowed only
 for the bounded bootstrap test.
@@ -736,14 +768,15 @@ tests. Those source/processing results do not establish physical installation.
 
 The owner later reported updating through TestFlight and successful Utility
 Teaching Timer/Now Playing launchers, followed by a class where everything used
-worked. The exact installed build was not independently read, and live song
-progress was not compared. [Current status](../DEVELOPMENT_STATUS.md) preserves
-that distinction from the latest parsed build-39 physical report.
-
+worked. That observation did not identify the exact installed build or compare
+live song progress. The [November 12 diagnostic report](VOLUME_INCIDENT_2026-11-12.md)
+identified Watch build `261112.0232.39`. A separate
+[November 13 report](VOLUME_INCIDENT_2026-11-13.md) confirmed physical use of
+`261113.1031.57` and documented the evening volume incident.
 
 ## November 13, 2026 — consistency release
 
-[Release run43532670947](https://github.com/qayshp/TeachingTimer/actions/runs/43532670947)
+[Release run 43532670947](https://github.com/qayshp/TeachingTimer/actions/runs/43532670947)
 completed automatic exact-source verification reuse, signed three-payload
 archive/export, upload, Apple `VALID`, notes/group readback and Maintainer
 `IN_BETA_TESTING` for **1.0 (261113.1613.59)** at source `5ef55b902ea9`.

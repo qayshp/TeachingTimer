@@ -14,7 +14,7 @@ their original evidence limits.
 Later in the same review, hosted watchOS 26.5 testing rejected an **awake**
 relaunch despite both readiness gates reporting active. This distinct case is
 [#27](https://github.com/qayshp/TeachingTimer/issues/27), not evidence that a
-dimmed Start bypassed the corrected guard. See the [current review](ISSUE_REVIEW_2026-11-06.md#new-awake-relaunch-failure-caught-by-hosted-testing).
+dimmed Start bypassed the corrected guard. See the [November 6 review](ISSUE_REVIEW_2026-11-06.md#new-awake-relaunch-failure-caught-by-hosted-testing).
 
 Build 6 fixes the gap between persisted class timing and process-local runtime
 state. Previously, a force-close retained `ClassContext` but discarded
@@ -28,16 +28,24 @@ session. Repeated foreground transitions could not repair that missing intent.
 class's exact initial Start timestamp. Editing the scheduled start or duration
 does not change that identity.
 
-- `running`: a new class or explicit Resume requests a session. Relaunch arms
+- `running`: a new class or explicit session start requests runtime. Relaunch arms
   one recovery attempt. From build 31, automatic recovery waits until the
   recorded SwiftUI scene and native application both report active.
 - `stopped`: explicit Stop is persisted before invalidation, including while
   startup is pending. Returning or recreating the process does not undo Stop.
-- `manualRecovery`: a non-renewable failure requires explicit Resume. Repeated
+- `manualRecovery`: a non-renewable failure requires manual action. Repeated
   appearance/scene events and relaunches do not create an automatic retry loop.
 
-The session object itself is never persisted or reused. Existing expiration and
-foreground-loss renewal rules still apply. An actual `didStart` callback is
+A saved class does not restore a WatchKit object after process exit.
+[The session action](../TeachingTimer/ExtendedRuntimeController.swift) reads
+**Start session** without a recorded start in the current process, or **Resume
+session** when a prior start is known and runtime is inactive. **Stop session**
+leaves the schedule and Count intact. Replacing a class cancels Count and
+requests runtime, which can keep an already active session. Schedule edits
+preserve the original class identity. [The editor](../TeachingTimer/ClassControlsView.swift)
+rejects expired drafts or edits for a class that has since changed.
+
+Expiration and foreground-loss renewal rules still apply. An actual `didStart` callback is
 required before reporting successful recovery. Automatic recovery continues to
 respect `renewalPolicy`; it does not run under `userInitiated` policy.
 

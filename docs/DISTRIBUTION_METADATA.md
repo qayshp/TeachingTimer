@@ -116,8 +116,10 @@ media/volume defects and recovery limits are listed in the [issue map](ISSUE_TRA
 The initial November 2 inventory now covers the listed source paths and the
 [Watch](../TeachingTimer/PrivacyInfo.xcprivacy) and [phone](../PhoneSupport/PrivacyInfo.xcprivacy)
 privacy manifests, including the December 12 review of temporary exports.
-Artifact checks verify the declarations in the archive and IPA. This
-inventory does not cover every framework API or settle App Store disclosures.
+For the [App Store candidate](TESTFLIGHT_PREPARATION.md#rehearsal-and-signed-preparation),
+archive and IPA checks verify both manifests. Regular TestFlight preparation
+checks only the Watch manifest at those stages. This inventory does not cover
+every framework API or settle App Store disclosures.
 
 | Inspected use / data | Source evidence | Declaration or decision boundary |
 | --- | --- | --- |
@@ -299,10 +301,13 @@ The saved class schedule is separate from its mindfulness extended-runtime
 session. Classes last 60 or 75 minutes; a class retires 30 minutes after its
 scheduled end. Stopping the runtime retains class timing.
 
-The prototype currently attempts automatic runtime replacement only after the
-old session's invalidation is confirmed, and only when native application and
-SwiftUI scene state are active. After an expiration warning, it can invalidate
-the old session during the final 20 seconds and then attempt replacement.
+In the same process, automatic renewal waits for invalidation of a running
+session. It handles expiration, loss of frontmost status and narrowly
+[qualified expiration cases](../TeachingTimer/RuntimeRenewalRules.swift),
+including a possible early handoff during the final 20 seconds after a
+warning. On process relaunch, [saved running intent](RUNTIME_RECOVERY.md#saved-intent)
+for that class can arm one recovery attempt. Both automatic paths require
+active application and SwiftUI scene state and respect an explicit Stop.
 An explicit-renewal policy exists in code, but there is no user-facing policy
 switch. Manual Start/Resume session remains available. Renewal and 1 Hz wrist-down updates
 are not guaranteed.

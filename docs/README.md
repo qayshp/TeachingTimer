@@ -1,11 +1,67 @@
 # Documentation map
 
-This index separates current guidance from dated evidence. Start with
-[Teaching Timer's overview](../README.md),
-[current build and verification status](../DEVELOPMENT_STATUS.md), and the
-[active roadmap](ROADMAP.md). The physical teaching checkpoint and the newest
-Simulator candidate are different artifacts; a successful build is not an
-installation or a physical-device test.
+For teaching, start with the [overview](../README.md) and the
+[public beta guide](TESTER_GUIDE.md). For development, read the short
+[project constraints](../AGENTS.md), then [current status](../DEVELOPMENT_STATUS.md).
+Use the sections below as a reference. Dated reports describe their original
+builds and can contain obsolete procedures.
+
+## Resume work
+
+1. Use a Git checkout of [TeachingTimer](https://github.com/qayshp/TeachingTimer).
+   Run from its root. Check local changes before switching branches or building.
+
+   ```sh
+   git status --short --branch
+   git rev-parse HEAD
+   git log -5 --oneline
+   git remote -v
+   git ls-remote --symref origin HEAD
+   ```
+
+   The upstream branch at last review was `main`. Substitute the upstream
+   remote if `origin` is a fork. If offline, label the revision local.
+   With network access, use `git fetch origin main` and compare work with
+   `git log --oneline --left-right FETCH_HEAD...HEAD`. Check the actual
+   diff as squashed patches may already be present. Preserve concurrent edits.
+2. Compare [pull requests](https://github.com/qayshp/TeachingTimer/pulls),
+   [issues](https://github.com/qayshp/TeachingTimer/issues),
+   [Actions](https://github.com/qayshp/TeachingTimer/actions) and
+   [releases](https://github.com/qayshp/TeachingTimer/releases) with
+   [status](../DEVELOPMENT_STATUS.md). Match the exact revision and jobs run,
+   including skipped checks. A PR test merge can differ from the branch tip.
+   Record TestFlight access and Watch installation separately.
+3. Choose the highest [roadmap item](ROADMAP.md#next-work) whose prerequisites
+   are available. Run the [baseline checks](../CONTRIBUTING.md#which-checks-to-run)
+   before editing.
+
+**Example without a device — [#27](https://github.com/qayshp/TeachingTimer/issues/27).**
+Start with the [smoke runner](../scripts/simulator-smoke.py) and
+[failure tests](../Tests/test_smoke_lifecycle.py).
+
+```sh
+python3 -m unittest discover -s Tests -p 'test_smoke_lifecycle.py' -k FailedLaunchReportChecks -v
+```
+
+The synthetic cases must keep the first failure even if a later journal
+flush reveals a fallback. For a real [booted Watch run](AUTOMATION.md#booted-watch-smoke-check),
+compare `running-restored` (seeded launch) with `running-recovered` (after
+terminating the running app). Inspect each size's `smoke.json` for
+`failureStage` and, when present, `runtimeFailure`. Compare `failure-*` with
+`failure-final-*` before attributing a cause. Passing harness tests cannot
+resolve the watchOS rejection.
+
+| Task | Start here | Preserve or verify |
+| --- | --- | --- |
+| Clock, class and Count | [App root](../TeachingTimer/TeachingTimerApp.swift), [page ownership](../TeachingTimer/ContentView.swift), [clock](../TeachingTimer/SharedClockPage.swift), [Count](../TeachingTimer/LandmarkController.swift), [time tests](TIME_EDGE_TESTS.md) | The page owner keeps class and Count above both tabs. Use actual wall time when retiring a class. A projected dial frame may be in the future. Test class edits, cancellation and relaunch. |
+| Runtime and relaunch | [Controller](../TeachingTimer/ExtendedRuntimeController.swift), [saved intent](RUNTIME_RECOVERY.md), [invariants](RUNTIME_INVARIANTS.md) | Distinguish a saved schedule, renewal intent and a native start callback. Keep first-failure evidence. |
+| Volume or frozen progress | [Native adapter](../TeachingTimer/CompanionVolumeControl.swift), [focus state](../TeachingTimer/VolumeRefreshState.swift), [media policy](../TeachingTimer/MediaReloadPolicy.swift), [supervised tests](PHYSICAL_MEDIA_TEST_PLAN.md) | Separate missing commands, incorrect writes and frozen pixels. Keep [retained refocus](VOLUME_CONTROL_RECOVERY.md#retained-control-after-refresh--december-11) and immediate return from media. |
+| Report transfer | [Companion contract](OPTIONAL_COMPANION.md#report-compatibility), [request checks](../Tests/DiagnosticRequestChecks.swift), [privacy](PRIVACY.md) | Test synthetic input and interruptions. Transfer, composition and receipt are separate. |
+| CI and publishing | [Routing](AUTOMATION.md), [build evidence](BUILD_VERIFICATION.md), [distribution](TESTFLIGHT_PREPARATION.md) | Compare the jobs selected with the changed inputs. Start with unsigned checks. Confirm scope before a main push or release. |
+
+[Private evidence](LOCAL_ARTIFACTS.md#when-evidence-is-missing) is optional for
+ordinary work. Coordinate device use, account access and distribution with the
+maintainer. Do not replay archived commands against someone's hardware.
 
 ## Using and contributing
 
@@ -18,7 +74,7 @@ installation or a physical-device test.
 | [Privacy](PRIVACY.md) | Local storage, retention and diagnostic sharing boundaries. |
 | [Contributor guide](../CONTRIBUTING.md) | Repository layout, behavior boundaries and maintenance rules. |
 | [Teaching checkpoint](TEACHING_CHECKPOINT.md) | Preserved build 16 provenance and private recovery artifacts. |
-| [Active roadmap](ROADMAP.md) | Completed work and remaining Simulator, physical and distribution gates. |
+| [Active roadmap](ROADMAP.md) | Agreed ordering, acceptance criteria and work awaiting external evidence. |
 | [Changelog](../CHANGELOG.md) | Concise user-facing beta milestones. |
 
 ## Building and testing
@@ -54,7 +110,6 @@ overrides, exact-source handoff and preview commands.
   and [December USB-C volume drops](APPLE_FEEDBACK.md#december-4-usb-c-volume-drops).
 - [Retained-control refresh](VOLUME_CONTROL_RECOVERY.md#retained-control-after-refresh--december-11)
   and [matched wake and swipe timing plan](PHYSICAL_MEDIA_TEST_PLAN.md#timing-the-embedded-controls).
-
 
 - [November 13 consistency review](CONSISTENCY_REVIEW_2026-11-13.md): menu and
   support wording, current versus historical documentation, report contracts,
@@ -144,6 +199,23 @@ image as the current build or infer successful audio/haptics from visible contro
   update/relaunch, journal access and remaining validation boundaries.
 - [Distribution metadata draft](DISTRIBUTION_METADATA.md): review before broader distribution.
 
+## Milestone review
+
+For a release, a change of maintainers or a substantial architecture change,
+extend the [ordinary maintenance rules](../CONTRIBUTING.md#documentation-maintenance).
+
+1. Compare the upstream tree, unmerged work and recent decisions with the issue
+   map and roadmap. Look for equivalent patches before reviving experiments.
+2. Trace each changed claim to code, test, original observation or a specific
+   build receipt. Separate hypotheses from measurements. Keep corrections
+   beside earlier evidence and link the replacement for an obsolete procedure.
+3. Check public instructions against the build testers can actually obtain.
+   Reconcile status and release records, including failures and skipped checks.
+   Keep sensitive evidence private and record what can still be requested.
+4. Have a fresh reader follow the entry points in a clean checkout. Run the
+   documented checks, verify links and leave a next task with a clear success
+   condition. Record which commands were inspected only and which were run.
+
 ## Historical archive
 
 These records preserve past decisions and results rather than define current
@@ -154,6 +226,7 @@ behavior:
 - [Verification through build 25](history/VERIFICATION_THROUGH_BUILD_25.md)
 - [Verification through build 16](history/VERIFICATION_THROUGH_BUILD_16.md)
 - [Roadmap batches 17–21](history/ROADMAP_BATCHES_17_TO_21.md)
+- [Selected checkpoints through build 87](history/STATUS_THROUGH_BUILD_87.md)
 - [Status checkpoints through build 37](history/STATUS_THROUGH_BUILD_37.md)
 - [Earlier roadmap through build 37](history/ROADMAP_THROUGH_BUILD_37.md)
 

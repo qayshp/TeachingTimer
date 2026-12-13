@@ -6,7 +6,59 @@ Apple’s workout sample, while Apple’s standalone Now Playing app advanced on
 same playback. Apple received the comparison and a Watch sysdiagnose under
 FB25379883. Use the [minimal probe and comparison](MEDIA_PROGRESS_INCIDENT_2026-11-19.md)
 when checking a new watchOS version. For the separate timer-volume drop, use
-the [Control A and Isolated B comparison](ROADMAP.md#next-work).
+the [Control A and Isolated B comparison](#timer-volume-comparison).
+The [roadmap](ROADMAP.md#next-work) sets priorities. Arrange each physical
+session with the owner first. No unattended test is scheduled.
+
+## Timer volume comparison
+
+**Question for [#3](https://github.com/qayshp/TeachingTimer/issues/3).** Does
+moving the retained volume host outside the one-second drawing subtree prevent
+an incorrect first write while preserving immediate response? The merged
+[`ContentView`](../TeachingTimer/ContentView.swift) already isolates the
+*media page* (#18). [Draft #33's design](https://github.com/qayshp/TeachingTimer/blob/219d6367b7ddc0e9461736d2f4f861fe423f4359/docs/VOLUME_HOST_ISOLATION.md)
+also moves the timer's volume view and static controls. It keeps the native
+companion adapter and focus rules. Other layout and redraw effects could
+contribute to a difference.
+
+1. Obtain the matched Control A and Isolated B builds or their source and
+   provenance from the maintainer. The local comparison was based on build
+   67 source (`f06755f`). Those binaries and the draft's extra tools are
+   outside main. Confirm the installed identities before testing. Preserve
+   the regular teaching app and avoid testing during a live class.
+2. Fix the player and track. Privately identify the room and physical USB-C
+   adapter from November 26 when available. [Different adapters can share
+   identifiers](APPLE_FEEDBACK.md#november-26-volume-drop-on-the-10-candidate).
+   Label any substitution. Use a quiet, safe test setup.
+3. Start with iPhone speaker volume at zero. In one trial leave the timer
+   in the background. In another, use the timer on the speaker first, verify
+   a small increase on the phone and return the speaker to zero. Background
+   the timer. Pause playback for each route change.
+4. Connect USB-C. Confirm the intended output, audible playback and the
+   same nonzero phone level **before** reopening and again **before** the
+   first turn. Record wrist state, any intervening standalone Now Playing
+   screen and time since reopening. Make one short upward physical Crown
+   turn. Record the ring, phone level, sound and first-response delay.
+   Repeat both trials on B with the same starting conditions.
+5. Stop turning if the volume drops. Preserve timestamps and both readings
+   before recovery where practical. With permission, [collect evidence](WATCH_LOG_COLLECTION.md)
+   and compare writes with the actual endpoint. If necessary recover through
+   the embedded player or phone. Distinguish a wrong write (#3) from Crown
+   events without a write [as seen in #2](APPLE_FEEDBACK.md#december-10-timer-crown-nonresponse).
+
+If clean, try a brief Home return with the output unchanged, then a separate
+AirPlay-to-USB-C handoff while the timer is backgrounded. Change one factor
+per comparison. A short return cannot reproduce hours of suspension by itself.
+[AirPlay A/B trials](https://github.com/qayshp/TeachingTimer/pull/33#issuecomment-7356543879)
+did not discriminate. Both variants rising is inconclusive. A failure on A
+needs repeatable comparison against B, including latency and missed first turns.
+
+**Observation can change playback.** In [November rehearsals](https://github.com/qayshp/TeachingTimer/blob/219d6367b7ddc0e9461736d2f4f861fe423f4359/docs/PHYSICAL_MEDIA_TEST_PLAN.md)
+iPhone Device Hub sharing coincided with silent Apple Music. Apple Music
+was audible through iPhone Mirroring where Amazon Music was silent. Amazon
+worked directly on the phone speaker. The cause is unknown. Establish
+a working baseline without sharing if needed. A remote scroll or ring
+animation alone cannot verify physical Crown response.
 
 ## Timing the embedded controls
 

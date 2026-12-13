@@ -305,8 +305,10 @@ be disregarded. Physical incidents remain reported and unresolved.
   reply and verified logging setup are recorded above.
   See [collection history](WATCH_LOG_COLLECTION.md).
 - **Volume focus:** retaining the widget avoided the controlled Simulator
-  regression. A smaller volume-only sample and physical mitigation validation
-  are still needed. Ring feedback does not prove paired-iPhone audio response,
+  regression. A [volume-only sample](../tools/native-volume-probe/README.md)
+  exists for Simulator. A matched hardware comparison and validation of the
+  [retained tap](VOLUME_CONTROL_RECOVERY.md#retained-control-after-refresh--december-11)
+  remain open. Ring feedback does not prove paired-iPhone audio response,
   Crown ownership, or a silencing fix. See [focus comparison](SIMULATOR_VOLUME_FOCUS.md).
 - **Black media:** original October 24 black/recovery frames are confirmed by
   the image audit; later comparison rankings were withdrawn.
