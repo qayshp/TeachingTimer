@@ -10,9 +10,11 @@ if [ -e "$tool_output" ]; then
 fi
 mkdir -p "$tool_output"
 tool_output=$(CDPATH= cd -- "$tool_output" && pwd)
-for probe in phone-audio-probe native-volume-probe timeline-clock-probe diagnostic-share-probe now-playing-progress-probe watch-audio-probe; do
+for probe in phone-audio-probe native-volume-probe timeline-clock-probe diagnostic-share-probe now-playing-progress-probe watch-audio-probe crown-event-probe watch-local-volume-probe journal-writer-probe; do
     sh "tools/$probe/build.sh" "$tool_output/$probe"
 done
+sh tools/physical-media/build.sh "$tool_output/physical-media"
+python3 tools/physical-media/self-test.py "$tool_output/physical-media/HubControl"
 for helper in HubInput ScreenText MediaPixels ControlOutline; do
     xcrun --sdk macosx swiftc -warnings-as-errors "tools/simulator-regression/$helper.swift" -o "$tool_output/$helper"
 done

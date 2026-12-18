@@ -37,6 +37,8 @@ MAC_TOOL_FILES = {
     "scripts/reuse-watch-verification.py",
 }
 NATIVE_PROBE_PREFIXES = (
+    "tools/crown-event-probe/", "tools/watch-local-volume-probe/",
+    "tools/physical-media/", "tools/journal-writer-probe/",
     "tools/phone-audio-probe/", "tools/native-volume-probe/",
     "tools/timeline-clock-probe/", "tools/diagnostic-share-probe/",
     "tools/now-playing-progress-probe/", "tools/watch-audio-probe/",
