@@ -277,8 +277,7 @@ pull requests remain in place.
 
 Automatic build numbers use the original GitHub run creation time in fixed
 Pacific Standard Time (UTC−08:00) and retain the workflow run number as their
-suffix. Reruns keep the same number. Publisher serialization and source ordering
-remain in [#24](https://github.com/qayshp/TeachingTimer/issues/24).
+suffix. Reruns keep the same number. Verify [publisher ordering](TESTFLIGHT_PREPARATION.md#publisher-ordering) during live overlap in [#24](https://github.com/qayshp/TeachingTimer/issues/24).
 
 Keep the real OCR and outline checks: they exercise failure paths compilation
 missed. Keep the three distinct archive checks, cross-OS Python checks, fresh-process

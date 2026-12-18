@@ -6,6 +6,8 @@ For teaching, start with the [overview](../README.md) and the
 Use the sections below as a reference. Dated reports describe their original
 builds and can contain obsolete procedures.
 
+See [reusable experiments and archived research](DIAGNOSTIC_TOOLING.md) for diagnostic fixtures and their limits.
+
 ## Resume work
 
 1. Use a Git checkout of [TeachingTimer](https://github.com/qayshp/TeachingTimer).
@@ -233,3 +235,8 @@ behavior:
 Other dated investigations retain their existing paths so issue/report links
 remain stable. Raw journals, private device captures, generated builds and signed
 checkpoints belong in ignored local storage; they are not public documentation.
+
+## Historical media experiments
+
+- [Volume timeline](VOLUME_TIMELINE_2026-11-13.md), [comparison](VOLUME_COMPARISON_2026-11-14.md) and [experimental host isolation](VOLUME_HOST_ISOLATION.md)
+- [Crown calibration](CROWN_CALIBRATION_2026-11-15.md), [local playback](WATCH_LOCAL_MEDIA_2026-11-15.md) and [capture interference](MEDIA_CAPTURE_AUDIO_2026-11-16.md)

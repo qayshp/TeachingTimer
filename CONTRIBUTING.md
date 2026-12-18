@@ -11,7 +11,7 @@ needs no private captures, signing credentials or physical devices for the
 checks below.
 
 - **Repository and Python checks** run on Linux or macOS with Git, `sh`,
-  Bash and Python 3.9+ using the standard library. The checker reads tracked
+  Bash, Python 3.9+ and Node.js 22+ for the Safari fixture loopback tests. No third-party packages are needed for these tests. The checker reads tracked
   paths from Git, so include new files in the index before the final check.
 - **Native checks** use macOS and the selected Xcode. Check `xcodebuild -version`,
   `xcodebuild -showsdks` and `swiftc --version`. The Watch app and complication

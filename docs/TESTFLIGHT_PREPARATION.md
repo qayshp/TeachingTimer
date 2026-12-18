@@ -518,11 +518,27 @@ The fixed offset keeps the timestamp advancing when Pacific local time repeats
 an hour in November. Manual releases can still use an explicit positive
 integer, and publishing still checks whether Apple has used the number.
 
-Build numbering leaves publisher serialization and source ordering open. The
+### Publisher ordering
+
+Automatic and manual publishing share one concurrency group. Rehearsals
+stay independent. After verification and entry into the group, fetch public
+main again and check the pinned automatic source is still an ancestor.
+Skip signing and upload if today's tree differs in app inputs, even if the
+newer source is still awaiting checks. Documentation-only changes do not
+supersede a candidate. A failed fetch or unknown ancestry blocks publication.
+A later push does not interrupt a running upload. Manual dispatch keeps fresh
+verification and honors the selected main revision for intentional recovery.
+
+GitHub can replace pending jobs. This is not a FIFO queue. If the newest
+candidate was displaced or failed verification, inspect the run summaries
+and Apple processing state before retrying. Never blindly retry an uncertain
+upload. Confirm ordering during the next overlapping releases.
+
+The
 same November 20 source produced overlapping [automatic .66](https://github.com/qayshp/TeachingTimer/actions/runs/44707327328)
 and [manual .67](https://github.com/qayshp/TeachingTimer/actions/runs/44707358307)
 releases, with the manual job finishing first. [Issue #24](https://github.com/qayshp/TeachingTimer/issues/24)
-tracks a single publisher queue and admission checks before automatic upload.
+tracks live verification of the ordering policy.
 
 For manual dispatch, provide an unused build number and choose `rehearsal`,
 `publish` or [`store-candidate`](#app-store-candidate). Publishing modes require
