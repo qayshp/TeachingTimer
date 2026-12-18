@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import textwrap
@@ -61,7 +62,7 @@ class Expression:
     Only the operators/contexts used by these job gates are supported. Unknown
     syntax fails the test so a workflow edit cannot silently evade evaluation.
     """
-    token = re.compile(r"\s*(?:('[^']*')|((?:needs|github|inputs)(?:\.[A-Za-z_][\w-]*)+)"
+    token = re.compile(r"\s*(?:('[^']*')|((?:needs|github|inputs|steps)(?:\.[A-Za-z_][\w-]*)+)"
                        r"|(always|cancelled|success|failure)\(\)|(==|!=|&&|\|\||!|\(|\)))")
 
     def __init__(self, expression, context, statuses=()):
@@ -169,7 +170,8 @@ def context(paths=('TeachingTimer/ContentView.swift',), event='push', mode=None,
         needed['verify-reused' if event == 'push' else 'verify']['result'] = 'success'
     if mode is None:
         mode = '' if event == 'push' else 'publish'
-    return {'github': {'event_name': event, 'ref': ref}, 'inputs': {'mode': mode}, 'needs': needed}
+    return {'github': {'event_name': event, 'ref': ref}, 'inputs': {'mode': mode}, 'needs': needed,
+            'steps': {'admission': {'outputs': {'admitted': 'true'}}}}
 
 
 class VerificationReuseRoutingChecks(unittest.TestCase):
@@ -230,6 +232,9 @@ class VerificationReuseRoutingChecks(unittest.TestCase):
                 for name in credential_steps:
                     condition = re.search(r'^        if: (.+)$', step(release, name), re.M)[1]
                     self.assertEqual(bool(Expression(condition, data).value()), publishes)
+                    blocked = context(event=event, mode=mode)
+                    blocked['steps']['admission']['outputs']['admitted'] = 'false'
+                    self.assertFalse(Expression(condition, blocked).value())
                 rehearsal = step(release, 'Rehearse without credentials or publishing API calls')
                 condition = re.search(r'^        if: (.+)$', rehearsal, re.M)[1]
                 self.assertEqual(bool(Expression(condition, data).value()), mode == 'rehearsal')
@@ -487,6 +492,66 @@ class VerificationReuseReceiptChecks(unittest.TestCase):
                         self.assertEqual(value['artifactDigest'], identity['WATCH_VERIFY_DIGEST'])
         release = job(RELEASE, 'release')
         self.assertLess(release.index('- name: Record workflow timings and prepare notes'),
+                        release.index('- name: Install temporary signing credentials'))
+
+    def test_publishers_share_a_non_interrupting_lane(self):
+        release = job(RELEASE, 'release')
+        self.assertIn("inputs.mode == 'rehearsal' && format('testflight-rehearsal-{0}', github.run_id)"
+                      " || 'testflight-maintainer-publisher'", release)
+        self.assertIn('cancel-in-progress: false', release)
+        self.assertLess(release.index('Admit only current automatic releases'),
+                        release.index('Install temporary signing credentials'))
+
+    def test_lane_policy_allows_docs_but_skips_superseded_automatic_source(self):
+        code = shell(step(job(RELEASE, 'release'), 'Admit only current automatic releases'))
+        for event, path, admitted in (('push', None, True), ('push', 'README.md', True),
+                                      ('push', 'TeachingTimer/ContentView.swift', False),
+                                      ('push', 'new-build-input', False),
+                                      ('workflow_dispatch', 'TeachingTimer/ContentView.swift', True)):
+            with self.subTest(event=event, path=path), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                def git(*args):
+                    return subprocess.check_output(['git', *args], cwd=root, text=True).strip()
+                git('init', '-q')
+                git('config', 'user.email', 'test@example.invalid')
+                git('config', 'user.name', 'Release tests')
+                (root / 'scripts').mkdir()
+                shutil.copy2(ROOT / 'scripts/change-impact.py', root / 'scripts/change-impact.py')
+                git('add', 'scripts')
+                git('commit', '-qm', 'Selected immutable release source')
+                source = git('rev-parse', 'HEAD')
+                if path:
+                    changed_file = root / path
+                    changed_file.parent.mkdir(exist_ok=True)
+                    changed_file.write_text('new main change')
+                    git('add', path)
+                    git('commit', '-qm', 'Advanced main')
+                git('branch', '-M', 'main')
+                git('remote', 'add', 'origin', str(root))
+                git('update-ref', 'refs/remotes/origin/main', source)
+                git('checkout', '-q', '--detach', source)
+                output = root / 'github-output'
+                summary = root / 'summary'
+                env = dict(os.environ, EVENT_NAME=event, SOURCE_SHA=source,
+                           GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=str(summary))
+                result = subprocess.run(['/bin/bash', '-e', '-c', code], cwd=root, env=env,
+                                        capture_output=True, text=True, timeout=10)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(output.read_text(), f'admitted={str(admitted).lower()}\n')
+                self.assertEqual(summary.exists(), not admitted)
+                if event == 'push':
+                    git('remote', 'remove', 'origin')
+                    output.unlink()
+                    result = subprocess.run(['/bin/bash', '-e', '-c', code], cwd=root, env=env,
+                                            capture_output=True, text=True, timeout=10)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertFalse(output.exists())
+
+        release = job(RELEASE, 'release')
+        self.assertIn('group: ${{', release)
+        self.assertIn("format('testflight-rehearsal-{0}', github.run_id) || 'testflight-maintainer-publisher'", release)
+        self.assertIn('cancel-in-progress: false', release)
+        self.assertLess(release.index('- name: Admit only current automatic releases'),
                         release.index('- name: Install temporary signing credentials'))
 
 

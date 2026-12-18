@@ -17,7 +17,7 @@ owns build, installation and distribution facts.
 | P1 — [#11](https://github.com/qayshp/TeachingTimer/issues/11) | External beta installation | Confirm the offered build and verify a new tester's install, update and support experience. |
 | P1 — [#26](https://github.com/qayshp/TeachingTimer/issues/26) | Private tester journal sharing | Support received reports requested from iPhone and prepared on Watch. A physical development build passed phone request, first Mail composition and local file export. Retest interruptions and upgrade preservation. [Validation](OPTIONAL_COMPANION.md). |
 | P1 — [#14](https://github.com/qayshp/TeachingTimer/issues/14) | Contribution and release safeguards | Main still has no required-check enforcement. Define a practical recovery/bypass policy. Retain durable source tags/notes after workflow artifacts expire. |
-| P2 — [#24](https://github.com/qayshp/TeachingTimer/issues/24) | Release ordering | Define source ordering and serialize automatic and manual publishers. Preserve exact-source verification reuse for automatic runs and fresh manual checks. |
+| P2 — [#24](https://github.com/qayshp/TeachingTimer/issues/24) | Release ordering | Verify the shared publisher lane and superseded-source skips during overlapping releases. Preserve exact-source verification reuse for automatic runs and fresh manual checks. |
 | P2 — [#49](https://github.com/qayshp/TeachingTimer/issues/49) | Swift CodeQL platform coverage | Check extracted Watch and iPhone branches in shared files before adopting a faster scan. [Coverage limits](AUTOMATION.md#selective-swift-codeql-scheduling). |
 | P2 — [#17](https://github.com/qayshp/TeachingTimer/issues/17) | Transient missing Simulator controls | Keep original early/delayed captures and separate capture timing, dim state and actual missing pixels. The Ultra outline checker is calibrated with regression coverage. Older early-rendering observations still merit follow-up. |
 | P3 — [#15](https://github.com/qayshp/TeachingTimer/issues/15) | Performance baseline | Runtime invariant table and 1,280 seeded mixed events are implemented. A synthetic Watch run measured background writer latency. Measure render cost and realistic workload separately. Physical battery work remains in #10. |
@@ -42,12 +42,9 @@ unattended hardware test scheduled.
   data can inform that tradeoff. It cannot repair a stall while continuously bright.
 - For #49, the [single-architecture benchmark](https://github.com/qayshp/TeachingTimer/commit/f806b679f3db8377943394855a29da31e3fcbb5e)
   remains separate. Timing is meaningful only with comparable analysis coverage.
-  For #24, a local release queue prototype did not settle which publisher wins.
-  Do not rely on an unpublished branch to define the policy.
+  For #24 see [publisher ordering](TESTFLIGHT_PREPARATION.md#publisher-ordering).
 - For #15, the [November writer measurements](JOURNAL_RETENTION.md) predate
-  later writer changes. A local benchmark harness is outside main. Request
-  its source and provenance from the maintainer before repeating that exact
-  comparison. Rebuild against the target revision and label synthetic results.
+  later writer changes. Use the [journal probe](../tools/journal-writer-probe/README.md). Rebuild against the target revision and label synthetic results.
 
 ## On recurrence or an Apple reply
 

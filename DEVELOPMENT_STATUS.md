@@ -7,6 +7,14 @@ Reviewed December 13, 2026. The last verified application source on `main` is
 are Pacific time. A source revision, a processed build and a device installation
 answer different questions.
 
+## December 18 maintenance
+
+At `5ae367b`, [recovered probes](docs/DIAGNOSTIC_TOOLING.md) compiled locally
+and offline input guards passed. The host journal probe verified 16 synthetic
+flushes across four sizes. No physical measurement or app change. The
+[publisher checks](docs/TESTFLIGHT_PREPARATION.md#publisher-ordering) use
+synthetic Git histories. Actual overlapping uploads remain unverified.
+
 ## Builds and distribution
 
 | Scope | Last verified evidence | Still unknown or pending |

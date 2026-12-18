@@ -390,8 +390,7 @@ publishing. The read-only wait is bounded; missing evidence fails instead of
 silently publishing or rebuilding after a failed check. Manual dispatch retains
 fresh full verification as the recovery path. The
 [reuse contract](CI_EFFICIENCY.md#implemented-exact-source-verification-reuse)
-records the detailed safeguards. Publisher serialization and ordering remain
-separate work in [#24](https://github.com/qayshp/TeachingTimer/issues/24).
+records the detailed safeguards. Verify [publisher ordering](TESTFLIGHT_PREPARATION.md#publisher-ordering) during live overlap in [#24](https://github.com/qayshp/TeachingTimer/issues/24).
 
 The release workflow separates verification and rehearsal from publishing.
 App-affecting main pushes and manual `publish` runs produce internal-only
