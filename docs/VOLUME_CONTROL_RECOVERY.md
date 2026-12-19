@@ -1,5 +1,11 @@
 # Native volume-control recovery
 
+If the timer stops changing volume, try embedded Now Playing. If it shows
+full volume while playback is quiet, check the phone’s active output and level
+before turning further. Use the phone for a controlled adjustment. In the
+[December 18 recovery](APPLE_FEEDBACK.md#december-18-reversed-volume-recovery), the timer worked when the embedded player did not.
+Neither Watch indicator alone confirms the output level.
+
 ## Retained control after refresh — December 11
 
 The maintainer reported that the Crown seemed to lose focus after a tap on the

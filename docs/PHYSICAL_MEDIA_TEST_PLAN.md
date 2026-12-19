@@ -43,7 +43,10 @@ contribute to a difference.
 5. Stop turning if the volume drops. Preserve timestamps and both readings
    before recovery where practical. With permission, [collect evidence](WATCH_LOG_COLLECTION.md)
    and compare writes with the actual endpoint. If necessary recover through
-   the embedded player or phone. Distinguish a wrong write (#3) from Crown
+   the embedded player or phone. For each recovery attempt record the page,
+   Crown direction and phone level before and after. Check both controls for
+   reads and writes separately, especially if one reports 100% during quiet
+   playback (see [December 18 recovery](APPLE_FEEDBACK.md#december-18-reversed-volume-recovery)). Distinguish a wrong write (#3) from Crown
    events without a write [as seen in #2](APPLE_FEEDBACK.md#december-10-timer-crown-nonresponse).
 
 If clean, try a brief Home return with the output unchanged, then a separate

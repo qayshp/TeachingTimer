@@ -3,6 +3,37 @@
 This page records submitted reports and dated status checks. Raw device logs,
 identifiers and private evidence packages stay outside Git.
 
+## December 18 reversed volume recovery
+
+On physical Watch build **1.0 (261212.1432.88)** (`299afd3`), watchOS 27.2.1
+and iOS 27.3, **the timer restored volume twice when embedded Now Playing
+could not**. This reverses the usual recovery in [#3](https://github.com/qayshp/TeachingTimer/issues/3).
+Playback was Apple Music over USB-C during the third class of the day.
+
+The teacher reported an unexpected reduction around 19:52 PST. Timer writes
+stepped down from a preceding iPhone level of 74.35% to 44.99%. The intended
+direction and amount are unknown. This sequence shows no zero or abrupt reset.
+
+| PST | Watch evidence | iPhone Music software volume |
+| --- | --- | --- |
+| 19:53:55 | Embedded Now Playing queried the endpoint and received 100% | Last recorded 44.99% |
+| 19:54:03–04 | Timer increased volume | Confirmed 55.26% |
+| 19:54:07 | Embedded Now Playing again received 100% | Last recorded 55.26% |
+| 19:54:12–14 | Timer increased volume again | Confirmed 61.30% |
+
+The phone comparisons for the two queries use preceding readings, not simultaneous
+samples. Both visits to `NanoNowPlayingViewService` recorded Crown input with
+the same subtype as the successful timer increases. No corresponding volume
+writes from that service were found. A stale reading could explain an apparent
+ceiling. The logs do not establish the adjustment baseline, a shared cause
+with earlier drops or a role for AirPods used between classes.
+
+The teacher deliberately adjusted volume between screenshots after the incident.
+The timer indicators had faded to gray by capture (19:54:06 and :15). The
+embedded indicator was full and green at :10. These are different moments.
+The December 19 reply to **FB25747428** was verified with all three screenshots
+and a redacted paired log excerpt. Full archives remain private.
+
 ## December 10 timer Crown nonresponse
 
 The same native control in Beta `261130.1109.76` issued volume writes in the
