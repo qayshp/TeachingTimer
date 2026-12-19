@@ -3,6 +3,46 @@
 This page records submitted reports and dated status checks. Raw device logs,
 identifiers and private evidence packages stay outside Git.
 
+## December 19 review of companion volume timing
+
+Reanalysis of existing physical captures for [#3](https://github.com/qayshp/TeachingTimer/issues/3)
+and **FB25747428**. These are additional observations from the incidents below,
+not additional reported drops. All times PST. A Watch-side `Endpoint.volume`
+result for the paired iPhone does not establish a fresh phone read. The same
+companion identifier can span several outputs. Compare both endpoint and route.
+
+- **December 4, USB, build `261130.1109.76`** (`bc111bb`). Watch `mediaremoted`
+  recorded 12.5% then 58.85% on USB a millisecond apart at 18:47:52.
+  By 18:48:29.898 it logged 100% for USB and the iPhone endpoint.
+  The timer's endpoint query returned 12.5% at 18:52:15.061. Embedded Now
+  Playing got 100% at 19:10:37.991. The timer then requested 12.6125% at
+  19:10:42.073 in the [first evening drop](#december-4-usb-c-volume-drops).
+  This strengthens the link to an earlier reading, but cannot identify the
+  value used for the Crown calculation.
+- **December 4, after USB disconnected.** At 19:52:53.930 the iPhone changed
+  from the built-in receiver to speaker and reported 12.5%. Phone transport
+  logs show MediaRemote traffic waiting for the peer to wake. The Watch
+  logged a wrist raise and the app journal recorded automatic media refresh.
+  Embedded Now Playing got 100% at 19:52:58.140. At 19:52:58.465 the Watch
+  logged receipt of two volume messages matched by ID to phone sends, 325 ms
+  **after** the query result on the same Watch clock. Watch `mediaremoted`
+  logged 12.5% then. Both client processes logged 12.5% by 19:52:59.051.
+  Message payloads were redacted. The input overlapped a Crown tap and
+  app exit, so it cannot establish another failed adjustment.
+- **December 18, USB, build `261212.1432.88`** (`299afd3`). The order was
+  reversed. Watch `mediaremoted` logged 55.2625% for USB and the iPhone
+  endpoint at 19:54:04.210, **3.352 seconds before** the embedded service
+  got 100% for that endpoint. No intervening endpoint change was found.
+  The Watch already logged 61.3% on USB at 19:54:14.045. When Music switched
+  to the built-in speaker at 19:55:54.589, both volume models logged 61.3%
+  then 100% in the new output context. This cannot establish a delayed USB
+  update or a route-change fix.
+
+Delayed delivery could explain the post-USB query. It does not explain all
+the discrepancies after the Watch already had the correct level. The links
+between client state, the Crown baseline and the earlier zero commands remain
+open. [Next supervised comparison](PHYSICAL_MEDIA_TEST_PLAN.md#volume-reads-around-wake).
+
 ## December 18 reversed volume recovery
 
 On physical Watch build **1.0 (261212.1432.88)** (`299afd3`), watchOS 27.2.1
@@ -185,6 +225,11 @@ Two text-only follow-ups were verified in Feedback Assistant:
   for the AB13X model. Apple documents volume and mute restoration by device
   identifier, so the adapters could share saved settings. Whether that
   contributed to the drops remains unknown. [Linux driver commit](https://github.com/torvalds/linux/commit/ac656d7d7c70f7c352c7652bc2bb0c1c8c2dde08) · [Public boot log](https://github.com/raspberrypi/linux/issues/6953) · [Apple TN3190](https://developer.apple.com/documentation/technotes/tn3190-usb-audio-device-design-considerations#Device-Naming).
+
+A December 19 recheck found a further distinction in the November 26 logs.
+At 14:36:08.984 the timer process logged 17.2%. At 14:36:09.691 the embedded
+service logged 65.0%, matching the preceding USB reading. These are separate
+process model values, not simultaneous screenshots or endpoint query results.
 
 Three later classes with Apple Music and USB-C were trouble-free according to
 the owner. The third included normal Crown adjustments after intervening

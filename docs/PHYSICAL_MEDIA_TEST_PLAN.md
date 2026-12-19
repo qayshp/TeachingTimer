@@ -63,6 +63,28 @@ worked directly on the phone speaker. The cause is unknown. Establish
 a working baseline without sharing if needed. A remote scroll or ring
 animation alone cannot verify physical Crown response.
 
+## Volume reads around wake
+
+Use the supervised setup above. Separate a [late volume update from a
+conflicting client read](APPLE_FEEDBACK.md#december-19-review-of-companion-volume-timing)
+before testing the first Crown write.
+
+1. Keep the track, player and Watch build fixed. Choose two distinct, low
+   output levels. Pause for route changes. Start on the embedded page and
+   switch the phone output while the Watch sleeps. Repeat with the Watch awake
+   and again with the timer selected. Record the phone route and level.
+2. On wake, leave the Crown untouched. Record the page actually visible,
+   automatic refresh and indicator before any adjustment. A mismatch is a
+   useful result by itself. Preserve it and avoid turning into an unknown level.
+3. For an agreed capture, compare the phone route event and matched volume
+   message IDs with Watch receipt, the Watch service's output and endpoint
+   observations, and each client's query and model. Use the Watch clock for
+   ordering. Exclude Watch-local queries. Record missing evidence as unknown.
+4. Classify whether the wrong read preceded receipt or followed a correct
+   service update on the same route. Track writes separately. A Crown press
+   or screenshot gesture cannot establish a deliberate volume turn. A clean
+   run does not rule out the intermittent drop.
+
 ## Timing the embedded controls
 
 Use one installed build, track, player, output and comfortable starting level.

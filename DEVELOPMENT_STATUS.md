@@ -65,7 +65,9 @@ did not access devices, sign for distribution or upload.
 - **Timer volume** has two open failures. On December 10 Crown input reached
   the timer window with no corresponding writes (#2). Other incidents recorded
   zero or large downward writes on USB-C and AirPlay (#3). A stale adjustment
-  value is a hypothesis. The [retained tap](docs/VOLUME_CONTROL_RECOVERY.md#retained-control-after-refresh--december-11)
+  value is a hypothesis. The [December 19 log review](docs/APPLE_FEEDBACK.md#december-19-review-of-companion-volume-timing)
+  found incorrect readings both before and after Watch volume updates.
+  The [retained tap](docs/VOLUME_CONTROL_RECOVERY.md#retained-control-after-refresh--december-11)
   requests focus. Use embedded Now Playing or phone controls if it fails.
   [Host isolation](docs/PHYSICAL_MEDIA_TEST_PLAN.md#timer-volume-comparison) remains experimental.
 - **Song progress** (#8) can stall even with Now Playing outside the clock
