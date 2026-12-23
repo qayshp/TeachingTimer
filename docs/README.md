@@ -1,7 +1,8 @@
 # Documentation map
 
-For teaching, start with the [overview](../README.md) and the
-[public beta guide](TESTER_GUIDE.md). For development, read the short
+For teaching, start with the [overview](../README.md). The public beta is retired
+([#54](https://github.com/qayshp/TeachingTimer/issues/54)); the
+[build 37 guide](TESTER_GUIDE.md) is historical. For development, read the short
 [project constraints](../AGENTS.md), then [current status](../DEVELOPMENT_STATUS.md).
 Use the sections below as a reference. Dated reports describe their original
 builds and can contain obsolete procedures.
@@ -69,7 +70,6 @@ maintainer. Do not replay archived commands against someone's hardware.
 
 | Document | Purpose |
 | --- | --- |
-| [Tester guide](TESTER_GUIDE.md) | Public build 37 installation, class controls, and recovery. |
 | [Teaching-face visual key](TEACHING_FACE_GUIDE.md) | Dated dial examples, control locations, and watch-face shortcuts. |
 | [Support](../SUPPORT.md) | Private email for a short report; public issues are optional and journals are not attached automatically. |
 | [Optional iPhone support companion](OPTIONAL_COMPANION.md) | Watch/phone report requests, private transfer and email; teaching stays independent on Watch. |
@@ -231,6 +231,7 @@ behavior:
 - [Selected checkpoints through build 87](history/STATUS_THROUGH_BUILD_87.md)
 - [Status checkpoints through build 37](history/STATUS_THROUGH_BUILD_37.md)
 - [Earlier roadmap through build 37](history/ROADMAP_THROUGH_BUILD_37.md)
+- [Build 37 tester guide](TESTER_GUIDE.md) (retired public beta)
 
 Other dated investigations retain their existing paths so issue/report links
 remain stable. Raw journals, private device captures, generated builds and signed

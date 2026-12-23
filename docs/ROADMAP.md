@@ -1,6 +1,6 @@
 # Active roadmap
 
-Reviewed December 13, 2026. GitHub issues own the task checklists. This page
+Reviewed December 21, 2026. GitHub issues own the task checklists. This page
 orders the work. [Current status](../DEVELOPMENT_STATUS.md)
 owns build, installation and distribution facts.
 
@@ -14,7 +14,7 @@ owns build, installation and distribution facts.
 | P0 — [#9](https://github.com/qayshp/TeachingTimer/issues/9) | Establish supported runtime policy | Use the [existing briefing](DISTRIBUTION_METADATA.md#runtime-use-briefing-for-apple--not-submitted). Record Apple guidance on teaching and renewal or verify a supported alternative. Beta review approval alone does not complete this. |
 | P1 — [#27](https://github.com/qayshp/TeachingTimer/issues/27) | Awake-relaunch runtime rejection | Compare the [seeded launch and relaunch after termination](README.md#resume-work). Capture the rejection and any subsequent fallback. Keep the runtime assertion in force while investigating code 3. |
 | P1 — [#10](https://github.com/qayshp/TeachingTimer/issues/10) | Release-critical hardware validation | Supervised media/route/count checks, teaching-length renewal and battery results, readable controls and accessibility. Requires coordinated physical use. |
-| P1 — [#11](https://github.com/qayshp/TeachingTimer/issues/11) | External beta installation | Confirm the offered build and verify a new tester's install, update and support experience. |
+| P1 — [#11](https://github.com/qayshp/TeachingTimer/issues/11) | External beta installation | The public beta is retired ([#54](https://github.com/qayshp/TeachingTimer/issues/54)). Reopen only after public publication and expiry tracking are automated ([#53](https://github.com/qayshp/TeachingTimer/issues/53)); then verify a new tester's install, update and support experience. |
 | P1 — [#26](https://github.com/qayshp/TeachingTimer/issues/26) | Private tester journal sharing | Support received reports requested from iPhone and prepared on Watch. A physical development build passed phone request, first Mail composition and local file export. Retest interruptions and upgrade preservation. [Validation](OPTIONAL_COMPANION.md). |
 | P1 — [#14](https://github.com/qayshp/TeachingTimer/issues/14) | Contribution and release safeguards | Main still has no required-check enforcement. Define a practical recovery/bypass policy. Retain durable source tags/notes after workflow artifacts expire. |
 | P2 — [#24](https://github.com/qayshp/TeachingTimer/issues/24) | Release ordering | Verify the shared publisher lane and superseded-source skips during overlapping releases. Preserve exact-source verification reuse for automatic runs and fresh manual checks. |
@@ -45,6 +45,10 @@ unattended hardware test scheduled.
   For #24 see [publisher ordering](TESTFLIGHT_PREPARATION.md#publisher-ordering).
 - For #15, the [November writer measurements](JOURNAL_RETENTION.md) predate
   later writer changes. Use the [journal probe](../tools/journal-writer-probe/README.md). Rebuild against the target revision and label synthetic results.
+- The public beta is retired ([#54](https://github.com/qayshp/TeachingTimer/issues/54)).
+  Automated public publication and expiry warnings are deferred to
+  [#53](https://github.com/qayshp/TeachingTimer/issues/53). Do not reopen a
+  public invitation before those protections exist.
 
 ## On recurrence or an Apple reply
 

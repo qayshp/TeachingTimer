@@ -2,14 +2,14 @@
 
 Start a class, check the suggested schedule, and try phone volume before teaching.
 The clock hands always show real time; a class does not reset them.
-This guide pictures newer builds. Public beta build 37 labels the upper-left
-button **Class** and its on-face session action **Resume**. See the
-[build-37 first-class guide](TESTER_GUIDE.md) for that version's steps.
+This guide pictures current builds. The retired public beta build 37 labeled
+the upper-left button **Class** and its on-face session action **Resume**. See
+the [retired build-37 guide](TESTER_GUIDE.md) for that version's steps.
 
 ## Quick launch from a watch face
 
 The **Teaching Timer** complication first appeared in Maintainer TestFlight
-build **261113.0211.55**. It requires a newer build than the public build 37.
+build **261113.0211.55**. It requires a newer build than the retired public build 37.
 For the TestFlight version, choose the
 **Teaching Timer Beta** group in the Watch's complication picker.
 
@@ -153,5 +153,5 @@ If the timer lowers or mutes the sound while playback continues, swipe to the
 media page. Check that it shows the iPhone track and try one small Crown increase.
 This restored volume during class on USB-C. The iPhone’s volume buttons are also
 available. See the
-[first-class guide](TESTER_GUIDE.md) for setup and [support](../SUPPORT.md) for
-reporting an incident after class.
+[build-37 guide](TESTER_GUIDE.md) (historical) for that build's setup and
+[support](../SUPPORT.md) for reporting an incident after class.

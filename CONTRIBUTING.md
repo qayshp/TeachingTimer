@@ -154,8 +154,8 @@ still applies.
 ## Documentation maintenance
 
 Update affected documentation **in the same change or pull request**. Keep current app
-behavior in the [README](README.md), public beta guidance in the
-[tester guide](docs/TESTER_GUIDE.md) and support steps in [SUPPORT.md](SUPPORT.md).
+behavior in the [README](README.md), current user guidance in the relevant guides
+and support steps in [SUPPORT.md](SUPPORT.md).
 Update the [changelog](CHANGELOG.md) and [TestFlight notes](TestFlight/README.md)
 for tester-visible changes. Notes-only edits take effect on the next release.
 
@@ -202,6 +202,9 @@ For public beta milestones, tag the exact signed source as `v1.0-beta.BUILD`
 and publish a concise GitHub prerelease with revision, verified local export
 digest, test scope and actual distribution stage. See the
 [build 37 record](https://github.com/qayshp/TeachingTimer/releases/tag/v1.0-beta.37).
+The public beta is retired ([#54](https://github.com/qayshp/TeachingTimer/issues/54));
+reopen it only after public publication and expiry tracking are automated
+([#53](https://github.com/qayshp/TeachingTimer/issues/53)).
 Apple can repackage downloads, so the digest identifies the local export only.
 
 ## Reporting problems

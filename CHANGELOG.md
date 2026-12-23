@@ -4,6 +4,15 @@ User-facing beta milestones. Build availability and last confirmed installation
 live in [current status](DEVELOPMENT_STATUS.md); these notes do not imply every
 build was installed or passed hardware validation.
 
+## December 21, 2026 — public beta retired
+
+- The public TestFlight beta offering build 37 (uploaded November 2) is retired
+  from current guidance. The repository no longer offers an invitation to this
+  build, and no current public build is offered. TestFlight removes build 37
+  around January 31, 2027. The [build 37 guide](docs/TESTER_GUIDE.md) remains for
+  reference. Future public publication and expiry warnings are tracked in
+  [#53](https://github.com/qayshp/TeachingTimer/issues/53).
+
 ## December 12, 2026 — iPhone report handling
 
 - Maintainer **1.0 (261212.1432.88)** checks incoming and saved diagnostic
