@@ -6,7 +6,7 @@ to report a problem. A short description is enough to start; no logs are require
 Useful details, when convenient:
 
 - App version/build from **Settings → About**, and Watch/watchOS version. Open
-  Settings from the **gear** on current builds. The retired public beta build 37
+  Settings from the **gear** on current builds. Public beta build 37
   used **Class**.
 - What you were doing, the approximate time and time zone, and what helped.
 - For media issues: phone or Watch playback, the audio output, and whether
@@ -18,7 +18,7 @@ information or other personal details. Never send passwords or verification code
 ## Sending from your phone or computer
 
 Scan the support QR code on the Watch with your phone. On current builds, use
-**gear → Settings → Help → Contact support**. On the retired build 37, use
+**gear → Settings → Help → Contact support**. On build 37, use
 **Class → Settings → About → Contact support**. You can also email the address
 above directly or use **Contact support** in the optional iPhone app. The QR
 code opens this guide. Attachments are optional.
@@ -42,7 +42,7 @@ About**. **Connection details** helps distinguish installation, reachability,
 queueing and receipt. Keep the Watch app open for a phone request. A delayed
 report can still arrive after the wait expires; check its preparation time.
 
-The companion is absent from the retired build 37. See [build availability](DEVELOPMENT_STATUS.md)
+The companion is absent from build 37. See [build availability](DEVELOPMENT_STATUS.md)
 and [recorded companion tests](docs/OPTIONAL_COMPANION.md).
 
 ## Public reports and known issues

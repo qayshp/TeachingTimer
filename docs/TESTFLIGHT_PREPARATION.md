@@ -1,7 +1,7 @@
 # TestFlight pilot
 
 Start with [current build and installation status](../DEVELOPMENT_STATUS.md)
-and the [retired build 37 guide](TESTER_GUIDE.md). This page records the release
+and the [historical build 37 guide](TESTER_GUIDE.md). This page records the release
 procedure and dated upload milestones. The
 [build-42 update](#november-4-2026--hosted-release-validation) confirmed TestFlight
 delivery without a developer connection. The timing of automatic updates on
@@ -12,18 +12,12 @@ For a release, use the [GitHub workflow](#automatic-and-manual-github-release).
 If an upload was interrupted, check the [saved release report](#timing-errors-and-resume)
 before retrying. The dated pilot entries below describe their original builds.
 
-## December 21 public beta retirement
+## Public beta status
 
-We stopped recommending public TestFlight build 37 and removed its invitation
-from current guidance ([#54](https://github.com/qayshp/TeachingTimer/issues/54)).
-Existing links may still work: a check on December 23 still showed joining
-instructions, but that does not prove enrollment works or identify the offered
-build. TestFlight removes each build 90 days after upload, around January 31,
-2027 for build 37. The workflow below still publishes only internal Maintainer
-builds; external-eligible public publication, expiry warnings, disabling the
-old link and expiring or removing build 37 are tracked in
-[#53](https://github.com/qayshp/TeachingTimer/issues/53). The dated build 37
-records on this page remain historical evidence.
+The workflow publishes only to the internal Maintainer group. See
+[current public availability](../DEVELOPMENT_STATUS.md#public-beta-status)
+and [#53](https://github.com/qayshp/TeachingTimer/issues/53) for remaining
+distribution work. The dated entries below preserve historical settings.
 
 ## November 2 external submission checkpoint
 

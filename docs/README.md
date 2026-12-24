@@ -231,7 +231,7 @@ behavior:
 - [Selected checkpoints through build 87](history/STATUS_THROUGH_BUILD_87.md)
 - [Status checkpoints through build 37](history/STATUS_THROUGH_BUILD_37.md)
 - [Earlier roadmap through build 37](history/ROADMAP_THROUGH_BUILD_37.md)
-- [Build 37 tester guide](TESTER_GUIDE.md) (retired public beta)
+- [Build 37 tester guide](TESTER_GUIDE.md) (legacy public beta)
 
 Other dated investigations retain their existing paths so issue/report links
 remain stable. Raw journals, private device captures, generated builds and signed

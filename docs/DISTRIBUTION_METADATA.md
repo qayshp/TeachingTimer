@@ -6,7 +6,7 @@ Use this page for draft store fields and reviewer notes. See
 
 | Field | Draft |
 | --- | --- |
-| Listing name | The retired public TestFlight invitation was titled **Session Clock**. Confirm the final App Store name before submission. |
+| Listing name | On December 23 the public TestFlight invitation showed **Session Clock**. Confirm the final App Store name before submission. |
 | Working subtitle | A clock for teaching yoga |
 | Installed names | **Teaching Timer** for the App Store candidate and **Teaching Timer Beta** for TestFlight beta builds. See the [distribution identity](TESTFLIGHT_PREPARATION.md#identities-and-packaging). |
 | First external submission | Historical: 1.0 (37), clean source `a36f3be587825e27b424cf54355ea13afdfded83`, signed/exported, uploaded and processed as external-eligible. The public beta was retired from current guidance on December 21 ([#54](https://github.com/qayshp/TeachingTimer/issues/54)); see current status. |
@@ -49,7 +49,7 @@ Use the current app guidance in the [README](../README.md) and in-app Help.
 Please report app/build and OS versions, what happened before a failure, and any
 recovery. Prioritize class timing, Stop/Resume versus End class, count
 cancellation, media return and phone volume. No account or login is required by
-Teaching Timer. Do not submit personal logs in public feedback. The retired
+Teaching Timer. Do not submit personal logs in public feedback. The historical
 build 37 [quick start](TESTER_GUIDE.md) remains for reference only.
 
 ## Detailed reviewer execution notes — draft
@@ -128,7 +128,7 @@ every framework API or settle App Store disclosures.
 | Monotonic media-refresh intervals | [MediaReloadPolicy](../TeachingTimer/MediaReloadPolicy.swift) compares `ProcessInfo.systemUptime` samples for dim duration and refresh cooldown. Those absolute samples remain private policy state. | The manifest declares system-boot-time reason `35F9.1`, covering elapsed intervals/timers. [Apple's rule](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitype) distinguishes shareable in-app elapsed intervals from raw uptime and other derived data. Related [count](../TeachingTimer/LandmarkController.swift), [runtime](../TeachingTimer/ExtendedRuntimeController.swift) and [focus](../TeachingTimer/VolumeControlDiagnostics.swift) diagnostics use elapsed `ContinuousClock` durations; do not treat this declaration as permission to export raw boot-time values. |
 | Local operational journals and recovery files | [RuntimeDiagnostics](../TeachingTimer/RuntimeDiagnostics.swift) and [LandmarkDiagnostics](../TeachingTimer/LandmarkDiagnostics.swift) store timestamps, lifecycle/errors and count submissions on the Watch. Valid journals trim on writes at seven days and caps of 10,000/10,000/20,000 events. | There is no automatic developer upload. Corrupt-journal copies are separate files and can accumulate without a count/time cap; they are not covered by the valid journals' rolling limits. Preference recovery is separately one value per store. Exported copies need their own handling/retention assessment. |
 | Filtered diagnostics and optional companion | [Report builder](../TeachingTimer/DiagnosticReport.swift), [Watch report UI](../TeachingTimer/DiagnosticSharingView.swift), [prepared-file cache](../TeachingTimer/DiagnosticReportFile.swift), [Watch Connectivity](../TeachingTimer/DiagnosticCompanion.swift) and [phone support](../PhoneSupport/SupportApp.swift) prepare and explicitly transfer filtered JSON, then offer user-reviewed email or export. | Reports can disclose usage times and approved configuration summaries, but omit raw preference files. They are capped at 2 MiB; Watch cache keeps at most eight files with later-preparation cleanup after 24 hours while protecting current/outstanding files. The [phone inbox](../TeachingTimer/DiagnosticRequest.swift) keeps the latest received report until replaced or deleted. Temporary file exports have [separate cleanup rules](PRIVACY.md#sharing-is-a-separate-choice). Physical receipt is verified; general reliability and final distribution declarations remain open. |
-| Optional support intake | [Support](../SUPPORT.md) asks for a description first. Email can include the sender, message and any chosen attachments. The [intake procedure](PRIVATE_SUPPORT_PLAN.md) keeps that exchange private. | The retired public build 37 used descriptions and optional cropped screenshots. The 1.0 draft has a published privacy disclosure for its optional companion workflow. Recheck it against the final candidate. |
+| Optional support intake | [Support](../SUPPORT.md) asks for a description first. Email can include the sender, message and any chosen attachments. The [intake procedure](PRIVATE_SUPPORT_PLAN.md) keeps that exchange private. | Public build 37 used descriptions and optional cropped screenshots. The 1.0 draft has a published privacy disclosure for its optional companion workflow. Recheck it against the final candidate. |
 
 Apple excludes data processed solely on-device from its collection answers, but
 off-device support intake needs separate assessment. Optional disclosure requires

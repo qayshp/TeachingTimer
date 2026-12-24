@@ -2,14 +2,14 @@
 
 Start a class, check the suggested schedule, and try phone volume before teaching.
 The clock hands always show real time; a class does not reset them.
-This guide pictures current builds. The retired public beta build 37 labeled
+This guide pictures current builds. Public beta build 37 labeled
 the upper-left button **Class** and its on-face session action **Resume**. See
-the [retired build-37 guide](TESTER_GUIDE.md) for that version's steps.
+the [historical build-37 guide](TESTER_GUIDE.md) for that version's steps.
 
 ## Quick launch from a watch face
 
 The **Teaching Timer** complication first appeared in Maintainer TestFlight
-build **261113.0211.55**. It requires a newer build than the retired public build 37.
+build **261113.0211.55**. It requires a newer build than build 37.
 For the TestFlight version, choose the
 **Teaching Timer Beta** group in the Watch's complication picker.
 

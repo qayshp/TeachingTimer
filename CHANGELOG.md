@@ -4,7 +4,7 @@ User-facing beta milestones. Build availability and last confirmed installation
 live in [current status](DEVELOPMENT_STATUS.md); these notes do not imply every
 build was installed or passed hardware validation.
 
-## December 21, 2026 — public beta retired
+## December 21, 2026 — public beta recommendation withdrawn
 
 - We stopped recommending public TestFlight build 37 (uploaded November 2) and
   removed its invitation from current guidance. Existing links may still work.

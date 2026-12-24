@@ -16,17 +16,12 @@ disconnected phone.*
 
 ## Public beta status
 
-We stopped recommending public TestFlight build 37 and removed its invitation
-from current guidance. The public group offered **1.0 (37)** when checked on
-November 26, 2026. Build 37 was uploaded on November 2, 2026 and lacks later
-fixes and recovery changes. TestFlight removes each build 90 days after upload,
-so build 37 ends around January 31, 2027.
+We no longer recommend TestFlight build 37. It lacks later fixes, and older
+invitation links may still work. See [current availability](DEVELOPMENT_STATUS.md#public-beta-status).
 
-Existing invitation links may still work until the owner disables the link or
-expires build 37 in App Store Connect. We will offer a new public beta only
-when the release process can publish a fresh build and warn before it expires.
-See [current status](DEVELOPMENT_STATUS.md) and the deferred
-[public-release automation issue](https://github.com/qayshp/TeachingTimer/issues/53).
+**Interested in testing?** If you teach yoga or other fitness classes and would
+like to try a future build, email [teachingtimer@qays.net](mailto:teachingtimer@qays.net).
+Tell us which Apple Watch you use. Please try volume controls outside class first.
 
 The [build 37 guide](docs/TESTER_GUIDE.md) is kept for reference. The
 [visual guide](docs/TEACHING_FACE_GUIDE.md) describes current builds. Song
