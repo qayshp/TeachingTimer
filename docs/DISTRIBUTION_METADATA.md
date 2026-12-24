@@ -8,13 +8,13 @@ Use this page for draft store fields and reviewer notes. See
 | --- | --- |
 | Listing name | **Session Clock** in the December 23 App Store Connect draft. Confirm the installed name matches before submission. |
 | Saved subtitle | Class pacing on your wrist |
-| Installed names | **Teaching Timer** for the App Store candidate and **Teaching Timer Beta** for TestFlight beta builds. See the [distribution identity](TESTFLIGHT_PREPARATION.md#identities-and-packaging). |
+| Installed names | **Session Clock** for production and **Session Clock Beta** for internal beta builds. Earlier builds used Teaching Timer. See the [distribution identity](TESTFLIGHT_PREPARATION.md#identities-and-packaging). |
 | First external submission | Historical: 1.0 (37), clean source `a36f3be587825e27b424cf54355ea13afdfded83`, signed/exported, uploaded and processed as external-eligible. The public beta was retired from current guidance on December 21 ([#54](https://github.com/qayshp/TeachingTimer/issues/54)); see current status. |
 | Internal owner pilot | App-affecting main pushes use the automated signed release and existing Maintainer pilot; this does not submit external review or change public-group membership. |
 | Physical Beta | [Current verification](../DEVELOPMENT_STATUS.md) owns the latest owner-reported installation and its validation limits. |
 | App Store Connect bundle identifier | net.qays.TeachingTimer |
 | Watch payload identifier | net.qays.TeachingTimer.watchkitapp |
-| Keywords | yoga,teacher,clock,timer,class,landmarks,mindfulness |
+| Keywords | yoga,teacher,timer,instructor,interval,hold,studio,fitness |
 | Support URL | https://github.com/qayshp/TeachingTimer/blob/main/SUPPORT.md |
 | Privacy information | https://github.com/qayshp/TeachingTimer/blob/main/docs/PRIVACY.md |
 | License | MPL-2.0 |
@@ -29,19 +29,22 @@ service is added. See [current status](../DEVELOPMENT_STATUS.md) and
 
 ## Description
 
-Keep a large wall-clock seconds hand in view while teaching. Add a scheduled
-class-end marker, a one-minute visual count with optional vibration landmarks,
-and access to Apple's native media controls on your Watch.
+Session Clock helps yoga teachers pace a class on Apple Watch. Check the time,
+see when class ends and time a hold without reaching for your phone.
 
-Start a suggested 60-minute class or adjust its start and duration. Class timing
-is preserved when you stop the mindfulness runtime or reopen the app. Timer-page
-Crown volume targets the paired iPhone. Teaching works independently on Watch;
-the optional iPhone companion is only for diagnostic support. Phone playback
-control still needs the paired phone.
+- Start with a suggested 60-minute class or adjust the start and choose 60 or 75
+  minutes. Turn on Minutes left for a numeric reminder.
+- Tap 1-min count to follow a visual arc with optional vibrations every ten seconds.
+- Add the rolled mat and clock complication to open the app from your watch face.
 
-This beta has known media-progress and volume issues. System runtime
-and vibration delivery are not guaranteed. Test it outside class before relying
-on it while teaching.
+The clock and count work without an account, music or the iPhone app. The optional
+iPhone companion lets you review a diagnostic report from your Watch and decide
+whether to email it to support.
+
+Music controls are optional. The Watch's Now Playing progress ring can stall
+inside the app. For precise song timing, try Apple's separate Now Playing app.
+Crown volume can stop responding or drop unexpectedly. Test at low volume before
+class and keep the iPhone within reach.
 
 ## Beta test notes
 
@@ -49,44 +52,32 @@ Use the current app guidance in the [README](../README.md) and in-app Help.
 Please report app/build and OS versions, what happened before a failure, and any
 recovery. Prioritize class timing, Stop/Resume versus End class, count
 cancellation, media return and phone volume. No account or login is required by
-Teaching Timer. Do not submit personal logs in public feedback. The historical
+Session Clock. Do not submit personal logs in public feedback. The historical
 build 37 [quick start](TESTER_GUIDE.md) remains for reference only.
 
 ## Detailed reviewer execution notes — draft
 
-A shorter reviewer summary was submitted with build 37. It describes the guided
-yoga/mindfulness context, automatic runtime replacement, known limitations and
-absence of an app account. The detailed draft below and the separate
-[runtime-use inquiry](#runtime-use-briefing-for-apple--not-submitted) were not
-submitted as standalone requests; no Apple intended-use guidance has been received.
+For the renamed build only. The selected build 67 still says Teaching Timer.
+Review this text with the owner before sending. Keep the separate
+[runtime-use inquiry](#runtime-use-briefing-for-apple--not-submitted) out of the notes.
 
-Teaching Timer is a Watch-first clock for yoga teachers. The optional iPhone
-interface requests diagnostic reports and prepares support email; it is not
-required for teaching. No app login or test account is required.
-Clock and count features work without music. No workout or HealthKit access is used.
+```text
+Session Clock is a teaching clock for yoga instructors. Please start on a physical Apple Watch. No account, sign-in, HealthKit access, workout tracking or music is required. The optional iPhone app handles support and diagnostics only.
 
-1. Open the Watch app. Tap **Start class**, check the suggested quarter-hour and
-   press **Start class** again for 60 minutes. **Custom schedule** changes only
-   this class. Both hands show wall time; the outer wedge marks scheduled finish.
-2. Tap **1-min count**. Its inner arc fills over 60 seconds; vibration groups of
-   1–6 begin every 10 seconds, with completion near 64.8 seconds. **Stop count**
-   cancels immediately. Haptic delivery is system-controlled.
-3. Tap the upper-left **gear**, then **Stop session**. Timing remains saved;
-   **Start session** or **Resume session** on the face or in that menu requests
-   the wrist-down session. **End class** requires confirmation and clears class
-   timing. Intentional Stop persists on relaunch.
-4. Open **Gear → Settings** for **Count vibrations**, **Minutes left**, and the
-   offline Help, Privacy and About pages. Vibration changes apply to the next count.
-5. For media testing, first play audio on the paired iPhone at modest volume.
-   Timer Crown volume targets that phone. Swipe left for native Now Playing,
-   which may select Watch playback instead. If native progress stalls or media
-   is blank, swipe away and back; timer volume refresh is a tap on its display.
+1. On the Watch, tap Start class and confirm the suggested 60-minute schedule. Custom schedule lets you change the start or choose 75 minutes. The hands show wall time. The outer marker shows the scheduled finish. The watch-face complication opens the app without starting a class.
 
-Start requests a mindfulness extended-runtime session, separate from the saved
-class. Automatic replacement, its eligibility checks and the unresolved intended-use
-questions are described in the [runtime-use briefing](#runtime-use-briefing-for-apple--not-submitted).
-Neither renewal nor 1 Hz wrist-down updates are guaranteed. Known native
-media/volume defects and recovery limits are listed in the [issue map](ISSUE_TRACKER.md).
+2. Tap 1-min count to follow a hold. The inner arc fills over 60 seconds. Optional vibration groups begin every ten seconds and the last group finishes after the minute. Stop count cancels it. The gear opens class controls and Settings, including Count vibrations, Minutes left, Help, Privacy and About.
+
+3. Starting a class requests a WatchKit mindfulness extended-runtime session so the instructor can glance at the clock with a lowered wrist while leading yoga. The saved schedule is separate. Stop session preserves the schedule and stays stopped across relaunch. Start session or Resume session requests runtime again. End class clears the class after confirmation. Otherwise the class retires 30 minutes after its scheduled end.
+
+4. If the instructor left the session running, the app can request a replacement after interruption, expiration or relaunch while the class remains eligible. After an expiration warning it may invalidate the session in its final 20 seconds. It waits for confirmed invalidation before replacing a live session. Automatic starts require both the Watch app and SwiftUI scene to be active. watchOS controls runtime availability and display updates.
+
+5. Optional media test. Start playback at low volume on the paired iPhone. On the awake timer, turn the Digital Crown slightly to adjust iPhone volume. Swipe left for WatchKit’s NowPlayingView. The system shows existing playback, which can also be on the Watch. The app supplies no music catalog, streams or artwork.
+
+The progress ring can freeze during playback, also reproduced in Apple’s sample (FB25379883). For live progress try Apple’s standalone Now Playing app. Crown input can fail to change volume (FB25329167) or lower it unexpectedly, even to zero (FB25747428). Either page can show an outdated level. Stop turning if this happens and check the active output on iPhone. Tapping the timer speaker requests focus. Switching pages sometimes helps.
+
+6. Optional support test. Open both apps. On iPhone choose a time window and tap Get diagnostics from Watch. Alternatively, on Watch use Settings > Help > Send diagnostics to iPhone, then Prepare report and Send to iPhone. The latest report replaces the previous one on iPhone. Email support opens a draft if Apple Mail is configured. Sending requires confirmation. You can cancel or use Report options to export. No report needs to be sent for review.
+```
 
 ## Content Rights
 
@@ -303,7 +294,7 @@ as current release captures.
 
 ## Runtime-use briefing for Apple — not submitted
 
-Teaching Timer is a standalone Watch clock for a yoga **teacher**, with wall-clock
+Session Clock is a standalone Watch clock for a yoga **teacher**, with wall-clock
 hands, scheduled class progress, brief optional vibration counts and Apple's
 native media controls. It has no audio playback engine, workout session or
 HealthKit data collection.

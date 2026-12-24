@@ -5,4 +5,3 @@
 // Watch target only. App Store and TestFlight share the distribution ID.
 PRODUCT_BUNDLE_IDENTIFIER = net.qays.TeachingTimer.watchkitapp
 SKIP_INSTALL = YES
-TEACHING_TIMER_DISPLAY_NAME = Teaching Timer

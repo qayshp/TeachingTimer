@@ -7,4 +7,3 @@
 // Normal Debug/Release retain the existing teaching installation.
 PRODUCT_BUNDLE_IDENTIFIER = net.qays.TeachingTimer.watchkitapp
 SKIP_INSTALL = YES
-TEACHING_TIMER_DISPLAY_NAME = Teaching Timer Beta

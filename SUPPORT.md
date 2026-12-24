@@ -1,4 +1,6 @@
-# Teaching Timer support
+# Session Clock support
+
+Earlier builds use the name Teaching Timer. The same address supports both.
 
 Email [teachingtimer@qays.net](mailto:teachingtimer@qays.net) for private help or
 to report a problem. A short description is enough to start; no logs are required.
@@ -25,7 +27,7 @@ code opens this guide. Attachments are optional.
 
 ## Optional iPhone diagnostics companion
 
-If your installed build includes the companion, open Teaching Timer on both
+If your installed build includes the companion, open Session Clock on both
 paired devices. On iPhone, choose **Last 2 hours**, **Last 24 hours**, or **All
 retained events**, then **Get diagnostics from Watch**. Alternatively, use
 Watch **Settings → Help → Send diagnostics to iPhone** to prepare, preview and

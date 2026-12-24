@@ -39,7 +39,7 @@ struct AppInformationView: View {
 
     private var help: some View {
         Group {
-            Section("Using Teaching Timer") {
+            Section("Using \(AppIdentity.displayName)") {
                 ForEach(HelpTopic.allCases) { topic in
                     NavigationLink {
                         HelpTopicView(topic: topic)
@@ -93,7 +93,7 @@ struct AppInformationView: View {
         Group {
             Section {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(displayName).font(.headline)
+                    Text(AppIdentity.displayName).font(.headline)
                     Text(versionText)
                     Text("A teaching clock for Apple Watch.")
                 }
@@ -105,10 +105,6 @@ struct AppInformationView: View {
                 }
             }
         }
-    }
-
-    private var displayName: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Teaching Timer"
     }
 
     private var versionText: String {
@@ -158,10 +154,10 @@ private struct HelpTopicView: View {
                     Text("If media is blank or song progress is stuck, swipe to the timer and back. For live song progress, open Apple’s Now Playing app on your Watch.")
                 }
                 Section("Music went silent?") {
-                    Text("Swipe to media. If it shows your iPhone’s track, turn the Crown up a little. If you still can’t hear it, use the iPhone’s volume buttons.")
+                    Text("Stop turning the Crown. Check the output and volume on your iPhone. Either Watch page can show an old level. Restore sound gradually from the phone.")
                 }
                 Section("Crown not responding?") {
-                    Text("Tap the timer’s speaker to refresh, or swipe to media and back. The timer controls iPhone volume. The media page can also show music playing on the Watch.")
+                    Text("Tap the timer’s speaker to request focus, or swipe to media and back. The timer controls iPhone volume. The media page can also show music playing on the Watch.")
                 }
             case .clock:
                 Section("Read the clock") {

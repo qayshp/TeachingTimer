@@ -1,10 +1,13 @@
-# Working on Teaching Timer
+# Working on Session Clock
 
-Teaching Timer is a Watch-first teaching clock. The optional iPhone app handles
+Session Clock is a Watch-first teaching clock. The optional iPhone app handles
 diagnostics. Teaching must work without it. Start with [current evidence](DEVELOPMENT_STATUS.md)
 and [how to resume](docs/README.md#resume-work), then follow the link for the
 task. [Contributing](CONTRIBUTING.md) covers setup, build commands, style,
 licensing and the same boundaries for human contributors.
+
+The repository and Xcode project retain the name TeachingTimer. For a new
+public name follow [distribution identity](docs/TESTFLIGHT_PREPARATION.md#identities-and-packaging).
 
 ## Preserve these invariants
 

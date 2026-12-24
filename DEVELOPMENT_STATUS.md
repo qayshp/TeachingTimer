@@ -1,4 +1,7 @@
-# Teaching Timer — current status
+# Session Clock — current status
+
+Session Clock is the proposed 1.0 name. Existing build 67 and beta 88 use
+Teaching Timer branding. The source project remains TeachingTimer.
 
 Source reviewed December 13, 2026. Physical evidence updated December 19. The
 public beta was retired from repository guidance December 21. The last verified

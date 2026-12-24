@@ -29,7 +29,7 @@ struct SupportView: View {
             Form {
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Teaching Timer").font(.title2)
+                        Text(AppIdentity.displayName).font(.title2)
                         Text("Version \(DiagnosticCompanion.build)").font(.caption).textSelection(.enabled)
                         Text("Optional support for your Watch. Teaching works without this iPhone app.")
                             .font(.subheadline)
@@ -150,7 +150,7 @@ private struct PhoneInformationView: View {
     var body: some View {
         Form {
             Section {
-                Text("Teaching Timer").font(.headline)
+                Text(AppIdentity.displayName).font(.headline)
                 Text("Version \(DiagnosticCompanion.build)").textSelection(.enabled)
                 Text("The iPhone app is optional. All teaching features work independently on your Watch.")
             }
@@ -176,7 +176,7 @@ struct SupportMail: UIViewControllerRepresentable {
         let controller = MFMailComposeViewController()
         controller.mailComposeDelegate = context.coordinator
         controller.setToRecipients(["teachingtimer@qays.net"])
-        controller.setSubject(data == nil ? "Teaching Timer support" : "Teaching Timer diagnostic report")
+        controller.setSubject(data == nil ? "\(AppIdentity.displayName) support" : "\(AppIdentity.displayName) diagnostic report")
         controller.setMessageBody("Please describe what happened and approximately when:\n\n", isHTML: false)
         if let data {
             controller.addAttachmentData(data, mimeType: "application/json", fileName: DiagnosticInbox.fileName)

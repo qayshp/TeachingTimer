@@ -1,8 +1,8 @@
 # Privacy and diagnostics
 
-Updated December 12, 2026 to clarify temporary iPhone export files.
+This policy also covers earlier versions named Teaching Timer. The name change does not change how reports are handled.
 
-Teaching Timer has no developer-operated account service, advertising or analytics
+Session Clock has no developer-operated account service, advertising or analytics
 SDK. The app does not automatically upload its journals to the developer. It does
 not request location, contacts, microphone, camera or HealthKit data. Apple's
 native media controls communicate with system media services and the paired

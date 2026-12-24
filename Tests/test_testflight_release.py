@@ -200,17 +200,23 @@ class ReleaseChecks(unittest.TestCase):
         def info(name, icon=None):
             return dict(CFBundleDisplayName=name, CFBundleIcons={
                 'CFBundlePrimaryIcon': {'CFBundleIconName': icon}})
-        phone = info('Teaching Timer', 'AppIconStore')
-        watch = info('Teaching Timer', 'AppIcon')
-        complication = info('Teaching Timer')
+        phone = info('Session Clock', 'AppIconStore')
+        watch = info('Session Clock', 'AppIcon')
+        complication = info('Session Clock')
         self.assertTrue(all(prepare.branding_checks(phone, watch, complication, store_candidate=True).values()))
-        result = prepare.branding_checks(info('Teaching Timer Beta', 'AppIcon'),
-                                         info('Teaching Timer', 'AppIconBeta'), complication, store_candidate=True)
+        for index in range(3):
+            payloads = [phone, watch, complication]
+            payloads[index] = dict(payloads[index], CFBundleDisplayName='Teaching Timer')
+            with self.subTest(legacy_payload=index):
+                checks = prepare.branding_checks(*payloads, store_candidate=True)
+                self.assertFalse(checks['storeDisplayNames'])
+        result = prepare.branding_checks(info('Session Clock Beta', 'AppIcon'),
+                                         info('Session Clock', 'AppIconBeta'), complication, store_candidate=True)
         self.assertFalse(any(result.values()))
 
     def test_testflight_branding_rejects_store_name_and_either_store_icon(self):
         def info(icon):
-            return dict(CFBundleDisplayName='Teaching Timer Beta',
+            return dict(CFBundleDisplayName='Session Clock Beta',
                         CFBundleIcons={'CFBundlePrimaryIcon': {'CFBundleIconName': icon}})
 
         phone, watch, complication = info('AppIcon'), info('AppIconBeta'), info(None)
@@ -218,7 +224,7 @@ class ReleaseChecks(unittest.TestCase):
         cases = (
             ((info('AppIconStore'), watch, complication), 'betaPhoneIcon'),
             ((phone, info('AppIcon'), complication), 'betaWatchIcon'),
-            ((phone, watch, dict(CFBundleDisplayName='Teaching Timer')), 'betaDisplayNames'),
+            ((phone, watch, dict(CFBundleDisplayName='Session Clock')), 'betaDisplayNames'),
         )
         for payloads, failed_check in cases:
             with self.subTest(check=failed_check):

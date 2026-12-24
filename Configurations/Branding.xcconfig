@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+// Public identity only. Keep bundle IDs, widget kind and stored data keys stable.
+TEACHING_TIMER_NAME = Session Clock
+TEACHING_TIMER_DISPLAY_NAME = $(TEACHING_TIMER_NAME)
+TEACHING_TIMER_DISPLAY_NAME[config=TestFlight] = $(TEACHING_TIMER_NAME) Beta

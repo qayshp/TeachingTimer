@@ -78,7 +78,7 @@ final class DiagnosticCompanion: NSObject, ObservableObject, WCSessionDelegate {
         guard let transport, transport.activationState == .activated else { return }
 #if os(watchOS)
         installed = transport.isCompanionAppInstalled
-        if !requesting { status = installed == true ? "Ready to send to iPhone." : "Install Teaching Timer on your iPhone to email reports. The phone app is optional for teaching." }
+        if !requesting { status = installed == true ? "Ready to send to iPhone." : "Install \(AppIdentity.displayName) on your iPhone to email reports. The phone app is optional for teaching." }
 #else
         guard transport.isPaired else {
             installed = false
@@ -86,7 +86,7 @@ final class DiagnosticCompanion: NSObject, ObservableObject, WCSessionDelegate {
             return
         }
         installed = transport.isWatchAppInstalled
-        if !requesting { status = installed == true ? "Ready to request a report." : "Install Teaching Timer on your paired Watch." }
+        if !requesting { status = installed == true ? "Ready to request a report." : "Install \(AppIdentity.displayName) on your paired Watch." }
 #endif
     }
 
@@ -96,7 +96,7 @@ final class DiagnosticCompanion: NSObject, ObservableObject, WCSessionDelegate {
             status = "Companion is not ready. Try again after opening both apps."; return
         }
         guard transport.isReachable else {
-            status = "Open Teaching Timer on your Watch, then try again."; return
+            status = "Open \(AppIdentity.displayName) on your Watch, then try again."; return
         }
         guard let id = request.begin() else { return }
         status = "Requesting report…"
@@ -203,7 +203,7 @@ final class DiagnosticCompanion: NSObject, ObservableObject, WCSessionDelegate {
         let code = (error as NSError?)?.code
         Task { @MainActor in
             self.record("Transfer finished: \(code.map(String.init) ?? "no error")")
-            self.status = failed ? "Transfer failed. Prepare and send again." : "Transfer completed. Open Teaching Timer on iPhone to email the report."
+            self.status = failed ? "Transfer failed. Prepare and send again." : "Transfer completed. Open \(AppIdentity.displayName) on iPhone to email the report."
         }
     }
 
