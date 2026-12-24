@@ -49,7 +49,7 @@ hosted results from that review.
 
 - [#9 Runtime intended use](https://github.com/qayshp/TeachingTimer/issues/9)
 - [#10 Physical reliability/battery/accessibility](https://github.com/qayshp/TeachingTimer/issues/10)
-- [#11 First external beta and release readiness](https://github.com/qayshp/TeachingTimer/issues/11): the public beta is retired ([#54](https://github.com/qayshp/TeachingTimer/issues/54)); external install verification waits for a fresh public build through [#53](https://github.com/qayshp/TeachingTimer/issues/53).
+- [#11 First external beta and release readiness](https://github.com/qayshp/TeachingTimer/issues/11): the public beta is retired from current guidance ([#54](https://github.com/qayshp/TeachingTimer/issues/54)); external install verification waits for a fresh public build through [#53](https://github.com/qayshp/TeachingTimer/issues/53).
 - [#26 Private tester journal sharing](https://github.com/qayshp/TeachingTimer/issues/26): support received emailed reports from both phone-requested and Watch-initiated transfers. [Flow and remaining gates](OPTIONAL_COMPANION.md). No upload service is added.
 - [#14 Release traceability and contribution safeguards](https://github.com/qayshp/TeachingTimer/issues/14)
 - [#15 Runtime invariants and performance baseline](https://github.com/qayshp/TeachingTimer/issues/15): invariant table and seeded tests implemented; [synthetic Watch writer baseline](JOURNAL_RETENTION.md#november-26-physical-writer-benchmark) recorded. Render cost, classroom workload and battery remain open.

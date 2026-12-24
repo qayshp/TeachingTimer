@@ -1,7 +1,7 @@
 # Documentation map
 
 For teaching, start with the [overview](../README.md). The public beta is retired
-([#54](https://github.com/qayshp/TeachingTimer/issues/54)); the
+from current guidance ([#54](https://github.com/qayshp/TeachingTimer/issues/54)); the
 [build 37 guide](TESTER_GUIDE.md) is historical. For development, read the short
 [project constraints](../AGENTS.md), then [current status](../DEVELOPMENT_STATUS.md).
 Use the sections below as a reference. Dated reports describe their original

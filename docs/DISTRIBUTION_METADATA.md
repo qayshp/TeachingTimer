@@ -9,7 +9,7 @@ Use this page for draft store fields and reviewer notes. See
 | Listing name | The retired public TestFlight invitation was titled **Session Clock**. Confirm the final App Store name before submission. |
 | Working subtitle | A clock for teaching yoga |
 | Installed names | **Teaching Timer** for the App Store candidate and **Teaching Timer Beta** for TestFlight beta builds. See the [distribution identity](TESTFLIGHT_PREPARATION.md#identities-and-packaging). |
-| First external submission | Historical: 1.0 (37), clean source `a36f3be587825e27b424cf54355ea13afdfded83`, signed/exported, uploaded and processed as external-eligible. The public beta was retired December 21 ([#54](https://github.com/qayshp/TeachingTimer/issues/54)); see current status. |
+| First external submission | Historical: 1.0 (37), clean source `a36f3be587825e27b424cf54355ea13afdfded83`, signed/exported, uploaded and processed as external-eligible. The public beta was retired from current guidance on December 21 ([#54](https://github.com/qayshp/TeachingTimer/issues/54)); see current status. |
 | Internal owner pilot | App-affecting main pushes use the automated signed release and existing Maintainer pilot; this does not submit external review or change public-group membership. |
 | Physical Beta | [Current verification](../DEVELOPMENT_STATUS.md) owns the latest owner-reported installation and its validation limits. |
 | App Store Connect bundle identifier | net.qays.TeachingTimer |

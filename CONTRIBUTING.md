@@ -202,8 +202,9 @@ For public beta milestones, tag the exact signed source as `v1.0-beta.BUILD`
 and publish a concise GitHub prerelease with revision, verified local export
 digest, test scope and actual distribution stage. See the
 [build 37 record](https://github.com/qayshp/TeachingTimer/releases/tag/v1.0-beta.37).
-The public beta is retired ([#54](https://github.com/qayshp/TeachingTimer/issues/54));
-reopen it only after public publication and expiry tracking are automated
+The public beta is retired from current guidance
+([#54](https://github.com/qayshp/TeachingTimer/issues/54)); reopen it only after
+public publication and expiry tracking are automated
 ([#53](https://github.com/qayshp/TeachingTimer/issues/53)).
 Apple can repackage downloads, so the digest identifies the local export only.
 
