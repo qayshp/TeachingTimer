@@ -2,7 +2,7 @@
 
 Use this page for draft store fields and reviewer notes. See
 [publishing readiness](PUBLISHING_READINESS.md) for the selected candidate and
-[current verification](../DEVELOPMENT_STATUS.md) for public TestFlight status.
+[current verification](../DEVELOPMENT_STATUS.md) for current build and distribution status.
 
 | Field | Draft |
 | --- | --- |
@@ -162,8 +162,9 @@ all applicable criteria; voluntary email alone does not establish an exemption.
   [optional disclosure](https://developer.apple.com/app-store/app-privacy-details/#optional-disclosure).
 - [x] **External beta review submitted:** the owner saved review-contact details;
   concise runtime-use and limitation notes accompanied the first build-37
-  submission. The public invitation now offers joining instructions; neither that
-  nor Beta App Review establishes intended-use guidance for runtime renewal.
+  submission. When checked on December 23, 2026, the public invitation still
+  offered joining instructions; neither that nor Beta App Review establishes
+  intended-use guidance for runtime renewal.
 - [ ] **Before App Store submission:** owner approves privacy answers against the
   final binary and chosen intake practice; resolve uncertain classifications with
   Apple. This checklist records no account answers or legal determination.

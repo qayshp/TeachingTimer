@@ -1,10 +1,10 @@
 # First class with public beta build 37 (retired)
 
-> **Historical guide.** The public beta that offered build 37 was retired from
-> repository guidance in December 2026, and this repository no longer offers an
-> invitation. Build 37 was uploaded on November 2, 2026 and is no longer
-> maintained; TestFlight removes it 90 days after upload (around January 31,
-> 2027). Current builds differ: see the
+> **Historical guide.** We stopped recommending the public beta build 37 and
+> removed its invitation from current guidance in December 2026. Existing
+> invitation links may still work. Build 37 was uploaded on November 2, 2026 and
+> is no longer maintained; TestFlight removes it 90 days after upload (around
+> January 31, 2027). Current builds differ: see the
 > [current source notes](../README.md#current-source-and-newer-builds) and
 > [status](../DEVELOPMENT_STATUS.md). This page is kept for reference and for
 > testers who already installed build 37.
@@ -15,8 +15,9 @@ updates on a Watch that supports Always-On.
 
 ## Get the beta
 
-Build 37 is retired. No invitation is offered, and new testers should not
-install it. If it is already installed, open the Watch app and confirm
+Build 37 is retired, and new testers should not install it. This guide no
+longer offers an invitation; an older link may still work. If it is already
+installed, open the Watch app and confirm
 **Version 1.0 (37)** in **Class → Settings → About**. If you have the
 development installation of **Teaching Timer**, keep it installed. Each app has
 its own classes, settings and journals. For current builds, see the

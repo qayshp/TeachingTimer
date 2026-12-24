@@ -16,15 +16,16 @@ disconnected phone.*
 
 ## Public beta status
 
-The public TestFlight beta offering build 37 is retired. The public group
-offered **1.0 (37)** from November 26, 2026, but this repository no longer
-offers an invitation. Build 37 was uploaded on November 2, 2026 and lacks later
+We stopped recommending public TestFlight build 37 and removed its invitation
+from current guidance. The public group offered **1.0 (37)** when checked on
+November 26, 2026. Build 37 was uploaded on November 2, 2026 and lacks later
 fixes and recovery changes. TestFlight removes each build 90 days after upload,
 so build 37 ends around January 31, 2027.
 
-No current public build is offered. A new public beta will open only when the
-release process can publish a fresh build and warn before it expires. See
-[current status](DEVELOPMENT_STATUS.md) and the deferred
+Existing invitation links may still work until the owner disables the link or
+expires build 37 in App Store Connect. We will offer a new public beta only
+when the release process can publish a fresh build and warn before it expires.
+See [current status](DEVELOPMENT_STATUS.md) and the deferred
 [public-release automation issue](https://github.com/qayshp/TeachingTimer/issues/53).
 
 The [build 37 guide](docs/TESTER_GUIDE.md) is kept for reference. The

@@ -1,8 +1,9 @@
 # Teaching Timer — current status
 
 Source reviewed December 13, 2026. Physical evidence updated December 19. The
-public beta was retired December 21. The last verified application source on
-`main` is [`299afd3`](https://github.com/qayshp/TeachingTimer/commit/299afd377245efbfc825375ba4a870c9f2242a9a)
+public beta was retired from repository guidance December 21. The last verified
+application source on `main` is
+[`299afd3`](https://github.com/qayshp/TeachingTimer/commit/299afd377245efbfc825375ba4a870c9f2242a9a)
 ([#50](https://github.com/qayshp/TeachingTimer/pull/50)). Use the
 [resume checks](docs/README.md#resume-work) to find newer changes. Dates below
 are Pacific time. A source revision, a processed build and a device installation
@@ -18,14 +19,16 @@ synthetic Git histories. Actual overlapping uploads remain unverified.
 
 ## December 21 public beta retirement
 
-The public TestFlight beta that offered build 37 is retired from current
-guidance ([#54](https://github.com/qayshp/TeachingTimer/issues/54)). Build 37
-was uploaded November 2, 2026 and lacks later fixes and recovery changes.
-TestFlight removes each build 90 days after upload, around January 31, 2027.
-The repository no longer offers an invitation. The
-[build 37 guide](docs/TESTER_GUIDE.md) is historical. No App Store Connect
-change was made here; expiring build 37 or removing it from the Public beta
-group remains an owner step. A future public beta needs automated public
+We stopped recommending public TestFlight build 37 and removed its invitation
+from current guidance ([#54](https://github.com/qayshp/TeachingTimer/issues/54)).
+Build 37 was uploaded November 2, 2026 and lacks later fixes and recovery
+changes. TestFlight removes each build 90 days after upload, around January 31,
+2027. The [build 37 guide](docs/TESTER_GUIDE.md) is historical. Existing
+invitation links may still work: a check on December 23 still showed **Join the
+Session Clock beta** and **View in TestFlight**, but that does not prove
+enrollment works or identify the offered build. No App Store Connect change was
+made here; disabling the link, expiring build 37 or removing it from the Public
+beta group remains an owner step. A future public beta needs automated public
 publication and an expiry warning before it opens
 ([#53](https://github.com/qayshp/TeachingTimer/issues/53)). Repository and
 Python tooling checks passed locally; no app or Swift source changed.
@@ -36,7 +39,7 @@ Python tooling checks passed locally; no app or Swift source changed.
 | --- | --- | --- |
 | Private Maintainer TestFlight | **1.0 (261212.1432.88)**, `299afd3`. [Release run](https://github.com/qayshp/TeachingTimer/actions/runs/49034896540) verified processing, notes and Maintainer access on December 12 at 3:00 p.m. PST. Includes stricter companion report validation, export cleanup and the retained-control tap from [build 87](CHANGELOG.md#december-11-2026--timer-volume-refresh). | Immediate physical Crown response after refresh. This release was internal only. |
 | Physical teaching evidence | The [December 18 recovery](docs/APPLE_FEEDBACK.md#december-18-reversed-volume-recovery) confirms Watch build **1.0 (261212.1432.88)**. The timer raised USB-C volume twice while embedded Now Playing reported 100% and produced no observed writes. | Today's installed versions. Verify About on the Watch and the companion separately. [A previous upgrade left different builds](docs/OPTIONAL_COMPANION.md#connection-and-mail-follow-up--november-11). |
-| Public TestFlight (retired) | [GitHub prerelease 1.0 (37)](https://github.com/qayshp/TeachingTimer/releases/tag/v1.0-beta.37), `a36f3be`, was offered in the public group from November 26; retired from repository guidance on December 21. Build 37 was uploaded November 2 and ends in TestFlight around January 31, 2027. The [build 37 guide](docs/TESTER_GUIDE.md) is historical. | No public build is offered ([#54](https://github.com/qayshp/TeachingTimer/issues/54)). A future public beta needs automation and expiry tracking ([#53](https://github.com/qayshp/TeachingTimer/issues/53)). External install, update and support remain unverified ([#11](https://github.com/qayshp/TeachingTimer/issues/11)). |
+| Public TestFlight (retired) | [GitHub prerelease 1.0 (37)](https://github.com/qayshp/TeachingTimer/releases/tag/v1.0-beta.37), `a36f3be`, was offered in the public group when checked November 26; retired from repository guidance on December 21. Build 37 was uploaded November 2 and ends in TestFlight around January 31, 2027. The [build 37 guide](docs/TESTER_GUIDE.md) is historical. | Existing invitation links may still work. Disabling the link, expiring or removing build 37, and future public-beta automation and expiry tracking are tracked in [#53](https://github.com/qayshp/TeachingTimer/issues/53). External install, update and support remain unverified ([#11](https://github.com/qayshp/TeachingTimer/issues/11)). |
 | App Store draft | **1.0 (261120.0102.67)**, [`f06755f`](https://github.com/qayshp/TeachingTimer/actions/runs/44707358307), was saved for manual release on November 20. Two AirPlay classes went well. A [November 26 USB-C drop](docs/APPLE_FEEDBACK.md#november-26-volume-drop-on-the-10-candidate) blocks physical acceptance. | [Release gates](docs/PUBLISHING_READINESS.md), final listing choices and review. No public App Store release is established by these records. |
 
 ## Verification for the December 12 merge
