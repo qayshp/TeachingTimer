@@ -10,12 +10,12 @@ the [historical build-37 guide](TESTER_GUIDE.md) for that version's steps.
 
 The **Teaching Timer** complication first appeared in Maintainer TestFlight
 build **261113.0211.55**. It requires a newer build than build 37.
-For the TestFlight version, choose the
-**Teaching Timer Beta** group in the Watch's complication picker.
+Choose the name installed on the Watch. Internal builds use **Session Clock
+Beta**. Earlier builds use **Teaching Timer** or **Teaching Timer Beta**.
 
-1. Open Teaching Timer on the Watch once after installing the updated build.
+1. Open Session Clock on the Watch once after installing the updated build.
 2. Press and hold your watch face, tap **Edit**, and choose **Complications**.
-3. Select a supported slot and choose **Teaching Timer**, then finish editing.
+3. Select a supported slot and choose **Session Clock**, then finish editing.
 
 Tap the complication to open the app. This does not start a new class, reset its
 schedule or request a session independently of the app's normal recovery logic.
@@ -40,11 +40,11 @@ the mat curl and hands are clearer in corner/circular slots. Tap-to-open keeps
 class timing intact. See
 [artwork and reproduction notes](design/complication-glyph/README.md).
 
-### Teaching Timer and native Now Playing together
+### Session Clock and native Now Playing together
 
 For direct launchers to both apps, use the **Utility** watch face:
 
-- **Top Left → Teaching Timer** (the mat-and-clock icon).
+- **Top Left → Session Clock** (the mat-and-clock icon).
 - **Bottom → Now Playing** (the long curved slot).
 
 ![Utility with Teaching Timer at top left and native Now Playing at bottom](images/complication-2026-11-13/se3-utility-launchers.png)
@@ -58,7 +58,7 @@ active media source; this test establishes launch behavior, not paired playback.
 The slot matters: Now Playing was offered in Utility's bottom picker, not its
 upper picker. Infograph does not offer the same native launcher. Keep Infograph
 and add Utility as a separate teaching face if preferred; no app update is needed
-for the layout once the Teaching Timer complication is installed.
+for the layout once the Session Clock complication is installed.
 
 ## Dial and controls
 
@@ -149,9 +149,10 @@ away and back to refresh its position; it can stall again. Eligible longer
 wrist-down intervals also trigger a bounded refresh on wake. Use audible music
 as a cross-check before timing a pause to the end of a song.
 
-If the timer lowers or mutes the sound while playback continues, swipe to the
-media page. Check that it shows the iPhone track and try one small Crown increase.
-This restored volume during class on USB-C. The iPhone’s volume buttons are also
-available. See the
+If the sound drops unexpectedly, stop turning the Crown. Check the output and
+volume on the iPhone and restore sound gradually there. Switching pages has
+sometimes helped, but either Watch control can show a stale level.
+
+See the
 [build-37 guide](TESTER_GUIDE.md) (historical) for that build's setup and
 [support](../SUPPORT.md) for reporting an incident after class.

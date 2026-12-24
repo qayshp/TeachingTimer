@@ -33,7 +33,7 @@ private struct LauncherView: View {
         Group {
             switch family {
             case .accessoryInline:
-                Label("Teaching Timer", image: "MatClockInlineGlyph")
+                Label(AppIdentity.displayName, image: "MatClockInlineGlyph")
             case .accessoryRectangular:
                 HStack(spacing: 8) {
                     Image("MatClockGlyph")
@@ -42,7 +42,7 @@ private struct LauncherView: View {
                         .scaledToFit()
                         .frame(width: 30, height: 30)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Teaching Timer")
+                        Text(AppIdentity.displayName)
                             .font(.headline)
                         Text("Open teaching clock")
                             .font(.caption)
@@ -57,7 +57,7 @@ private struct LauncherView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Open Teaching Timer")
+        .accessibilityLabel("Open \(AppIdentity.displayName)")
     }
 }
 
@@ -69,7 +69,7 @@ struct TeachingTimerComplication: Widget {
             LauncherView()
                 .containerBackground(.fill.tertiary, for: .widget)
         }
-        .configurationDisplayName("Teaching Timer")
+        .configurationDisplayName(Text(AppIdentity.displayName))
         .description("Open your teaching clock.")
         .supportedFamilies([
             .accessoryCircular,

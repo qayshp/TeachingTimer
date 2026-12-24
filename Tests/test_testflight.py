@@ -25,7 +25,7 @@ class TestFlightChecks(unittest.TestCase):
     def package(*, store_candidate=False):
         container = dict(CFBundleIdentifier=pilot.CONTAINER_ID, CFBundleVersion='28', CFBundleShortVersionString='1.0',
                          ITSAppUsesNonExemptEncryption=False,
-                         CFBundleDisplayName='Teaching Timer' if store_candidate else 'Teaching Timer Beta')
+                         CFBundleDisplayName='Session Clock' if store_candidate else 'Session Clock Beta')
         watch = dict(container, CFBundleIdentifier=pilot.WATCH_ID, WKWatchOnly=True,
                      WKApplication=True, WKBackgroundModes=['mindfulness'])
         complication = dict(container, CFBundleIdentifier=pilot.COMPLICATION_ID,

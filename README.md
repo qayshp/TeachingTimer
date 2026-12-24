@@ -1,4 +1,6 @@
-# Teaching Timer
+# Session Clock
+
+**Class pacing on your wrist.** Earlier builds are called Teaching Timer.
 
 A clock for teaching yoga on Apple Watch. Glance at the wall-clock hands,
 track the scheduled class finish, or start a one-minute visual count with
@@ -38,8 +40,8 @@ the app. The app targets watchOS 26 or later.
   receive one from **Settings → Help → Send diagnostics to iPhone**. On the
   phone, **Email support** prepares a message with the report attached.
   [Sharing steps](SUPPORT.md#optional-iphone-diagnostics-companion).
-- The **Teaching Timer** complication opens the app from your watch face.
-  The [Utility setup](docs/TEACHING_FACE_GUIDE.md#teaching-timer-and-native-now-playing-together)
+- The **Session Clock** complication opens the app from your watch face.
+  The [Utility setup](docs/TEACHING_FACE_GUIDE.md#session-clock-and-native-now-playing-together)
   pairs it with a second launcher for Apple's standalone Now Playing app.
 
 See [current build and verification status](DEVELOPMENT_STATUS.md) for feature
@@ -52,9 +54,10 @@ availability and the [changelog](CHANGELOG.md) for changes by milestone.
   **Now Playing** app on the Watch.
 - **Crown volume does not respond**. Tap the timer’s volume display once or
   swipe to media and back.
-- **Music keeps playing but the sound drops**. Swipe left to the media page.
-  If it shows the iPhone track, raise the volume gently with the Crown. The
-  iPhone’s volume buttons are another way to recover.
+- **Music keeps playing but the sound drops**. Stop turning the Crown.
+  Either Watch page can show an old level. Check the active output on the
+  iPhone and raise the volume gradually there.
+
 - **Wrist-down updates slow or stop**. **Resume**, **Start session**, or
   **Resume session** requests a session without changing class timing.
 

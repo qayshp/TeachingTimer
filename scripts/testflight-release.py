@@ -125,7 +125,7 @@ class Apple:
         group = self.request('GET', 'betaGroups/' + GROUP_ID)['data']
         owner = self.request('GET', 'betaGroups/' + GROUP_ID + '/app')['data']
         if app['id'] != APP_ID or app['attributes']['bundleId'] != BUNDLE_ID:
-            raise ReleaseError('App identity does not match Teaching Timer')
+            raise ReleaseError('App identity does not match the configured App Store record')
         if (group['id'] != GROUP_ID or group['attributes'].get('isInternalGroup') is not True
                 or group['attributes'].get('name') != GROUP_NAME or owner['id'] != APP_ID):
             raise ReleaseError('Destination must be the existing internal Maintainer pilot for this app')

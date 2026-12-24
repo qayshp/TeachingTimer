@@ -40,7 +40,7 @@ struct DiagnosticSharingView: View {
                     .accessibilityValue("\(DiagnosticReportFormat.eventCountText(prepared.report.eventCount)), \(prepared.report.window.title)")
                     connectionSummary
                 } footer: {
-                    Text("Review and email it from the iPhone app. Nothing is emailed automatically.")
+                    Text("Check the summary on iPhone before you email the report. Nothing is emailed automatically.")
                 }
                 Section {
                     Text(prepared.report.window.title).font(.caption)

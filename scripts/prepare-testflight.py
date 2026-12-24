@@ -90,9 +90,9 @@ def branding_checks(container, watch, complication, *, store_candidate):
         return info.get('CFBundleIcons', {}).get('CFBundlePrimaryIcon', {}).get('CFBundleIconName')
 
     if store_candidate:
-        channel, name, phone_icon, watch_icon = 'store', 'Teaching Timer', 'AppIconStore', 'AppIcon'
+        channel, name, phone_icon, watch_icon = 'store', 'Session Clock', 'AppIconStore', 'AppIcon'
     else:
-        channel, name, phone_icon, watch_icon = 'beta', 'Teaching Timer Beta', 'AppIcon', 'AppIconBeta'
+        channel, name, phone_icon, watch_icon = 'beta', 'Session Clock Beta', 'AppIcon', 'AppIconBeta'
     return {channel + 'DisplayNames': all(info.get('CFBundleDisplayName') == name
                                          for info in (container, watch, complication)),
             channel + 'PhoneIcon': icon(container) == phone_icon,

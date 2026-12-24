@@ -58,11 +58,18 @@ not a completed teaching trial or general tester-export solution.
 | Watch-face launcher extension | `net.qays.TeachingTimer.watchkitapp.complications` |
 | Isolated volume / timeline fixtures | `net.qays.TeachingTimer.VolumeProbe` / `net.qays.TeachingTimer.ClockProbe` |
 
-Normal Debug/Release builds retain the development identity and **Teaching Timer**
-name. The `TeachingTimerTestFlight` scheme selects the `TestFlight` configuration;
-its Watch app is named **Teaching Timer Beta** to distinguish it on the Watch.
-It has separate saved classes, settings and journals. Installing it does not
-migrate the development app's data. Do not remove the development app to test it.
+[Branding.xcconfig](../Configurations/Branding.xcconfig) sets the public name
+**Session Clock** and the internal **Session Clock Beta** variant. The Watch,
+complication and phone use their bundle display names. A store candidate tested
+through TestFlight retains the production name. Older builds used Teaching Timer.
+Development and distribution retain separate installations and saved state.
+Never remove the development app to test a candidate.
+
+When renaming, change the base name there and the independent expected names
+in `scripts/prepare-testflight.py` and its Python fixtures. Run both archive
+rehearsals. Update the store draft, screenshots, test notes, support and privacy
+pages. Preserve bundle IDs, widget kind, saved keys, report format, project
+paths, support email and historical release evidence.
 
 Current TestFlight and App Store archives embed the Watch app in the optional
 iPhone support app. [`CompanionInfo.plist`](../TeachingTimer/CompanionInfo.plist)

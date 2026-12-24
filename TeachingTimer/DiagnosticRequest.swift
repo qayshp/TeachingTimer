@@ -29,7 +29,7 @@ enum DiagnosticRequest {
     static func failureMessage(reason: String) -> String {
         switch reason {
         case "unknown", "update-required", "invalid-request", "invalid-window":
-            "Update Teaching Timer on both devices, then compare their versions."
+            "Update \(AppIdentity.displayName) on both devices, then compare their versions."
         case "busy-or-not-ready":
             "Watch is busy or still opening. Keep its app open, then retry."
         case "preparation-failed":

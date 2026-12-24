@@ -1,4 +1,4 @@
-# Working on Teaching Timer
+# Working on Session Clock
 
 ## Start in a Git checkout
 
@@ -125,7 +125,7 @@ main actor. Delegate callbacks carry a private immutable identity token.
 Avoid declaring native sessions `Sendable`.
 
 Xcode 27.2 can emit `Metadata extraction skipped, no AppIntents.framework
-dependency found`. Teaching Timer has no App Intents. Keep this tool diagnostic
+dependency found`. Session Clock has no App Intents. Keep this tool diagnostic
 visible without adding an unused dependency or suppressing other warnings.
 
 ## Visual checks

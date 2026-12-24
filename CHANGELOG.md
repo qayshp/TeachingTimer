@@ -4,6 +4,12 @@ User-facing beta milestones. Build availability and last confirmed installation
 live in [current status](DEVELOPMENT_STATUS.md); these notes do not imply every
 build was installed or passed hardware validation.
 
+## Unreleased
+
+- Use Session Clock across the Watch, launcher and iPhone support companion.
+  Existing installation identities and support address remain unchanged.
+- Clarify how to check volume if either Watch control shows an outdated level.
+
 ## December 23, 2026 — public invitation disabled
 
 - Disabled the external invitation. Build 37 will expire naturally.
@@ -94,7 +100,7 @@ Maintainer TestFlight **1.0 (261130.1109.76)** includes these changes.
 - Reviewed corner/circular and inline slots on SE 3 Simulator while awake and
   in Lock, plus the rectangular layout. Maintainer TestFlight **261113.1031.57**
   is available. The owner confirmed Utility can launch both Teaching Timer and
-  native Now Playing; see [setup and limits](docs/TEACHING_FACE_GUIDE.md#teaching-timer-and-native-now-playing-together).
+  native Now Playing; see [setup and limits](docs/TEACHING_FACE_GUIDE.md#session-clock-and-native-now-playing-together).
 
 ## November 13, 2026 — watch-face launcher
 
