@@ -10,7 +10,7 @@ the signed candidate, and their verification evidence.
 | Gate | Evidence and remaining work |
 | --- | --- |
 | Build integrity | Store candidate `f06755f3b2f9ea1c3df8645fa36114b0d87b4dfa` passed Watch checks, CodeQL, signed export, and Apple processing. If release inputs change, repeat verification and attach the replacement build to the 1.0 draft. |
-| Store materials | The November 20 draft included production artwork, Watch and iPhone screenshots, privacy disclosure, 4+ rating, reviewer contact and notes, and free U.S.-only availability. Finish the name, subtitle, and Content Rights declaration. Check EU trader status before adding EU territories. Confirm screenshots and notes match the final build. [Metadata](DISTRIBUTION_METADATA.md). |
+| Store materials | The November 20 draft included production artwork, Watch and iPhone screenshots, privacy disclosure, 4+ rating, reviewer contact and notes, and free U.S.-only availability. On December 23 the draft still had **Session Clock** / **Class pacing on your wrist**, Utilities, and manual release. Shared Location and Dating and Relationships both read No (4+). Confirm branding and complete the [Content Rights assessment](DISTRIBUTION_METADATA.md#content-rights). Check EU trader status before adding EU territories. Confirm screenshots and notes match the final build. [Metadata](DISTRIBUTION_METADATA.md). |
 | Runtime policy | Ask Apple about the mindfulness extended-runtime category for guided yoga instruction and the renewal policy. Document the answer or adopt a supported alternative. [Runtime-use briefing](DISTRIBUTION_METADATA.md#runtime-use-briefing-for-apple--not-submitted) · [#9](https://github.com/qayshp/TeachingTimer/issues/9). |
 | Teaching reliability | Finish the physical checks below. The embedded song-progress stall already reproduces in Apple's own sample. Explain it and the standalone Now Playing workaround in reviewer notes. |
 | Watch size and accessibility | Review the current candidate on small and large Watches and check VoiceOver on hardware. The [earlier five-size layout matrix](V1_READINESS_REVIEW.md#build-35-static-layout-matrix) documents build 35. Verify the watchOS 26 minimum separately from newer runtime checks. [#10](https://github.com/qayshp/TeachingTimer/issues/10). |
@@ -43,8 +43,10 @@ development installation and its data through candidate testing.
 2. **Exercise the affected volume route.** With USB-C playback audible at a
    comfortable level, make one small Crown adjustment on the timer. Repeat after
    returning from media and after Home and reopen. If volume drops, stop turning.
-   Note the time, output, ring response, and Crown direction, then restore sound
-   from Now Playing or the iPhone.
+   Note the time, output, ring response, and Crown direction, then check the active
+   output on the phone before adjusting it. Either Watch page can be stale.
+   [December 18](APPLE_FEEDBACK.md#december-18-reversed-volume-recovery)
+   showed why switching pages cannot guarantee recovery.
 3. **Teach a full class.** Record battery at start and end, wrist-down readability,
    scheduled finish, and any runtime interruption. Try a count with the preferred
    vibration setting. Check whether the session reached the renewal boundary.

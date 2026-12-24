@@ -19,19 +19,13 @@ synthetic Git histories. Actual overlapping uploads remain unverified.
 
 ## Public beta status
 
-On December 21 we decided to stop recommending build 37. [PR #55](https://github.com/qayshp/TeachingTimer/pull/55) removed its invitation
-from current guidance ([#54](https://github.com/qayshp/TeachingTimer/issues/54)).
-Build 37 was uploaded November 2, 2026 and lacks later fixes and recovery
-changes. The expected end of its 90-day testing window is around January 31,
-2027. The [build 37 guide](docs/TESTER_GUIDE.md) is historical. Existing
-invitation links may still work: a check on December 23 still showed **Join the
-Session Clock beta** and **View in TestFlight**, but that does not prove
-enrollment works or identify the offered build. No App Store Connect change was
-made here; disabling the link, expiring build 37 or removing it from the Public
-beta group remains an owner step. A future public beta needs automated public
-publication and an expiry warning before it opens
-([#53](https://github.com/qayshp/TeachingTimer/issues/53)). Repository and
-Python tooling checks passed locally; no app or Swift source changed.
+**Public enrollment is closed.** [PR #55](https://github.com/qayshp/TeachingTimer/pull/55)
+removed the recommendation for build 37. On December 23, 2026, App Store
+Connect showed zero external testers and no reported installs or sessions for
+build 37. The public link was disabled and verified after reload. The group
+retains its one approved build for natural expiration (39 days remaining at
+the check, around January 31, 2027). The private Maintainer group was unchanged.
+See [#53](https://github.com/qayshp/TeachingTimer/issues/53) before reopening.
 
 ## Builds and distribution
 
@@ -39,7 +33,7 @@ Python tooling checks passed locally; no app or Swift source changed.
 | --- | --- | --- |
 | Private Maintainer TestFlight | **1.0 (261212.1432.88)**, `299afd3`. [Release run](https://github.com/qayshp/TeachingTimer/actions/runs/49034896540) verified processing, notes and Maintainer access on December 12 at 3:00 p.m. PST. Includes stricter companion report validation, export cleanup and the retained-control tap from [build 87](CHANGELOG.md#december-11-2026--timer-volume-refresh). | Immediate physical Crown response after refresh. This release was internal only. |
 | Physical teaching evidence | The [December 18 recovery](docs/APPLE_FEEDBACK.md#december-18-reversed-volume-recovery) confirms Watch build **1.0 (261212.1432.88)**. The timer raised USB-C volume twice while embedded Now Playing reported 100% and produced no observed writes. | Today's installed versions. Verify About on the Watch and the companion separately. [A previous upgrade left different builds](docs/OPTIONAL_COMPANION.md#connection-and-mail-follow-up--november-11). |
-| Public TestFlight (legacy) | [GitHub prerelease 1.0 (37)](https://github.com/qayshp/TeachingTimer/releases/tag/v1.0-beta.37), `a36f3be`, was offered in the public group when checked November 26; see [public beta status](#public-beta-status). The [build 37 guide](docs/TESTER_GUIDE.md) is historical. | External install, update and support remain unverified ([#11](https://github.com/qayshp/TeachingTimer/issues/11)). |
+| Public TestFlight (legacy) | [GitHub prerelease 1.0 (37)](https://github.com/qayshp/TeachingTimer/releases/tag/v1.0-beta.37), `a36f3be`, was still assigned on December 23; see [public beta status](#public-beta-status). The [build 37 guide](docs/TESTER_GUIDE.md) is historical. | External install, update and support remain unverified ([#11](https://github.com/qayshp/TeachingTimer/issues/11)). |
 | App Store draft | **1.0 (261120.0102.67)**, [`f06755f`](https://github.com/qayshp/TeachingTimer/actions/runs/44707358307), was saved for manual release on November 20. Two AirPlay classes went well. A [November 26 USB-C drop](docs/APPLE_FEEDBACK.md#november-26-volume-drop-on-the-10-candidate) blocks physical acceptance. | [Release gates](docs/PUBLISHING_READINESS.md), final listing choices and review. No public App Store release is established by these records. |
 
 ## Verification for the December 12 merge

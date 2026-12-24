@@ -4,10 +4,15 @@ User-facing beta milestones. Build availability and last confirmed installation
 live in [current status](DEVELOPMENT_STATUS.md); these notes do not imply every
 build was installed or passed hardware validation.
 
+## December 23, 2026 — public invitation disabled
+
+- Disabled the external invitation. Build 37 will expire naturally.
+  [Current availability](DEVELOPMENT_STATUS.md#public-beta-status).
+
 ## December 21, 2026 — public beta recommendation withdrawn
 
 - We stopped recommending public TestFlight build 37 (uploaded November 2) and
-  removed its invitation from current guidance. Existing links may still work.
+  removed its invitation from current guidance. The invitation was still active then.
   TestFlight removes build 37 around January 31, 2027. The
   [build 37 guide](docs/TESTER_GUIDE.md) remains for reference. Future public
   publication and expiry warnings are tracked in

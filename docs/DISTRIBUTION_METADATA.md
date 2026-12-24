@@ -6,8 +6,8 @@ Use this page for draft store fields and reviewer notes. See
 
 | Field | Draft |
 | --- | --- |
-| Listing name | On December 23 the public TestFlight invitation showed **Session Clock**. Confirm the final App Store name before submission. |
-| Working subtitle | A clock for teaching yoga |
+| Listing name | **Session Clock** in the December 23 App Store Connect draft. Confirm the installed name matches before submission. |
+| Saved subtitle | Class pacing on your wrist |
 | Installed names | **Teaching Timer** for the App Store candidate and **Teaching Timer Beta** for TestFlight beta builds. See the [distribution identity](TESTFLIGHT_PREPARATION.md#identities-and-packaging). |
 | First external submission | Historical: 1.0 (37), clean source `a36f3be587825e27b424cf54355ea13afdfded83`, signed/exported, uploaded and processed as external-eligible. The public beta was retired from current guidance on December 21 ([#54](https://github.com/qayshp/TeachingTimer/issues/54)); see current status. |
 | Internal owner pilot | App-affecting main pushes use the automated signed release and existing Maintainer pilot; this does not submit external review or change public-group membership. |
@@ -88,6 +88,17 @@ questions are described in the [runtime-use briefing](#runtime-use-briefing-for-
 Neither renewal nor 1 Hz wrist-down updates are guaranteed. Known native
 media/volume defects and recovery limits are listed in the [issue map](ISSUE_TRACKER.md).
 
+## Content Rights
+
+The December 23 declaration was unset. [Apple’s question](https://developer.apple.com/help/app-store-connect/reference/app-information/app-and-compliance-information/)
+includes displaying third-party content. The media page embeds
+[WatchKit NowPlayingView](https://developer.apple.com/documentation/watchkit/nowplayingview)
+for existing playback. The system can show titles and artwork from another
+app. The shipping app supplies no music catalog, artwork downloads or streams.
+Confirm the permitted use with the owner before declaring rights. Ask Apple
+if classification is uncertain. Use original app screens without third-party
+artwork for the listing.
+
 ## Before App Store submission
 
 - The owner filled all four Beta App Review contact fields; they were saved and
@@ -162,9 +173,7 @@ all applicable criteria; voluntary email alone does not establish an exemption.
   [optional disclosure](https://developer.apple.com/app-store/app-privacy-details/#optional-disclosure).
 - [x] **External beta review submitted:** the owner saved review-contact details;
   concise runtime-use and limitation notes accompanied the first build-37
-  submission. When checked on December 23, 2026, the public invitation still
-  offered joining instructions; neither that nor Beta App Review establishes
-  intended-use guidance for runtime renewal.
+  submission. The [public link](../DEVELOPMENT_STATUS.md#public-beta-status) was later disabled. Beta App Review did not settle runtime renewal policy.
 - [ ] **Before App Store submission:** owner approves privacy answers against the
   final binary and chosen intake practice; resolve uncertain classifications with
   Apple. This checklist records no account answers or legal determination.

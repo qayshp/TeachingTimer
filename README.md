@@ -16,8 +16,7 @@ disconnected phone.*
 
 ## Public beta status
 
-We no longer recommend TestFlight build 37. It lacks later fixes, and older
-invitation links may still work. See [current availability](DEVELOPMENT_STATUS.md#public-beta-status).
+Public TestFlight enrollment is closed. Build 37 lacks later fixes. See [current availability](DEVELOPMENT_STATUS.md#public-beta-status).
 
 **Interested in testing?** If you teach yoga or other fitness classes and would
 like to try a future build, email [teachingtimer@qays.net](mailto:teachingtimer@qays.net).
