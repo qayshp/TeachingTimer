@@ -34,12 +34,12 @@ see when class ends and time a hold without reaching for your phone.
 
 - Start with a suggested 60-minute class or adjust the start and choose 60 or 75
   minutes. Turn on Minutes left for a numeric reminder.
-- Tap 1-min count to follow a visual arc with optional vibrations every ten seconds.
+- Tap 1-min count for a visual arc with optional ten-second vibration cues.
 - Add the rolled mat and clock complication to open the app from your watch face.
 
 The clock and count work without an account, music or the iPhone app. The optional
-iPhone companion lets you review a diagnostic report from your Watch and decide
-whether to email it to support.
+iPhone companion shows a summary of your Watch’s diagnostic report. You decide
+whether to email the report to support.
 
 Music controls are optional. The Watch's Now Playing progress ring can stall
 inside the app. For precise song timing, try Apple's separate Now Playing app.
@@ -62,26 +62,26 @@ Review this text with the owner before sending. Keep the separate
 [runtime-use inquiry](#runtime-use-briefing-for-apple--not-submitted) out of the notes.
 
 ```text
-Session Clock is a teaching clock for yoga instructors. Please start on a physical Apple Watch. No account, sign-in, HealthKit access, workout tracking or music is required. The optional iPhone app handles support and diagnostics only.
+Session Clock helps yoga instructors pace classes on Apple Watch. Start on a physical Watch. No login, HealthKit access, workout or music is required. The iPhone app is optional and handles support only.
 
-1. On the Watch, tap Start class and confirm the suggested 60-minute schedule. Custom schedule lets you change the start or choose 75 minutes. The hands show wall time. The outer marker shows the scheduled finish. The watch-face complication opens the app without starting a class.
+1. Tap Start class and confirm the suggested 60-minute schedule. Before confirming, Custom schedule lets you change the start or choose 75 minutes. If a class is already open, continue or use the gear > Edit schedule. The hands show wall time. The outer marker shows the scheduled finish. The watch-face complication opens the app without starting a class.
 
-2. Tap 1-min count to follow a hold. The inner arc fills over 60 seconds. Optional vibration groups begin every ten seconds and the last group finishes after the minute. Stop count cancels it. The gear opens class controls and Settings, including Count vibrations, Minutes left, Help, Privacy and About.
+2. Tap 1-min count. The inner arc fills over 60 seconds and stays visible for about five more seconds. Optional vibration groups are scheduled every ten seconds and may be late or skipped. Stop count cancels the count. The gear opens class controls and Settings, including Count vibrations, Minutes left, Help, Privacy and About.
 
-3. Starting a class requests a WatchKit mindfulness extended-runtime session so the instructor can glance at the clock with a lowered wrist while leading yoga. The saved schedule is separate. Stop session preserves the schedule and stays stopped across relaunch. Start session or Resume session requests runtime again. End class clears the class after confirmation. Otherwise the class retires 30 minutes after its scheduled end.
+3. Starting a class requests a WatchKit mindfulness extended-runtime session to help the instructor glance at the clock with a lowered wrist while leading yoga. Stop session preserves the schedule and stays stopped across relaunch. Start session or Resume session requests runtime again. End class clears the class after confirmation. Otherwise the class retires 30 minutes after its scheduled end.
 
-4. If the instructor left the session running, the app can request a replacement after interruption, expiration or relaunch while the class remains eligible. After an expiration warning it may invalidate the session in its final 20 seconds. It waits for confirmed invalidation before replacing a live session. Automatic starts require both the Watch app and SwiftUI scene to be active. watchOS controls runtime availability and display updates.
+4. For a continuing class, the app can request a replacement after loss of frontmost status, expiration or certain expiration-related errors. After an expiration warning it may invalidate the session in its final 20 seconds. Replacement waits for confirmed invalidation. On relaunch, saved running intent permits one recovery attempt. Automatic starts require both the Watch app and SwiftUI scene to be active. Other failures require manual recovery. watchOS controls runtime and display updates.
 
-5. Optional media test. Start playback at low volume on the paired iPhone. On the awake timer, turn the Digital Crown slightly to adjust iPhone volume. Swipe left for WatchKit’s NowPlayingView. The system shows existing playback, which can also be on the Watch. The app supplies no music catalog, streams or artwork.
+5. Optional media test. Start playback at low volume on the paired iPhone. On the awake timer, turn the Digital Crown slightly to adjust iPhone volume. Swipe left for WatchKit’s NowPlayingView. The system displays existing playback from the iPhone or Watch, including any track information and cover art. Session Clock provides no music catalog, media streams or album artwork.
 
-The progress ring can freeze during playback, also reproduced in Apple’s sample (FB25379883). For live progress try Apple’s standalone Now Playing app. Crown input can fail to change volume (FB25329167) or lower it unexpectedly, even to zero (FB25747428). Either page can show an outdated level. Stop turning if this happens and check the active output on iPhone. Tapping the timer speaker requests focus. Switching pages sometimes helps.
+The progress ring can freeze during playback, also reproduced in Apple’s sample (FB25379883). For live progress try Apple’s standalone Now Playing app. Crown input can fail to change volume (FB25329167) or lower it unexpectedly, even to zero (FB25747428). Either page can show an outdated level. Stop turning if this happens and check the active output and volume on iPhone. Tapping the timer speaker requests focus. Switching pages sometimes helps.
 
-6. Optional support test. Open both apps. On iPhone choose a time window and tap Get diagnostics from Watch. Alternatively, on Watch use Settings > Help > Send diagnostics to iPhone, then Prepare report and Send to iPhone. The latest report replaces the previous one on iPhone. Email support opens a draft if Apple Mail is configured. Sending requires confirmation. You can cancel or use Report options to export. No report needs to be sent for review.
+6. Optional support test. Open both apps and keep the Watch awake. On iPhone choose a time window and tap Get diagnostics from Watch. Alternatively, on Watch use Settings > Help > Send diagnostics to iPhone, then Prepare report and Send to iPhone. The most recently received report replaces the previous one. Check the preparation time and window under Saved report on iPhone. With Apple Mail configured, Email support opens a draft with the report attached. Cancel the draft or use Report options to export. No email needs to be sent for review.
 ```
 
 ## Content Rights
 
-The December 23 declaration was unset. [Apple’s question](https://developer.apple.com/help/app-store-connect/reference/app-information/app-and-compliance-information/)
+The December 23 declaration was unset. [Apple’s question](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/)
 includes displaying third-party content. The media page embeds
 [WatchKit NowPlayingView](https://developer.apple.com/documentation/watchkit/nowplayingview)
 for existing playback. The system can show titles and artwork from another

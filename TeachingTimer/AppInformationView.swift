@@ -75,7 +75,7 @@ struct AppInformationView: View {
                 Text("History is limited to seven days and event caps. Heavy use can shorten it. End class does not erase diagnostics or settings.")
             }
             Section("Optional sharing") {
-                Text("Help → Send diagnostics to iPhone, or a request from the phone app, prepares a filtered report. Review it on your phone before emailing. Nothing is emailed automatically.")
+                Text("Help → Send diagnostics to iPhone, or a request from the phone app, prepares a filtered report. Check its summary on your phone before emailing. Nothing is emailed automatically.")
                 Text("The phone keeps the latest report until replaced or deleted. Recipient copies are separate. Do not post raw reports publicly.")
             }
             Section {

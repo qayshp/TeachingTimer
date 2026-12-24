@@ -42,8 +42,9 @@ is performed.
 **Settings → Help → Send diagnostics to iPhone** prepares a filtered report.
 The iPhone support app is optional; teaching remains independent on the Watch.
 While the Watch app is open, you can request the last 2 hours, last 24 hours
-or all retained events from your iPhone. You can also review and send a
-selected interval from Watch Help. Watch Connectivity transfers the report
+or all retained events from your iPhone. You can also preview up to 20 recent events per
+journal and send a selected interval from Watch Help. The phone shows a summary
+with the preparation time, time window, event count and Watch build. Watch Connectivity transfers the report
 to the paired iPhone. No developer server receives it. The iPhone saves the
 latest report locally and excludes it from backup. It stays there until you
 replace it, delete it in the app or remove the app.

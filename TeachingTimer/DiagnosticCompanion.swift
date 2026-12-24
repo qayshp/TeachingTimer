@@ -222,7 +222,7 @@ final class DiagnosticCompanion: NSObject, ObservableObject, WCSessionDelegate {
                 let matched = self.request.finish(requestID)
                 self.record("Report saved; matches pending request: \(matched)")
                 if !self.requesting, self.received != nil {
-                    self.status = "Report received. Review it in Saved report before emailing support."
+                    self.status = "Report received. Check the time and window in Saved report before emailing support."
                 }
             }
         } catch {
