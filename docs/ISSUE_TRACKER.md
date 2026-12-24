@@ -49,7 +49,7 @@ hosted results from that review.
 
 - [#9 Runtime intended use](https://github.com/qayshp/TeachingTimer/issues/9)
 - [#10 Physical reliability/battery/accessibility](https://github.com/qayshp/TeachingTimer/issues/10)
-- [#11 First external beta and release readiness](https://github.com/qayshp/TeachingTimer/issues/11)
+- [#11 First external beta and release readiness](https://github.com/qayshp/TeachingTimer/issues/11): the public beta is retired from current guidance ([#54](https://github.com/qayshp/TeachingTimer/issues/54)); external install verification waits for a fresh public build through [#53](https://github.com/qayshp/TeachingTimer/issues/53).
 - [#26 Private tester journal sharing](https://github.com/qayshp/TeachingTimer/issues/26): support received emailed reports from both phone-requested and Watch-initiated transfers. [Flow and remaining gates](OPTIONAL_COMPANION.md). No upload service is added.
 - [#14 Release traceability and contribution safeguards](https://github.com/qayshp/TeachingTimer/issues/14)
 - [#15 Runtime invariants and performance baseline](https://github.com/qayshp/TeachingTimer/issues/15): invariant table and seeded tests implemented; [synthetic Watch writer baseline](JOURNAL_RETENTION.md#november-26-physical-writer-benchmark) recorded. Render cost, classroom workload and battery remain open.
@@ -57,6 +57,7 @@ hosted results from that review.
 - [#24 Release ordering](https://github.com/qayshp/TeachingTimer/issues/24): exact-source verification reuse and selective Swift CodeQL are implemented. Fixed PST and original run creation metadata keep automatic build numbers stable across daylight-saving changes and reruns. Verify [publisher ordering](TESTFLIGHT_PREPARATION.md#publisher-ordering) during live overlap.
 - [#49 Swift CodeQL platform coverage](https://github.com/qayshp/TeachingTimer/issues/49) tracks iPhone-only branches missing from the shared-source scan. Verify branch coverage before switching to a faster build.
 - [#40 Countdown presets](https://github.com/qayshp/TeachingTimer/issues/40): design discussion for quick circuit countdowns and continued access to the one-minute count-up. [Watch sketches](https://github.com/qayshp/TeachingTimer/issues/40#issuecomment-7237035259).
+- [#53 Public TestFlight automation and expiry warnings](https://github.com/qayshp/TeachingTimer/issues/53): deferred. Covers automated external-eligible public releases, removing superseded public builds and warning before TestFlight's 90-day expiry. The stale public beta (build 37) was retired from current guidance under [#54](https://github.com/qayshp/TeachingTimer/issues/54).
 
 Completed: [#12 documentation and changelog](https://github.com/qayshp/TeachingTimer/issues/12),
 [#13 teaching-face visual key](https://github.com/qayshp/TeachingTimer/issues/13),

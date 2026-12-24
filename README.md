@@ -11,26 +11,28 @@ tracking, heart-rate collection, advertising, or analytics.
 
 <img src="docs/images/polish-2026-11-05/se3-count.png" alt="SE 3 Simulator showing the outer class perimeter, foreground clock hands and active count" width="240">
 
-*November 5 SE 3 40 mm Simulator capture. The public beta uses a **Class**
-button in place of the gear shown here. The red icon indicates the simulator's
+*November 5 SE 3 40 mm Simulator capture. The red icon indicates the simulator's
 disconnected phone.*
 
-## Try the public beta
+## Public beta status
 
-[**Join the public TestFlight beta**](https://testflight.apple.com/join/YA2WSmae)
+We stopped recommending public TestFlight build 37 and removed its invitation
+from current guidance. The public group offered **1.0 (37)** when checked on
+November 26, 2026. Build 37 was uploaded on November 2, 2026 and lacks later
+fixes and recovery changes. TestFlight removes each build 90 days after upload,
+so build 37 ends around January 31, 2027.
 
-Open the invitation on your paired iPhone and follow TestFlight's instructions
-to install **Teaching Timer Beta** on your Watch. The invitation is titled
-**Session Clock**. The public group offered **1.0 (37)** when last checked on
-November 26, 2026. Check the installed build in **Class → Settings → About**.
-The app targets watchOS 26 or later.
+Existing invitation links may still work until the owner disables the link or
+expires build 37 in App Store Connect. We will offer a new public beta only
+when the release process can publish a fresh build and warn before it expires.
+See [current status](DEVELOPMENT_STATUS.md) and the deferred
+[public-release automation issue](https://github.com/qayshp/TeachingTimer/issues/53).
 
-Start with the [first-class guide for build 37](docs/TESTER_GUIDE.md). It covers
-class setup, the one-minute count, volume, and recovery steps. Use the
-[visual guide](docs/TEACHING_FACE_GUIDE.md) to read the dial. Try the beta
-outside class first. Song progress can stall, volume can drop or stop
-responding, and wrist-down updates depend on watchOS. Keep another timing
-method available while getting to know the app.
+The [build 37 guide](docs/TESTER_GUIDE.md) is kept for reference. The
+[visual guide](docs/TEACHING_FACE_GUIDE.md) describes current builds. Song
+progress can stall, volume can drop or stop responding, and wrist-down updates
+depend on watchOS. Keep another timing method available while getting to know
+the app. The app targets watchOS 26 or later.
 
 ## Current source and newer builds
 

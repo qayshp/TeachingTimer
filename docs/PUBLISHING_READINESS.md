@@ -2,7 +2,7 @@
 
 On November 20, **1.0 (261120.0102.67)** was selected on the 1.0 draft for manual
 release. A USB-C volume drop recurred on that build, so physical acceptance remains open.
-The [current status](../DEVELOPMENT_STATUS.md) records the public beta,
+The [current status](../DEVELOPMENT_STATUS.md) records the retired public beta,
 the signed candidate, and their verification evidence.
 
 ## Release gates
@@ -16,8 +16,9 @@ the signed candidate, and their verification evidence.
 | Watch size and accessibility | Review the current candidate on small and large Watches and check VoiceOver on hardware. The [earlier five-size layout matrix](V1_READINESS_REVIEW.md#build-35-static-layout-matrix) documents build 35. Verify the watchOS 26 minimum separately from newer runtime checks. [#10](https://github.com/qayshp/TeachingTimer/issues/10). |
 | Install, update and support | The [owner installation/update pilot](TESTFLIGHT_PILOT_RESULTS.md) passed with separate app containers. Private email and both companion report directions have worked on hardware. Verify the first external install and remaining companion upgrade/interruption cases. [#11](https://github.com/qayshp/TeachingTimer/issues/11) · [#26](https://github.com/qayshp/TeachingTimer/issues/26). |
 
-New testers can use the [first-class guide](TESTER_GUIDE.md), [privacy policy](PRIVACY.md),
-and [support guide](../SUPPORT.md). A short support description is enough. The
+The [build 37 guide](TESTER_GUIDE.md) for the retired public beta is historical.
+The [privacy policy](PRIVACY.md) and [support guide](../SUPPORT.md) apply to
+current builds; a short support description is enough. The
 [TestFlight procedure](TESTFLIGHT_PREPARATION.md) records signing, group assignment,
 and upload milestones.
 
