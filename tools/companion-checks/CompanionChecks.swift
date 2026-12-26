@@ -116,7 +116,7 @@ final class CompanionChecks: XCTestCase {
         launch()
         capture("Home large")
         open("guide-teaching-face", showing: "Utility", capture: "Utility large")
-        app.swipeUp()
+        reveal(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Bottom'")).firstMatch)
         capture("Slots large")
         back()
         let diagnostics = app.buttons["support-diagnostics"]

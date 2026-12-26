@@ -54,7 +54,7 @@ private struct BeforeClassGuide: View {
                           "Turn on Minutes left in the same settings to see time remaining in class. A count without vibrations temporarily shows Visual count in its place.")
             }
             Section("Try a practice class") {
-                Text("Start a one-minute count. Check for sound and vibrations, then lower your wrist. watchOS can slow updates or skip vibrations.")
+                Text("Start a class, then tap 1-min count. Check for sound and vibrations. Lower your wrist to see how the clock updates. watchOS can slow updates or skip vibrations.")
                 FirstClassLink()
             }
         }
@@ -69,9 +69,9 @@ private struct FirstClassGuide: View {
                 GuideStep("Check the start and finish",
                           "Tap Start class and check the suggested times. Tap Start class again for 60 minutes. Use Custom schedule to move the start in 15-minute steps or choose 75 minutes.")
                 GuideStep("Read the clock",
-                          "Time a quick hold with the thin seconds hand, no tap needed. The thick hand shows minutes. The wedge marks the finish. For 60-minute classes, the bright outer line shows time left.")
+                          "Watch the thin seconds hand to time a quick hold without tapping. The thick hand shows minutes. The wedge marks the finish. For 60-minute classes, the bright outer line shows time left.")
                 GuideStep("Count a full minute",
-                          "Tap 1-min count to fill the inner arc over 60 seconds. Optional vibrations start every 10 seconds, from one at 10 to six at 60. Tap Stop count to cancel.")
+                          "Tap 1-min count to fill the inner arc over 60 seconds. Optional cues build from one vibration at 10 seconds to six at 60, adding one every 10 seconds. Tap Stop count to cancel.")
             }
             Section("The gear menu") {
                 GuideStep("Adjust the schedule",
