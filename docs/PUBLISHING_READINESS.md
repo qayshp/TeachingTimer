@@ -9,7 +9,7 @@ physical evidence.
 
 | Gate | Evidence and remaining work |
 | --- | --- |
-| Build integrity | After confirming branding and authorizing distribution, verify a new [store candidate](TESTFLIGHT_PREPARATION.md#app-store-candidate) from clean main. Check Apple processing, eligibility and the exact build on both devices before selecting it for 1.0. |
+| Build integrity | [Candidate 99](https://github.com/qayshp/TeachingTimer/actions/runs/51884422941) passed production signing, Apple processing and private pilot checks. Verify the installed build on both devices. If branding or app inputs change, repeat the [store-candidate workflow](TESTFLIGHT_PREPARATION.md#app-store-candidate) with approval. |
 | Store materials | Verified free U.S.-only availability, manual release, Utilities, listing text, support and privacy links, review contacts and [reviewer notes](DISTRIBUTION_METADATA.md) on December 25. Recheck the age rating, privacy disclosures and [Content Rights](DISTRIBUTION_METADATA.md#content-rights) before submission. Check EU trader status before adding EU territories. |
 | Screenshots | Apple processed three Watch Simulator screens (active class, count and schedule) and one support screen in each of two iPhone sizes. Both phone images show build 90 and a synthetic saved report during connection checking. Retake them with the final version. A live transfer remains a separate test. |
 | Runtime policy | Review notes disclose mindfulness use, automatic replacement and the 30-minute grace period. The [separate inquiry](DISTRIBUTION_METADATA.md#runtime-use-briefing-for-apple--not-submitted) is deferred. Record any Apple guidance and address objections before release. [#9](https://github.com/qayshp/TeachingTimer/issues/9). |
@@ -48,10 +48,15 @@ development installation and its data through candidate testing.
    output on the phone before adjusting it. Either Watch page can be stale.
    [December 18](APPLE_FEEDBACK.md#december-18-reversed-volume-recovery)
    showed why switching pages cannot guarantee recovery.
-3. **Teach a full class.** Record battery at start and end, wrist-down readability,
+3. **Keep time while adjusting volume.** On the awake timer, follow the seconds
+   hand through a minute change. Adjust volume once, pause for a few seconds,
+   then adjust again without tapping or swiping. Verify that both hands remain
+   readable and that each turn changes volume without seeking, restarting or
+   skipping the track. Test at low volume outside class and stop on any drop.
+4. **Teach a full class.** Record battery at start and end, wrist-down readability,
    scheduled finish, and any runtime interruption. Try a count with the preferred
    vibration setting. Check whether the session reached the renewal boundary.
-4. **Check support and accessibility.** Try one companion report with the
+5. **Check support and accessibility.** Try one companion report with the
    smallest useful time window. Check the key controls with VoiceOver and
    confirm that you can reach Apple's standalone Now Playing quickly.
 
