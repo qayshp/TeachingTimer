@@ -1,20 +1,21 @@
 # Publishing readiness
 
-On November 20, **1.0 (261120.0102.67)** was selected on the 1.0 draft for manual
-release. A USB-C volume drop recurred on that build, so physical acceptance remains open.
-The [current status](../DEVELOPMENT_STATUS.md) records the legacy public beta,
-the signed candidate, and their verification evidence.
+As of December 25 the unsubmitted listing describes Session Clock while the
+selected build still uses Teaching Timer. [Current status](../DEVELOPMENT_STATUS.md#builds-and-distribution)
+distinguishes the selected binary, local export, internal pilot and last
+physical evidence.
 
 ## Release gates
 
 | Gate | Evidence and remaining work |
 | --- | --- |
-| Build integrity | Store candidate `f06755f3b2f9ea1c3df8645fa36114b0d87b4dfa` passed Watch checks, CodeQL, signed export, and Apple processing. If release inputs change, repeat verification and attach the replacement build to the 1.0 draft. |
-| Store materials | The November 20 draft included production artwork, Watch and iPhone screenshots, privacy disclosure, 4+ rating, reviewer contact and notes, and free U.S.-only availability. On December 23 the draft still had **Session Clock** / **Class pacing on your wrist**, Utilities, and manual release. Shared Location and Dating and Relationships both read No (4+). Confirm branding and complete the [Content Rights assessment](DISTRIBUTION_METADATA.md#content-rights). Check EU trader status before adding EU territories. Confirm screenshots and notes match the final build. [Metadata](DISTRIBUTION_METADATA.md). |
-| Runtime policy | Ask Apple about the mindfulness extended-runtime category for guided yoga instruction and the renewal policy. Document the answer or adopt a supported alternative. [Runtime-use briefing](DISTRIBUTION_METADATA.md#runtime-use-briefing-for-apple--not-submitted) · [#9](https://github.com/qayshp/TeachingTimer/issues/9). |
-| Teaching reliability | Finish the physical checks below. The embedded song-progress stall already reproduces in Apple's own sample. Explain it and the standalone Now Playing workaround in reviewer notes. |
+| Build integrity | After confirming branding and authorizing distribution, verify a new [store candidate](TESTFLIGHT_PREPARATION.md#app-store-candidate) from clean main. Check Apple processing, eligibility and the exact build on both devices before selecting it for 1.0. |
+| Store materials | Verified free U.S.-only availability, manual release, Utilities, listing text, support and privacy links, review contacts and [reviewer notes](DISTRIBUTION_METADATA.md) on December 25. Recheck the age rating, privacy disclosures and [Content Rights](DISTRIBUTION_METADATA.md#content-rights) before submission. Check EU trader status before adding EU territories. |
+| Screenshots | Apple processed three Watch Simulator screens (active class, count and schedule) and one support screen in each of two iPhone sizes. Both phone images show build 90 and a synthetic saved report during connection checking. Retake them with the final version. A live transfer remains a separate test. |
+| Runtime policy | Review notes disclose mindfulness use, automatic replacement and the 30-minute grace period. The [separate inquiry](DISTRIBUTION_METADATA.md#runtime-use-briefing-for-apple--not-submitted) is deferred. Record any Apple guidance and address objections before release. [#9](https://github.com/qayshp/TeachingTimer/issues/9). |
+| Teaching reliability | Finish the physical checks below. The reviewer notes cover volume failures and the progress stall reproduced in Apple’s workout sample. Check the standalone Now Playing workaround on the chosen candidate. |
 | Watch size and accessibility | Review the current candidate on small and large Watches and check VoiceOver on hardware. The [earlier five-size layout matrix](V1_READINESS_REVIEW.md#build-35-static-layout-matrix) documents build 35. Verify the watchOS 26 minimum separately from newer runtime checks. [#10](https://github.com/qayshp/TeachingTimer/issues/10). |
-| Install, update and support | The [owner installation/update pilot](TESTFLIGHT_PILOT_RESULTS.md) passed with separate app containers. Private email and both companion report directions have worked on hardware. Verify the first external install and remaining companion upgrade/interruption cases. [#11](https://github.com/qayshp/TeachingTimer/issues/11) · [#26](https://github.com/qayshp/TeachingTimer/issues/26). |
+| Install, update and support | The [owner installation/update pilot](TESTFLIGHT_PILOT_RESULTS.md) passed with separate app containers. Private email and both companion report directions have worked on hardware. Verify companion upgrades and interruptions. External tester checks apply if the public beta reopens. [#11](https://github.com/qayshp/TeachingTimer/issues/11) · [#26](https://github.com/qayshp/TeachingTimer/issues/26). |
 
 The [build 37 guide](TESTER_GUIDE.md) for the legacy public beta is historical.
 The [privacy policy](PRIVACY.md) and [support guide](../SUPPORT.md) apply to

@@ -1,6 +1,6 @@
 # Active roadmap
 
-Reviewed December 21, 2026. GitHub issues own the task checklists. This page
+Reviewed December 21, 2026. Runtime guidance updated December 25. GitHub issues own the task checklists. This page
 orders the work. [Current status](../DEVELOPMENT_STATUS.md)
 owns build, installation and distribution facts.
 
@@ -11,7 +11,7 @@ owns build, installation and distribution facts.
 | P0 — [#3](https://github.com/qayshp/TeachingTimer/issues/3) | Diagnose timer-volume drops on the 1.0 candidate | Run the [matched USB-C comparison](PHYSICAL_MEDIA_TEST_PLAN.md#timer-volume-comparison). Look for a reproducible drop on Control A and preserved first-turn response on Isolated B. [Incident and Apple follow-ups](APPLE_FEEDBACK.md#december-4-usb-c-volume-drops). |
 | P0 — [#2](https://github.com/qayshp/TeachingTimer/issues/2) | Recurrent timer-volume unresponsiveness | Verify initial, post-tap and media-return Crown volume on the retained-control build. Compare with the [December 10 missing writes](APPLE_FEEDBACK.md#december-10-timer-crown-nonresponse) on the same output if it recurs. Preserve normal Crown responsiveness. |
 | P0 — [#8](https://github.com/qayshp/TeachingTimer/issues/8) | Diagnose frozen native song progress | [Measure swipe and wake latency](PHYSICAL_MEDIA_TEST_PLAN.md#timing-the-embedded-controls) on the same track and output before changing refresh frequency. Keep the [minimal probe](MEDIA_PROGRESS_INCIDENT_2026-11-19.md) for watchOS regression checks. |
-| P0 — [#9](https://github.com/qayshp/TeachingTimer/issues/9) | Establish supported runtime policy | Use the [existing briefing](DISTRIBUTION_METADATA.md#runtime-use-briefing-for-apple--not-submitted). Record Apple guidance on teaching and renewal or verify a supported alternative. Beta review approval alone does not complete this. |
+| P0 — [#9](https://github.com/qayshp/TeachingTimer/issues/9) | Establish supported runtime policy | Disclose teaching use and session renewal in [review notes](DISTRIBUTION_METADATA.md#detailed-reviewer-execution-notes--draft). Record Apple guidance or verify a supported alternative. The separate inquiry is deferred. Beta review approval alone does not resolve this. |
 | P1 — [#27](https://github.com/qayshp/TeachingTimer/issues/27) | Awake-relaunch runtime rejection | Compare the [seeded launch and relaunch after termination](README.md#resume-work). Capture the rejection and any subsequent fallback. Keep the runtime assertion in force while investigating code 3. |
 | P1 — [#10](https://github.com/qayshp/TeachingTimer/issues/10) | Release-critical hardware validation | Supervised media/route/count checks, teaching-length renewal and battery results, readable controls and accessibility. Requires coordinated physical use. |
 | P1 — [#11](https://github.com/qayshp/TeachingTimer/issues/11) | External beta installation | The public beta is retired from current guidance ([#54](https://github.com/qayshp/TeachingTimer/issues/54)). Reopen only after public publication and expiry tracking are automated ([#53](https://github.com/qayshp/TeachingTimer/issues/53)); then verify a new tester's install, update and support experience. |

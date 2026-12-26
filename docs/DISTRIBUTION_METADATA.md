@@ -6,7 +6,7 @@ Use this page for draft store fields and reviewer notes. See
 
 | Field | Draft |
 | --- | --- |
-| Listing name | **Session Clock** in the December 23 App Store Connect draft. Confirm the installed name matches before submission. |
+| Listing name | **Session Clock** in the December 25 App Store Connect draft. Confirm the installed name matches before submission. |
 | Saved subtitle | Class pacing on your wrist |
 | Installed names | **Session Clock** for production and **Session Clock Beta** for internal beta builds. Earlier builds used Teaching Timer. See the [distribution identity](TESTFLIGHT_PREPARATION.md#identities-and-packaging). |
 | First external submission | Historical: 1.0 (37), clean source `a36f3be587825e27b424cf54355ea13afdfded83`, signed/exported, uploaded and processed as external-eligible. The public beta was retired from current guidance on December 21 ([#54](https://github.com/qayshp/TeachingTimer/issues/54)); see current status. |
@@ -57,38 +57,40 @@ build 37 [quick start](TESTER_GUIDE.md) remains for reference only.
 
 ## Detailed reviewer execution notes — draft
 
-For the renamed build only. The selected build 67 still says Teaching Timer.
-Review this text with the owner before sending. Keep the separate
-[runtime-use inquiry](#runtime-use-briefing-for-apple--not-submitted) out of the notes.
+Saved in the unsubmitted 1.0 draft on December 25 for the renamed build.
+The selected build still says Teaching Timer. Recheck the instructions against
+the final candidate with the owner. The [separate runtime briefing](#runtime-use-briefing-for-apple--not-submitted)
+remains a reference.
 
 ```text
-Session Clock helps yoga instructors pace classes on Apple Watch. Start on a physical Watch. No login, HealthKit access, workout or music is required. The iPhone app is optional and handles support only.
+Session Clock helps yoga instructors pace classes on Apple Watch. Please start on a physical Watch. Teaching works without the optional iPhone support app, an account, music, HealthKit or a workout.
 
-1. Tap Start class and confirm the suggested 60-minute schedule. Before confirming, Custom schedule lets you change the start or choose 75 minutes. If a class is already open, continue or use the gear > Edit schedule. The hands show wall time. The outer marker shows the scheduled finish. The watch-face complication opens the app without starting a class.
+1. Tap Start class and confirm the suggested 60-minute schedule. Custom schedule lets you change the start or choose 75 minutes. For a saved class use the gear > Edit schedule. The short white hand shows minutes and the long yellow hand shows seconds. The wedge marks the scheduled finish. For 60-minute classes the solid perimeter shows time remaining. The watch-face complication opens the app without starting a class.
 
-2. Tap 1-min count. The inner arc fills over 60 seconds and stays visible for about five more seconds. Optional vibration groups are scheduled every ten seconds and may be late or skipped. Stop count cancels the count. The gear opens class controls and Settings, including Count vibrations, Minutes left, Help, Privacy and About.
+2. Tap 1-min count. The inner arc fills over 60 seconds and stays visible for about five more seconds. Optional vibration cues are scheduled every ten seconds and may be late or skipped. Stop count cancels the count. The gear opens class controls and Settings, including Count vibrations, Minutes left, Help, Privacy and About.
 
-3. Starting a class requests a WatchKit mindfulness extended-runtime session to help the instructor glance at the clock with a lowered wrist while leading yoga. Stop session preserves the schedule and stays stopped across relaunch. Start session or Resume session requests runtime again. End class clears the class after confirmation. Otherwise the class retires 30 minutes after its scheduled end.
+3. Starting a class requests a WatchKit mindfulness extended-runtime session so instructors can glance at the clock with their wrist lowered while leading yoga. The class stays open for 30 minutes after its scheduled end unless ended sooner. Stop session keeps the schedule and any active count, and prevents automatic restarts even after relaunch. Start session or Resume session requests runtime again. End class clears the schedule and stops the session and count after confirmation.
 
-4. For a continuing class, the app can request a replacement after loss of frontmost status, expiration or certain expiration-related errors. After an expiration warning it may invalidate the session in its final 20 seconds. Replacement waits for confirmed invalidation. On relaunch, saved running intent permits one recovery attempt. Automatic starts require both the Watch app and SwiftUI scene to be active. Other failures require manual recovery. watchOS controls runtime and display updates.
+4. While the class is open, including during the grace period, the app can request a replacement session after loss of frontmost status, expiration or certain expiration-related errors. After an expiration warning it may end a session in its last 20 seconds. Replacement waits for confirmed invalidation. On relaunch, saved running intent permits one recovery attempt. Other failures require manual recovery. Automatic starts require both the Watch app and its scene to be active. watchOS controls runtime and display updates.
 
-5. Optional media test. Start playback at low volume on the paired iPhone. On the awake timer, turn the Digital Crown slightly to adjust iPhone volume. Swipe left for WatchKit’s NowPlayingView. The system displays existing playback from the iPhone or Watch, including any track information and cover art. Session Clock provides no music catalog, media streams or album artwork.
+5. Optional media test. Start playback at low volume on the paired iPhone. With the timer awake, turn the Digital Crown slightly to adjust volume. Swipe left for Now Playing.
 
-The progress ring can freeze during playback, also reproduced in Apple’s sample (FB25379883). For live progress try Apple’s standalone Now Playing app. Crown input can fail to change volume (FB25329167) or lower it unexpectedly, even to zero (FB25747428). Either page can show an outdated level. Stop turning if this happens and check the active output and volume on iPhone. Tapping the timer speaker requests focus. Switching pages sometimes helps.
+Content Rights. The Now Playing page is the only place track information and cover art can appear. WatchKit’s system-provided NowPlayingView displays and controls existing playback from another app on the Watch or paired iPhone. Session Clock does not access the music library, fetch artwork, store track information, supply a catalog or stream media.
 
-6. Optional support test. Open both apps and keep the Watch awake. On iPhone choose a time window and tap Get diagnostics from Watch. Alternatively, on Watch use Settings > Help > Send diagnostics to iPhone, then Prepare report and Send to iPhone. The most recently received report replaces the previous one. Check the preparation time and window under Saved report on iPhone. With Apple Mail configured, Email support opens a draft with the report attached. Cancel the draft or use Report options to export. No email needs to be sent for review.
+The progress ring can freeze during playback, also reproduced in Apple’s workout sample (FB25379883). For live progress, try Apple’s standalone Now Playing app. Crown input can fail to change volume (FB25329167) or lower it unexpectedly, even to zero (FB25747428). Either page can show an outdated level. Stop turning if this happens and check the active output and volume on iPhone. Tapping the timer speaker requests focus. Switching pages sometimes helps.
+
+6. Optional support test. Open both apps and keep the Watch awake. On iPhone choose a time window and tap Get diagnostics from Watch. If disabled, tap Check connection. Alternatively, on Watch use Settings > Help > Send diagnostics to iPhone, then Prepare report and Send to iPhone. The latest report replaces the previous one. Check the preparation time and window under Saved report on iPhone. With Apple Mail configured, Email support opens a draft with the report attached. Cancel the draft or use Report options to export. No email needs to be sent for review.
 ```
 
 ## Content Rights
 
-The December 23 declaration was unset. [Apple’s question](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/)
-includes displaying third-party content. The media page embeds
-[WatchKit NowPlayingView](https://developer.apple.com/documentation/watchkit/nowplayingview)
-for existing playback. The system can show titles and artwork from another
-app. The shipping app supplies no music catalog, artwork downloads or streams.
-Confirm the permitted use with the owner before declaring rights. Ask Apple
-if classification is uncertain. Use original app screens without third-party
-artwork for the listing.
+The working answer is **Yes** because [WatchKit’s NowPlayingView](https://developer.apple.com/documentation/watchkit/nowplayingview)
+can display third-party track information and artwork during existing playback.
+[Apple’s declaration](https://developer.apple.com/help/app-store-connect/reference/app-information/app-and-compliance-information/)
+also covers permission to use that content. The account field was still unset on
+December 25. Apple Developer Support was asked how the declaration applies to
+this system view. Record the answer and confirm rights with the owner before
+saving the declaration. Keep the listing images free of third-party artwork.
 
 ## Before App Store submission
 
@@ -103,10 +105,9 @@ artwork for the listing.
   [Apple's privacy-detail guidance](https://developer.apple.com/app-store/app-privacy-details/).
 - The existing privacy manifest is a starting point, not proof of store acceptance.
   Confirm required-reason declarations against [Apple's API guidance](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitype).
-- The 1.0 draft had Watch and iPhone screenshots on November 20. Before
-  submitting, check that the final set matches the selected build, supported
-  devices, and final listing name. Repository comparison screenshots record
-  individual Simulator runs with their original system indicators.
+- Check the [listing screenshots](PUBLISHING_READINESS.md#release-gates)
+  against the final build, supported devices and name. Repository comparison
+  screenshots record individual Simulator runs with their original indicators.
 - The [owner installation/update/relaunch pilot](TESTFLIGHT_PILOT_RESULTS.md)
   completed, including developer-tool Beta journal retrieval in one
   developer-enabled Watch/trusted-Mac setup. The
