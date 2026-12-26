@@ -12,6 +12,22 @@ and [CodeQL](https://github.com/qayshp/TeachingTimer/actions/runs/51550437909)
 passed. Use the [resume checks](docs/README.md#resume-work) to find newer
 changes. Dates below are Pacific time.
 
+## Optional companion preview
+
+December 25, 2026. [Guide changes at 6bafb4e](https://github.com/qayshp/TeachingTimer/commit/6bafb4e757791e7af84d7cc592257204563c98bd)
+postdate build 99. No Watch logic changed. Local Xcode 27.3 Simulator builds
+passed for AppStore and TestFlight, along with 16 Swift suites and 463 tool
+tests. On an iPhone 18 Pro Simulator the four guides, nested navigation,
+connection details, About and missing-Mail fallback worked. A synthetic
+report appeared on Home. The center of the Report options row now opens
+the menu, and confirming deletion cleared the saved status. Large text in
+dark mode worked for the face instructions and Diagnostics with the Watch off.
+
+[Utility setup and limits](docs/OPTIONAL_COMPANION.md#utility-face-prototype)
+cover both launcher taps and the failed shared-face import. Watch Connectivity
+did not activate in the paired Simulator. Check real report transfer and Mail
+on an authorized pair before release. Build 99 remains a separate candidate.
+
 ## December 18 maintenance
 
 At `5ae367b`, [recovered probes](docs/DIAGNOSTIC_TOOLING.md) compiled locally
