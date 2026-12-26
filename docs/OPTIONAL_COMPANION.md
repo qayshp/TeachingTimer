@@ -1,9 +1,91 @@
-# Optional support companion
+# Optional iPhone companion
 
 Issue #26 follow-up. Watch teaching has no dependency on installing the iPhone app.
 The published bundle IDs are preserved. TestFlight packaging now embeds the Watch
 in a real iOS support app; the Watch declares independent execution and its existing
 parent identity. Local Debug/Release retain watch-only packaging.
+
+## Teaching guides
+
+The [iPhone home screen](../PhoneSupport/SupportApp.swift) opens four
+[offline guides](../PhoneSupport/TeachingGuides.swift). Before class covers
+Always On, quiet counts and Minutes left. Teach your first class distinguishes
+glancing at the seconds hand from starting a one-minute count. Music covers
+a low-volume check from the teaching spot and recovery if the two volume
+indicators disagree. The face guide explains the two independent shortcuts.
+Reading the guides does not request a report or change Watch settings.
+
+**Diagnostics** opens the report controls. Home shows a saved report's
+preparation time and indicates when a request is pending. **Contact support**
+starts a message without attaching anything. To include a report, review it
+under Diagnostics and select **Email support**. Older companions, including
+build 99, open directly to the report controls.
+
+## Utility face prototype
+
+December 25, 2026, Xcode 27.3. On a fresh iPhone 18 Pro (iOS 27.3, 24C64)
+and SE 3 40 mm (watchOS 27.3, 24S308) Simulator pair, the Watch app on iPhone
+added Utility with Battery and Now Playing. Its top-left picker omitted
+Session Clock. Editing that slot on the simulated Watch worked. The
+[manual layout](TEACHING_FACE_GUIDE.md#session-clock-and-native-now-playing-together)
+survived reboot. Tapping the mat opened the timer. Tapping the bottom opened
+Apple's standalone Now Playing with no track. This checks launch only.
+
+The phone still showed Top Left as Off. Share → Save to Files omitted the
+launcher. Opening the unmodified file in Files reported that the face was
+unavailable on this watchOS version, including after reboot. Stock Numerals
+Duo with no complications and Modular shared directly from Face Gallery
+showed the same error. All four attempts decoded the file before Bridge failed
+to reach the installed-app service (NSCocoaErrorDomain 4099). Apple received
+the stock face, error screenshot and redacted log in FB26129273. This is
+Simulator evidence only. The cause is unknown.
+
+Keep setup manual until a paired physical test can export a privacy-reviewed
+face with the intended TestFlight or App Store identity, import it and verify
+both launches. [Apple's sharing guidance](https://developer.apple.com/documentation/clockkit/sharing-an-apple-watch-face)
+requires valid app IDs for in-app installation, a preview and the official
+button. A development build cannot establish that the app complication will
+transfer. Do not bundle the incomplete Simulator export.
+
+## Checking the iPhone home screen
+
+Build the distribution app for iOS Simulator using the
+[build guide](../CONTRIBUTING.md#build-while-editing). From the Git root run
+
+```sh
+python3 tools/companion-checks/run.py \
+  --app work/PhoneDerivedData/Build/Products/TestFlight-iphonesimulator/TeachingTimerDistribution.app \
+  --output work/companion-ui-new
+```
+
+The [runner](../tools/companion-checks/run.py) creates an unpaired iPhone Pro
+on the newest compatible installed runtime. It accepts no device ID. It uses
+a fresh output directory, builds its own Simulator-only XCTest bundle once,
+and removes the phone on exit. The [three tests](../tools/companion-checks/CompanionChecks.swift)
+run in English. Each result bundle must record one passing test on that phone.
+
+1. Open all four guides, follow the nested first-class link and return twice.
+   Check that the report request is disabled, open connection details and
+   privacy, then verify the Contact support fallback without Mail.
+2. Seed a synthetic report. Verify Home and the summary, the report-specific
+   email fallback and the center of the Report options row. Check that the
+   export action is available. Confirm deletion and verify that Home and the
+   inbox file both clear.
+3. Switch to dark appearance and the largest accessibility text. Open the
+   face instructions and Diagnostics. Review screenshots in the result bundles
+   for wrapping, spacing and scroll position.
+
+Watch checks run this separately from the archive verification on
+[companion-related changes](AUTOMATION.md#maintainer-testflight-release).
+If CI fails, start with `companion-ui/steps.log` in the verification artifact.
+The [first hosted run](https://github.com/qayshp/TeachingTimer/actions/runs/51907171510)
+timed out at 90 seconds during installation and again during cleanup, before
+XCTest started. Boot and install each have a four-minute limit now. Check
+each test's JSON summary and result bundle for actual test results.
+
+A local build number of 41 is the project default. Check actual transfer,
+email composition and both face launches on an authorized pair. These tests
+neither pair a Watch nor send email.
 
 ## Flow
 

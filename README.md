@@ -8,7 +8,7 @@ optional vibrations. Use the Digital Crown for paired-iPhone volume and swipe
 to Apple's Now Playing controls.
 
 Teaching works on the Watch without an app account. Newer builds include an
-optional iPhone app for emailing diagnostic reports. There is no workout
+optional iPhone app for guides and diagnostic reports. There is no workout
 tracking, heart-rate collection, advertising, or analytics.
 
 <img src="docs/images/polish-2026-11-05/se3-count.png" alt="SE 3 Simulator showing the outer class perimeter, foreground clock hands and active count" width="240">
@@ -36,9 +36,10 @@ the app. The app targets watchOS 26 or later.
   **Help**, **Privacy**, and **About**. **Start session** and **Resume session**
   name the action that requests wrist-down updates. **Stop session** keeps
   class timing. **End class** clears it.
-- The optional iPhone app can request a diagnostic report from the Watch, or
-  receive one from **Settings → Help → Send diagnostics to iPhone**. On the
-  phone, **Email support** prepares a message with the report attached.
+- The [optional iPhone app](docs/OPTIONAL_COMPANION.md) has offline guides for
+  setup, pacing a class, music and watch face shortcuts. Open **Diagnostics**
+  to request a Watch report or review one sent from **Settings → Help →
+  Send diagnostics to iPhone**. **Email support** prepares a draft.
   [Sharing steps](SUPPORT.md#optional-iphone-diagnostics-companion).
 - The **Session Clock** complication opens the app from your watch face.
   The [Utility setup](docs/TEACHING_FACE_GUIDE.md#session-clock-and-native-now-playing-together)

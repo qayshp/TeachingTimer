@@ -1,7 +1,7 @@
 # Working on Session Clock
 
 Session Clock is a Watch-first teaching clock. The optional iPhone app handles
-diagnostics. Teaching must work without it. Start with [current evidence](DEVELOPMENT_STATUS.md)
+offline guides and diagnostics. Teaching must work without it. Start with [current evidence](DEVELOPMENT_STATUS.md)
 and [how to resume](docs/README.md#resume-work), then follow the link for the
 task. [Contributing](CONTRIBUTING.md) covers setup, build commands, style,
 licensing and the same boundaries for human contributors.

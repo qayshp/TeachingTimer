@@ -28,12 +28,13 @@ code opens this guide. Attachments are optional.
 ## Optional iPhone diagnostics companion
 
 If your installed build includes the companion, open Session Clock on both
-paired devices. On iPhone, choose **Last 2 hours**, **Last 24 hours**, or **All
+paired devices. On iPhone, open **Diagnostics** if you see the teaching guides.
+Earlier companion builds open directly to the report controls. Choose **Last 2 hours**, **Last 24 hours**, or **All
 retained events**, then **Get diagnostics from Watch**. Alternatively, use
 Watch **Settings → Help → Send diagnostics to iPhone** to prepare, preview and
 send a report. Teaching works without the phone app.
 
-On iPhone, check the saved report's preparation time and selected window, then
+On iPhone, check the preparation time and window under **Saved report**, then
 choose **Email support**. Apple Mail supplies our address and the attachment;
 review the message and send it. If Mail is not configured, **Report options → Export received
 report…** offers other apps, where you may need to enter the support address.

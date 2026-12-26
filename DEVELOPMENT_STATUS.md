@@ -12,6 +12,27 @@ and [CodeQL](https://github.com/qayshp/TeachingTimer/actions/runs/51550437909)
 passed. Use the [resume checks](docs/README.md#resume-work) to find newer
 changes. Dates below are Pacific time.
 
+## Optional companion preview
+
+December 25, 2026. The [guide changes](https://github.com/qayshp/TeachingTimer/commit/6bafb4e757791e7af84d7cc592257204563c98bd)
+postdate build 99. No Watch logic changed. At `41acd0c` the local
+[companion checks](docs/OPTIONAL_COMPANION.md#checking-the-iphone-home-screen)
+passed on a fresh, unpaired iPhone 18 Pro Simulator (iOS 27.3, Xcode 27.3)
+using the TestFlight configuration. All four guides, nested navigation,
+connection details, About, both missing-Mail messages, synthetic report
+deletion and large text in dark mode passed. The 16 Swift suites and 468
+tool tests passed locally. [Follow-up](https://github.com/qayshp/TeachingTimer/commit/da4234909fff74b49d6828ffdfcf517a0b134cbf)
+clarifies the class prerequisite for Count. At that revision all three checks
+passed with AppStore on the same simulator model and OS, including scrolling
+to the bottom shortcut. Screenshot review caught a clipped Home title at
+maximum text size. The companion now uses an inline title at accessibility
+sizes. See the [proposed listing](docs/DISTRIBUTION_METADATA.md#description).
+
+[Utility setup and limits](docs/OPTIONAL_COMPANION.md#utility-face-prototype)
+cover both launcher taps and the failed shared-face import. Watch Connectivity
+did not activate in the paired Simulator. Check real report transfer and Mail
+on an authorized pair before release. Build 99 remains a separate candidate.
+
 ## December 18 maintenance
 
 At `5ae367b`, [recovered probes](docs/DIAGNOSTIC_TOOLING.md) compiled locally
