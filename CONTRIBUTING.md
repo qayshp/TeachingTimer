@@ -41,6 +41,7 @@ sh scripts/check-tools.sh
 | GitHub workflows | Run `actionlint .github/workflows/*.yml` with the version pinned in the Watch workflow, or check the CI lint result. |
 | Standalone Simulator probes or inspection helpers | Use `python3 scripts/verify-build.py work/native-new --native-tools-only` for compilation and the OCR and outline fixtures. |
 | Swift, tests or app inputs | Run `sh scripts/check.sh` for standalone model and controller tests, then build the affected Simulator targets below. Register any new `Tests/*Checks.swift` suite in that script. |
+| iPhone companion or its UI tests | After the phone build, run the [disposable iPhone checks](docs/OPTIONAL_COMPANION.md#checking-the-iphone-home-screen). |
 | Candidate or verification workflow | Run the combined verification below. Include the booted smoke check for lifecycle, accessibility or smoke runner changes. |
 
 **Bundled files count as app changes.** Xcode copies [the privacy policy](docs/PRIVACY.md)

@@ -40,9 +40,29 @@ class ChangeImpactChecks(unittest.TestCase):
     def test_manual_rehearsal_and_publish_keep_complete_verification(self):
         output = subprocess.check_output([sys.executable, str(MODULE_PATH), '--all'], text=True)
         values = dict(line.split('=', 1) for line in output.splitlines())
-        for key in ('mac_verify', 'release_verify', 'publish'):
+        for key in ('mac_verify', 'companion_ui', 'release_verify', 'publish'):
             self.assertEqual(values[key], 'true')
         self.assertEqual(values['native_tools_verify'], 'false')
+
+    def test_only_companion_inputs_and_its_runner_boot_a_phone(self):
+        for path, expected, publish in [
+            ('PhoneSupport/TeachingGuides.swift', True, True),
+            ('TeachingTimer/DiagnosticRequest.swift', True, True),
+            ('TeachingTimer.xcodeproj/project.pbxproj', True, True),
+            ('tools/companion-checks/run.py', True, False),
+            ('tools/companion-checks/CompanionChecks.swift', True, False),
+            ('tools/companion-checks/README.md', False, False),
+            ('TeachingTimer/VolumeRefreshState.swift', False, True),
+            ('tools/watch-face-checks/run.py', False, False),
+            ('unclassified-input', True, True),
+        ]:
+            with self.subTest(path=path):
+                result = change_impact.classify_paths([path])
+                self.assertEqual(result['companion_ui'], expected)
+                self.assertEqual(result['publish'], publish)
+                if expected:
+                    self.assertTrue(result['mac_verify'])
+                    self.assertFalse(result['native_tools_verify'])
 
     def test_testflight_notes_run_lightweight_checks_without_app_release(self):
         result = change_impact.classify_paths(['TestFlight/WhatToTest.en-US.txt'])

@@ -35,7 +35,10 @@ The phone still showed Top Left as Off. Share → Save to Files omitted the
 launcher. Opening the unmodified file in Files reported that the face was
 unavailable on this watchOS version, including after reboot. Stock Numerals
 Duo with no complications and Modular shared directly from Face Gallery
-showed the same error. This is Simulator evidence only. The cause is unknown.
+showed the same error. All four attempts decoded the file before Bridge failed
+to reach the installed-app service (NSCocoaErrorDomain 4099). Apple received
+the stock face, error screenshot and redacted log in FB26129273. This is
+Simulator evidence only. The cause is unknown.
 
 Keep setup manual until a paired physical test can export a privacy-reviewed
 face with the intended TestFlight or App Store identity, import it and verify
@@ -46,21 +49,37 @@ transfer. Do not bundle the incomplete Simulator export.
 
 ## Checking the iPhone home screen
 
-Use a disposable iPhone Simulator with the distribution scheme. Use synthetic
-data only. The [build guide](../CONTRIBUTING.md#build-while-editing) covers
-both Simulator products. A local build number of 41 is the project default.
+Build the distribution app for iOS Simulator using the
+[build guide](../CONTRIBUTING.md#build-while-editing). From the Git root run
 
-1. Open each guide without a reachable Watch. Follow the first-class link
-   from Before class and return twice. Check the face instructions with
-   larger text. Neither reading a guide nor reopening the app starts a class.
-2. In Diagnostics, open Connection details. Check that unavailable pairing
-   leaves the guides and Contact support usable. On a Simulator without Mail,
-   both contact actions should explain the fallback.
-3. With a synthetic saved report, check its date on Home and its summary
-   in Diagnostics. Tap the center of the Report options row, away from
-   the label. Verify both export and delete appear. Confirm deletion of the
-   test report and check that Home clears its saved status. Test actual Watch
-   transfer and email separately with permission.
+```sh
+python3 tools/companion-checks/run.py \
+  --app work/PhoneDerivedData/Build/Products/TestFlight-iphonesimulator/TeachingTimerDistribution.app \
+  --output work/companion-ui-new
+```
+
+The [runner](../tools/companion-checks/run.py) creates an unpaired iPhone Pro
+on the newest compatible installed runtime. It accepts no device ID. It uses
+a fresh output directory, builds its own Simulator-only XCTest bundle once,
+and removes the phone on exit. The [three tests](../tools/companion-checks/CompanionChecks.swift)
+run in English. Each result bundle must record one passing test on that phone.
+
+1. Open all four guides, follow the nested first-class link and return twice.
+   Check that the report request is disabled, open connection details and
+   privacy, then verify the Contact support fallback without Mail.
+2. Seed a synthetic report. Verify Home and the summary, the report-specific
+   email fallback and the center of the Report options row. Check that the
+   export action is available. Confirm deletion and verify that Home and the
+   inbox file both clear.
+3. Switch to dark appearance and the largest accessibility text. Open the
+   face instructions and Diagnostics. Review screenshots in the result bundles
+   for wrapping, spacing and scroll position.
+
+Watch checks run this separately from the archive verification on
+[companion-related changes](AUTOMATION.md#maintainer-testflight-release).
+A local build number of 41 is the project default. Check actual transfer,
+email composition and both face launches on an authorized pair. These tests
+neither pair a Watch nor send email.
 
 ## Flow
 

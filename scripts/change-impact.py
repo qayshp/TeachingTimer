@@ -36,6 +36,12 @@ MAC_TOOL_FILES = {
     "scripts/check-control-outline.sh",
     "scripts/reuse-watch-verification.py",
 }
+# The phone UI check reuses the verification job's Simulator app. Include
+# the companion's shared Swift files as well as packaging and the runner.
+COMPANION_INPUTS = {
+    "TeachingTimer/AppIdentity.swift", "TeachingTimer/DiagnosticCompanion.swift",
+    "TeachingTimer/DiagnosticRequest.swift", "TeachingTimer/DiagnosticReportFormat.swift",
+}
 NATIVE_PROBE_PREFIXES = (
     "tools/crown-event-probe/", "tools/watch-local-volume-probe/",
     "tools/physical-media/", "tools/journal-writer-probe/",
@@ -60,6 +66,7 @@ def classify_paths(paths):
         "workflow_changed": False,
         "unknown_changed": False,
         "mac_verify": False,
+        "companion_ui": False,
         "native_tools_verify": False,
     }
     for raw_path in paths:
@@ -71,6 +78,8 @@ def classify_paths(paths):
         if path.startswith(APP_PREFIXES) or path in APP_FILES or root_config:
             result["app_changed"] = True
             result["mac_verify"] = True
+            if path.startswith(("PhoneSupport/", "TeachingTimer.xcodeproj/", "Configurations/")) or path in COMPANION_INPUTS:
+                result["companion_ui"] = True
         elif (path.startswith(DOC_PREFIXES) or name in DOC_FILES
               or name.lower().endswith((".md", ".mdx"))):
             result["docs_changed"] = True
@@ -79,7 +88,10 @@ def classify_paths(paths):
             if (path.startswith((".github/workflows/", ".github/actions/"))
                     or path == ".github/actionlint.yaml"):
                 result["workflow_changed"] = True
-            if path in NATIVE_TOOL_FILES or path.startswith(NATIVE_PROBE_PREFIXES):
+            if path.startswith("tools/companion-checks/"):
+                result["companion_ui"] = True
+                result["mac_verify"] = True
+            elif path in NATIVE_TOOL_FILES or path.startswith(NATIVE_PROBE_PREFIXES):
                 result["native_tools_verify"] = True
             elif (path in MAC_TOOL_FILES or path.startswith("tools/watch-face-checks/")
                     or (path.startswith(("Tests/", "scripts/", "tools/"))
@@ -88,6 +100,7 @@ def classify_paths(paths):
         else:
             # A new or unrecognized build input must not silently bypass release checks.
             result["unknown_changed"] = True
+            result["companion_ui"] = True
             result["app_changed"] = True
             result["mac_verify"] = True
     # The full job already runs the native-tool stages.
@@ -124,7 +137,7 @@ def main():
     args = parser.parse_args()
     if args.all:
         values = {"app_changed": True, "docs_changed": False, "tooling_changed": True,
-                  "workflow_changed": True,
+                  "workflow_changed": True, "companion_ui": True,
                   "unknown_changed": False, "mac_verify": True, "native_tools_verify": False,
                   "publish": True, "release_verify": True}
     elif args.paths is not None:
