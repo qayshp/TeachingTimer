@@ -42,10 +42,26 @@ class timing intact. See
 
 ### Session Clock and native Now Playing together
 
-For direct launchers to both apps, use the **Utility** watch face:
+Use **Utility** for direct shortcuts to both apps. On iPhone, go to
+**Watch → Face Gallery → Clean → Utility → Add to Watch**. Alternatively,
+touch and hold the current face on the Watch and add Utility from **New**.
+
+On the Watch, touch and hold Utility, tap **Edit** and swipe left to
+**Complications**. Tap a slot, scroll to the app and tap its preview.
 
 - **Top Left → Session Clock** (the mat-and-clock icon).
-- **Bottom → Now Playing** (the long curved slot).
+- **Top Right → Battery** (optional).
+- **Bottom → Now Playing** (the long curved slot). Choose Now Playing to
+  open Apple's standalone player. Music is a different app.
+
+Press the Crown to save, then tap the face. Try each shortcut before class.
+If the iPhone picker omits Session Clock, choose it on the Watch itself.
+
+![Utility with Session Clock, Battery and Now Playing](images/companion-setup/utility-se3.png)
+
+The [27.3 Simulator check](OPTIONAL_COMPANION.md#utility-face-prototype)
+verified both shortcuts. Setting up the face manually works without installing
+the optional iPhone companion. The following image shows the earlier layout.
 
 ![Utility with Teaching Timer at top left and native Now Playing at bottom](images/complication-2026-11-13/se3-utility-launchers.png)
 

@@ -1,9 +1,66 @@
-# Optional support companion
+# Optional iPhone companion
 
 Issue #26 follow-up. Watch teaching has no dependency on installing the iPhone app.
 The published bundle IDs are preserved. TestFlight packaging now embeds the Watch
 in a real iOS support app; the Watch declares independent execution and its existing
 parent identity. Local Debug/Release retain watch-only packaging.
+
+## Teaching guides
+
+The [iPhone home screen](../PhoneSupport/SupportApp.swift) opens four
+[offline guides](../PhoneSupport/TeachingGuides.swift). Before class covers
+Always On, quiet counts and Minutes left. Teach your first class distinguishes
+glancing at the seconds hand from starting a one-minute count. Music covers
+a low-volume check from the teaching spot and recovery if the two volume
+indicators disagree. The face guide explains the two independent shortcuts.
+Reading the guides does not request a report or change Watch settings.
+
+**Diagnostics** opens the report controls. Home shows a saved report's
+preparation time and indicates when a request is pending. **Contact support**
+starts a message without attaching anything. To include a report, review it
+under Diagnostics and select **Email support**. Older companions, including
+build 99, open directly to the report controls.
+
+## Utility face prototype
+
+December 25, 2026, Xcode 27.3. On a fresh iPhone 18 Pro (iOS 27.3, 24C64)
+and SE 3 40 mm (watchOS 27.3, 24S308) Simulator pair, the Watch app on iPhone
+added Utility with Battery and Now Playing. Its top-left picker omitted
+Session Clock. Editing that slot on the simulated Watch worked. The
+[manual layout](TEACHING_FACE_GUIDE.md#session-clock-and-native-now-playing-together)
+survived reboot. Tapping the mat opened the timer. Tapping the bottom opened
+Apple's standalone Now Playing with no track. This checks launch only.
+
+The phone still showed Top Left as Off. Share → Save to Files omitted the
+launcher. Opening the unmodified file in Files reported that the face was
+unavailable on this watchOS version, including after reboot. Stock Numerals
+Duo with no complications and Modular shared directly from Face Gallery
+showed the same error. This is Simulator evidence only. The cause is unknown.
+
+Keep setup manual until a paired physical test can export a privacy-reviewed
+face with the intended TestFlight or App Store identity, import it and verify
+both launches. [Apple's sharing guidance](https://developer.apple.com/documentation/clockkit/sharing-an-apple-watch-face)
+requires valid app IDs for in-app installation, a preview and the official
+button. A development build cannot establish that the app complication will
+transfer. Do not bundle the incomplete Simulator export.
+
+## Checking the iPhone home screen
+
+Use a disposable iPhone Simulator with the distribution scheme. Use synthetic
+data only. The [build guide](../CONTRIBUTING.md#build-while-editing) covers
+both Simulator products. A local build number of 41 is the project default.
+
+1. Open each guide without a reachable Watch. Follow the first-class link
+   from Before class and return twice. Check the face instructions with
+   larger text. Neither reading a guide nor reopening the app starts a class.
+2. In Diagnostics, open Connection details. Check that unavailable pairing
+   leaves the guides and Contact support usable. On a Simulator without Mail,
+   both contact actions should explain the fallback.
+3. With a synthetic saved report, check its date on Home and its summary
+   in Diagnostics. Tap the center of the Report options row, away from
+   the label. Verify both export and delete appear. Confirm deletion of the
+   test report and check that Home clears its saved status. Test actual Watch
+   transfer and email separately with permission.
 
 ## Flow
 

@@ -87,7 +87,7 @@ and [build evidence guide](docs/BUILD_VERIFICATION.md) for coverage and limits.
 - [TeachingTimer](TeachingTimer/) contains the Watch app, shared diagnostic
   models and transport. [TeachingTimerComplications](TeachingTimerComplications/)
   provides the Watch face launcher. [PhoneSupport](PhoneSupport/) handles
-  optional iPhone diagnostics and email.
+  offline iPhone guides, diagnostics and support email.
 - [Project](TeachingTimer.xcodeproj/) and [configurations](Configurations/)
   define shared targets and build settings. Keep personal Xcode state local.
 - [Tests](Tests/) contains Swift suites, WatchKit doubles and Python tests.

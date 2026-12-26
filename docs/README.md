@@ -72,7 +72,7 @@ maintainer. Do not replay archived commands against someone's hardware.
 | --- | --- |
 | [Teaching-face visual key](TEACHING_FACE_GUIDE.md) | Dated dial examples, control locations, and watch-face shortcuts. |
 | [Support](../SUPPORT.md) | Private email for a short report; public issues are optional and journals are not attached automatically. |
-| [Optional iPhone support companion](OPTIONAL_COMPANION.md) | Watch/phone report requests, private transfer and email; teaching stays independent on Watch. |
+| [Optional iPhone companion](OPTIONAL_COMPANION.md) | Offline teaching guides, Watch report requests, private transfer and email. Teaching stays independent on Watch. |
 | [Privacy](PRIVACY.md) | Local storage, retention and diagnostic sharing boundaries. |
 | [Contributor guide](../CONTRIBUTING.md) | Repository layout, behavior boundaries and maintenance rules. |
 | [Teaching checkpoint](TEACHING_CHECKPOINT.md) | Preserved build 16 provenance and private recovery artifacts. |

@@ -27,6 +27,11 @@ design](DIAGNOSTIC_EXPORT_PLAN.md) is historical and has been replaced. No uploa
 service is added. See [current status](../DEVELOPMENT_STATUS.md) and
 [companion validation](OPTIONAL_COMPANION.md).
 
+**For a future build with [iPhone guides](OPTIONAL_COMPANION.md):** update the
+description and phone screenshots before submission. In reviewer step 6,
+insert **Diagnostics** before the time window. The stored build 99 binary
+predates that navigation. These are follow-up edits for the next candidate.
+
 ## Description
 
 Session Clock helps yoga teachers pace a class on Apple Watch. Check the time,
