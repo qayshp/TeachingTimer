@@ -19,6 +19,7 @@ struct SupportView: View {
     @State private var mailFailed = false
     @State private var window: DiagnosticReportFormat.Window = .lastTwoHours
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var textSize
     private struct MailDraft: Identifiable { let id = UUID(); let data: Data? }
     @State private var notice = ""
 
@@ -69,6 +70,7 @@ struct SupportView: View {
                 }
             }
             .navigationTitle(AppIdentity.displayName)
+            .navigationBarTitleDisplayMode(textSize.isAccessibilitySize ? .inline : .automatic)
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active {

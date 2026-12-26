@@ -8,7 +8,6 @@ build was installed or passed hardware validation.
 
 - Add four offline guides to the optional iPhone app. The home screen shows
   a saved report's date. Open Diagnostics for report requests, review and export.
-
 - Use Session Clock across the Watch, launcher and iPhone support companion.
   Existing installation identities and support address remain unchanged.
 - Clarify how to check volume if either Watch control shows an outdated level.

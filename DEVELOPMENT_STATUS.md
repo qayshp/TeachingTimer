@@ -22,8 +22,11 @@ using the TestFlight configuration. All four guides, nested navigation,
 connection details, About, both missing-Mail messages, synthetic report
 deletion and large text in dark mode passed. The 16 Swift suites and 468
 tool tests passed locally. [Follow-up](https://github.com/qayshp/TeachingTimer/commit/da4234909fff74b49d6828ffdfcf517a0b134cbf)
-clarifies the class prerequisite for Count and checks the bottom shortcut
-at the largest text size. See the [proposed listing](docs/DISTRIBUTION_METADATA.md#description).
+clarifies the class prerequisite for Count. At that revision all three checks
+passed with AppStore on the same simulator model and OS, including scrolling
+to the bottom shortcut. Screenshot review caught a clipped Home title at
+maximum text size. The companion now uses an inline title at accessibility
+sizes. See the [proposed listing](docs/DISTRIBUTION_METADATA.md#description).
 
 [Utility setup and limits](docs/OPTIONAL_COMPANION.md#utility-face-prototype)
 cover both launcher taps and the failed shared-face import. Watch Connectivity
