@@ -77,6 +77,12 @@ run in English. Each result bundle must record one passing test on that phone.
 
 Watch checks run this separately from the archive verification on
 [companion-related changes](AUTOMATION.md#maintainer-testflight-release).
+If CI fails, start with `companion-ui/steps.log` in the verification artifact.
+The [first hosted run](https://github.com/qayshp/TeachingTimer/actions/runs/51907171510)
+timed out at 90 seconds during installation and again during cleanup, before
+XCTest started. Boot and install each have a four-minute limit now. Check
+each test's JSON summary and result bundle for actual test results.
+
 A local build number of 41 is the project default. Check actual transfer,
 email composition and both face launches on an authorized pair. These tests
 neither pair a Watch nor send email.

@@ -5,6 +5,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 """Run the optional companion UI tests on one newly created, unpaired iPhone."""
 import argparse
+from contextlib import contextmanager
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -14,6 +15,7 @@ import re
 import runpy
 import subprocess
 import tempfile
+import time
 import uuid
 
 HERE = Path(__file__).resolve().parent
@@ -23,6 +25,24 @@ BUNDLE = 'net.qays.TeachingTimer'
 
 def simctl(*args, timeout=45):
     return subprocess.check_output(['xcrun', 'simctl', *args], text=True, timeout=timeout).strip()
+
+
+@contextmanager
+def phase(output, name):
+    def record(message):
+        print(message, flush=True)
+        with (output / 'steps.log').open('a') as log:
+            print(message, file=log)
+
+    start = time.monotonic()
+    record(f'Starting {name}')
+    try:
+        yield
+    except Exception as error:
+        record(f'{name} failed after {time.monotonic() - start:.1f}s: {error}')
+        raise
+    else:
+        record(f'{name} completed in {time.monotonic() - start:.1f}s')
 
 
 def select_phone(runtimes, minimum, architecture):
@@ -71,8 +91,8 @@ def run_case(method, device, data, output, *, build=False):
         '-only-testing:CompanionChecks/CompanionChecks/' + method, 'CODE_SIGN_IDENTITY=-', 'DEVELOPMENT_TEAM=',
         'test' if build else 'test-without-building',
     ]
-    with (output / (method + '.log')).open('w') as log:
-        subprocess.run(command, check=True, timeout=240, stdout=log, stderr=subprocess.STDOUT)
+    with phase(output, method), (output / (method + '.log')).open('w') as log:
+        subprocess.run(command, check=True, timeout=480 if build else 240, stdout=log, stderr=subprocess.STDOUT)
     summary = json.loads(subprocess.check_output(
         ['xcrun', 'xcresulttool', 'get', 'test-results', 'summary', '--path', str(result)], timeout=30))
     (output / (method + '.json')).write_text(json.dumps(summary, indent=2) + '\n')
@@ -91,11 +111,15 @@ def run(app, output):
     runtime, model = select_phone(json.loads(simctl('list', 'runtimes', '--json'))['runtimes'],
                                   metadata['MinimumOSVersion'], platform.machine())
     output.mkdir(parents=True, exist_ok=False)
-    print(f'Creating disposable {model} on {runtime}', flush=True)
-    device = str(uuid.UUID(simctl('create', 'Session Clock Guide Checks', model, runtime))).upper()
+    with phase(output, f'create {model} on {runtime}'):
+        device = str(uuid.UUID(simctl('create', 'Session Clock Guide Checks', model, runtime))).upper()
+    completed = False
     try:
-        simctl('bootstatus', device, '-b', timeout=180)
-        simctl('install', device, str(app), timeout=90)
+        # The first install can still be slow after a fresh CI phone reports booted.
+        with phase(output, f'boot {device}'):
+            simctl('bootstatus', device, '-b', timeout=240)
+        with phase(output, 'install'):
+            simctl('install', device, str(app), timeout=240)
         with tempfile.TemporaryDirectory(prefix='CompanionChecks-') as data:
             run_case('testGuides', device, data, output, build=True)
             report = seed_report(device)
@@ -107,8 +131,16 @@ def run(app, output):
                 if simctl('ui', device, option) != value:
                     raise RuntimeError(f'Could not set {option} to {value}')
             run_case('testLargeType', device, data, output)
+        completed = True
     finally:
-        simctl('delete', device, timeout=90)
+        # Always attempt deletion and keep the original test/setup error visible.
+        for operation in ('shutdown', 'delete'):
+            try:
+                with phase(output, operation):
+                    simctl(operation, device, timeout=90)
+            except (OSError, subprocess.SubprocessError):
+                if operation == 'delete' and completed:
+                    raise
 
 
 if __name__ == '__main__':

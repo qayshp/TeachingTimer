@@ -46,14 +46,34 @@ class CompanionChecks(unittest.TestCase):
         device = str(uuid.uuid4()).upper()
         inventory = json.dumps(dict(runtimes=[runtime('27.3')]))
         with tempfile.TemporaryDirectory() as folder, patch.object(ui.platform, 'machine', return_value='arm64'), \
-             patch.object(ui, 'simctl', side_effect=[inventory, device, '', '', '']) as control, \
+             patch.object(ui, 'simctl', side_effect=[inventory, device, '', '', '', '']) as control, \
              patch.object(ui, 'run_case', side_effect=subprocess.CalledProcessError(65, 'xcodebuild')):
             app = Path(folder)
             (app / 'Info.plist').write_bytes(plistlib.dumps(dict(
                 CFBundleIdentifier=ui.BUNDLE, DTPlatformName='iphonesimulator', MinimumOSVersion='26.0')))
             with self.assertRaises(subprocess.CalledProcessError):
                 ui.run(app, app / 'output')
+            self.assertEqual(control.call_args_list[-2:], [
+                call('shutdown', device, timeout=90), call('delete', device, timeout=90)])
+
+    def test_install_timeout_is_retained_even_if_cleanup_times_out(self):
+        device = str(uuid.uuid4()).upper()
+        inventory = json.dumps(dict(runtimes=[runtime('27.3')]))
+        errors = [subprocess.TimeoutExpired(action, 90) for action in ('install', 'shutdown', 'delete')]
+        with tempfile.TemporaryDirectory() as folder, patch.object(ui.platform, 'machine', return_value='arm64'), \
+             patch.object(ui, 'simctl', side_effect=[inventory, device, '', *errors]) as control, \
+             patch.object(ui, 'run_case') as cases:
+            app = Path(folder)
+            (app / 'Info.plist').write_bytes(plistlib.dumps(dict(
+                CFBundleIdentifier=ui.BUNDLE, DTPlatformName='iphonesimulator', MinimumOSVersion='26.0')))
+            with self.assertRaises(subprocess.TimeoutExpired) as raised:
+                ui.run(app, app / 'output')
+            self.assertIs(raised.exception, errors[0])
             self.assertEqual(control.call_args, call('delete', device, timeout=90))
+            cases.assert_not_called()
+            log = (app / 'output/steps.log').read_text()
+            for error in errors:
+                self.assertIn(error.cmd + ' failed', log)
 
     def test_rejects_empty_skipped_and_wrong_destination_results(self):
         device = str(uuid.uuid4()).upper()
