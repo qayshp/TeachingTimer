@@ -14,14 +14,16 @@ changes. Dates below are Pacific time.
 
 ## Optional companion preview
 
-December 25, 2026. [Guide changes at 6bafb4e](https://github.com/qayshp/TeachingTimer/commit/6bafb4e757791e7af84d7cc592257204563c98bd)
-postdate build 99. No Watch logic changed. Local Xcode 27.3 Simulator builds
-passed for AppStore and TestFlight, along with 16 Swift suites and 463 tool
-tests. On an iPhone 18 Pro Simulator the four guides, nested navigation,
-connection details, About and missing-Mail fallback worked. A synthetic
-report appeared on Home. The center of the Report options row now opens
-the menu, and confirming deletion cleared the saved status. Large text in
-dark mode worked for the face instructions and Diagnostics with the Watch off.
+December 25, 2026. The [guide changes](https://github.com/qayshp/TeachingTimer/commit/6bafb4e757791e7af84d7cc592257204563c98bd)
+postdate build 99. No Watch logic changed. At `41acd0c` the local
+[companion checks](docs/OPTIONAL_COMPANION.md#checking-the-iphone-home-screen)
+passed on a fresh, unpaired iPhone 18 Pro Simulator (iOS 27.3, Xcode 27.3)
+using the TestFlight configuration. All four guides, nested navigation,
+connection details, About, both missing-Mail messages, synthetic report
+deletion and large text in dark mode passed. The 16 Swift suites and 468
+tool tests passed locally. [Follow-up](https://github.com/qayshp/TeachingTimer/commit/da4234909fff74b49d6828ffdfcf517a0b134cbf)
+clarifies the class prerequisite for Count and checks the bottom shortcut
+at the largest text size. See the [proposed listing](docs/DISTRIBUTION_METADATA.md#description).
 
 [Utility setup and limits](docs/OPTIONAL_COMPANION.md#utility-face-prototype)
 cover both launcher taps and the failed shared-face import. Watch Connectivity

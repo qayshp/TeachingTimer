@@ -27,29 +27,27 @@ design](DIAGNOSTIC_EXPORT_PLAN.md) is historical and has been replaced. No uploa
 service is added. See [current status](../DEVELOPMENT_STATUS.md) and
 [companion validation](OPTIONAL_COMPANION.md).
 
-**For a future build with [iPhone guides](OPTIONAL_COMPANION.md):** update the
-description and phone screenshots before submission. In reviewer step 6,
-insert **Diagnostics** before the time window. The stored build 99 binary
-predates that navigation. These are follow-up edits for the next candidate.
-
 ## Description
 
-Session Clock helps yoga teachers pace a class on Apple Watch. Check the time,
-see when class ends and time a hold without reaching for your phone.
+Proposed for the first candidate with [iPhone guides](OPTIONAL_COMPANION.md).
+Pending owner review. The current App Store Connect listing and build 99
+predate the guides. Refresh both phone screenshots with the final build.
 
-- Start with a suggested 60-minute class or adjust the start and choose 60 or 75
-  minutes. Turn on Minutes left for a numeric reminder.
-- Tap 1-min count for a visual arc with optional ten-second vibration cues.
-- Add the rolled mat and clock complication to open the app from your watch face.
+**Proposed subtitle** — Yoga timing and music controls
 
-The clock and count work without an account, music or the iPhone app. The optional
-iPhone companion shows a summary of your Watch’s diagnostic report. You decide
-whether to email the report to support.
+```text
+When I teach yoga, my iPhone often stays plugged into the studio speakers. I built Session Clock so I could turn the music down without losing sight of the seconds hand.
 
-Music controls are optional. The Watch's Now Playing progress ring can stall
-inside the app. For precise song timing, try Apple's separate Now Playing app.
-Crown volume can stop responding or drop unexpectedly. Test at low volume before
-class and keep the iPhone within reach.
+For a quick hold, glance at the clock on your Apple Watch. There’s no stopwatch to start or reset. When you want a full minute, tap 1-min count. An arc fills as you go, with optional vibrations every 10 seconds.
+
+Start a 60- or 75-minute class and check the suggested start time, even if you’ve already begun teaching. A marker shows when class ends. Turn on Minutes left if you’d like a number, too.
+
+With music playing on your paired iPhone, turn the Digital Crown to adjust volume while the clock stays in view. Swipe left for Now Playing to pause or skip a track.
+
+The clock and count work without music, an account or the iPhone app. The optional iPhone app includes setup tips, a guide to your first class, instructions for adding watch face shortcuts and a way to contact support.
+
+Before class, test the volume at a low level from where you’ll teach. The Crown can stop responding or unexpectedly lower the volume to zero. If that happens, stop turning and check the output and volume on your iPhone. If song progress freezes, try Apple’s separate Now Playing app on your Watch.
+```
 
 ## Beta test notes
 
@@ -62,9 +60,10 @@ build 37 [quick start](TESTER_GUIDE.md) remains for reference only.
 
 ## Detailed reviewer execution notes — draft
 
-Saved in the unsubmitted 1.0 draft on December 25 for the renamed build.
-The selected build still says Teaching Timer. Recheck the instructions against
-the final candidate with the owner. The [separate runtime briefing](#runtime-use-briefing-for-apple--not-submitted)
+The notes below include the proposed step 6 for a companion with guides.
+The December 25 App Store Connect draft and build 99 still start at the
+report controls. The selected build still says Teaching Timer. Recheck
+the instructions against the final candidate with the owner. The [separate runtime briefing](#runtime-use-briefing-for-apple--not-submitted)
 remains a reference.
 
 ```text
@@ -84,7 +83,7 @@ Content Rights. The Now Playing page is the only place track information and cov
 
 The progress ring can freeze during playback, also reproduced in Apple’s workout sample (FB25379883). For live progress, try Apple’s standalone Now Playing app. Crown input can fail to change volume (FB25329167) or lower it unexpectedly, even to zero (FB25747428). Either page can show an outdated level. Stop turning if this happens and check the active output and volume on iPhone. Tapping the timer speaker requests focus. Switching pages sometimes helps.
 
-6. Optional support test. Open both apps and keep the Watch awake. On iPhone choose a time window and tap Get diagnostics from Watch. If disabled, tap Check connection. Alternatively, on Watch use Settings > Help > Send diagnostics to iPhone, then Prepare report and Send to iPhone. The latest report replaces the previous one. Check the preparation time and window under Saved report on iPhone. With Apple Mail configured, Email support opens a draft with the report attached. Cancel the draft or use Report options to export. No email needs to be sent for review.
+6. Optional support test. The iPhone app opens to four offline teaching guides. Open both apps and keep the Watch awake. On iPhone tap Diagnostics, choose a time window and tap Get diagnostics from Watch. If disabled, tap Check connection. Alternatively, on Watch use Settings > Help > Send diagnostics to iPhone, then Prepare report and Send to iPhone. The latest report replaces the previous one. Check the preparation time and window under Saved report on iPhone. With Apple Mail configured, Email support opens a draft with the report attached. Cancel the draft or use Report options to export. No email needs to be sent for review.
 ```
 
 ## Content Rights
