@@ -20,13 +20,13 @@ capture procedure. A generic timeout alone cannot identify this failure.
 Arrange device access, any profile installation and the scope of collection
 with the owner first. For a supervised reproduction, prepare the profile using
 [Apple's CoreDevice instructions](https://developer.apple.com/feedback-assistant/profiles-and-logs/).
-Find CoreDevice Framework for the relevant platforms and record which profiles
-were actually installed. A profile only affects subsequent logging. On
-November 27, CoreDevice profiles were verified on all three devices and the
-separate WatchOS Logging Profile on the Watch. The phone and Watch
-CoreDevice profiles were scheduled for removal December 4. Check all three
-devices before a planned reproduction. If a failure is already happening,
-capture first and record any uncertainty about logging coverage.
+Find CoreDevice Framework for the relevant platforms. Before a planned test,
+check the Mac, iPhone and Watch separately. Record which profiles are present
+and their scheduled removal dates. A scheduled date can differ from the
+[recorded removal](APPLE_FEEDBACK.md#december-2627-developer-connection-status).
+The separate WatchOS Logging Profile does not establish CoreDevice coverage.
+If the failure is already happening, capture first and note any uncertainty.
+Installing a profile afterward cannot add detail to an earlier event.
 
 At the first failure, save the exact operation and full error chain with a
 timestamp and time zone. Record the Xcode, macOS, iOS and watchOS builds and the

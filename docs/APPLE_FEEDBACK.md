@@ -3,6 +3,39 @@
 This page records submitted reports and dated status checks. Raw device logs,
 identifiers and private evidence packages stay outside Git.
 
+## December 26–27 developer connection status
+
+Feedback Assistant showed **Open** for **FB25329139** on December 26, 2026,
+and again on December 27. The [November 27 check](#november-27-watch-developer-connection-reply)
+still showed **Investigation complete - Unable to diagnose with current
+information**. The December 24 check only verified the list entry for this
+report. The transition date and whether Apple resumed investigating are unknown.
+
+Apple's latest message remains the November 16 reminder. The November 27
+maintainer reply is newer, even though the reminder appears above it. There
+is no new request. [Issue #5](https://github.com/qayshp/TeachingTimer/issues/5)
+stays open for a coordinated capture on recurrence. The December 10 request
+for [FB25850088](#december-10-developer-image-request) concerns a separate
+mounted-image metadata failure.
+
+**Logging coverage.** A December 27 review of archived profile events found
+the following removal dates for profiles installed November 27 (Pacific time).
+
+| Device | Profile | Recorded removal |
+| --- | --- | --- |
+| Watch | WatchOS Logging Profile | November 30 |
+| iPhone | CoreDevice Host Logging | December 4 |
+| Watch | CoreDevice Host Logging | December 11 |
+
+Both CoreDevice profiles had December 4 removal dates scheduled. The December 10
+Watch capture still listed CoreDevice. Neither device's December 18 inventory
+contained these profiles. Removal records cannot establish precisely when
+enhanced logging stopped or rule out a later installation. On December 27,
+the Mac's Device Management pane showed no installed profiles.
+
+Before a planned reproduction, [check current profile coverage](WATCH_LOG_COLLECTION.md#capture-another-developer-tunnel-failure-for-apple).
+For a live failure, capture immediately, even if coverage is uncertain.
+
 ## December 19 review of companion volume timing
 
 Reanalysis of existing physical captures for [#3](https://github.com/qayshp/TeachingTimer/issues/3)
@@ -422,9 +455,9 @@ not change the installed app or device settings. See the
   comparison's delayed-blank/ranking claims remain withdrawn. One fresh build-21
   sequence rendered Not Playing in all six captures and passed five lifecycle
   checks. That is a bounded success, not physical resolution.
-- **FB25329139** currently reads “Investigation complete - Unable to diagnose
-  with current information.” The change time is unknown. Coordinate a fresh
-  failure/recovery capture before sending another connection update.
+- **FB25329139** read “Investigation complete - Unable to diagnose
+  with current information” on October 28. See the
+  [December status check](#december-2627-developer-connection-status).
 
 The other active reports have no new technical Apple reply at the last refresh.
 A check of report status is not a claim that Apple has accepted a diagnosis.
