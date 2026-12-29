@@ -144,8 +144,14 @@ final class Bridge: NSObject, WCSessionDelegate {
         let reply = Reply(replyHandler)
         Task { @MainActor in
             let sample = self.phone.read(request, on: self)
-            reply.send((try? JSONEncoder().encode(sample)) ?? Data())
-            self.record(.answer(sample))
+            let response = (try? JSONEncoder().encode(sample)) ?? Data()
+            var answer = Event.answer(sample)
+            // Separate this observation from earlier reachability notifications.
+            if let live = self.transport, live.activationState == .activated {
+                answer.reachable = live.isReachable
+            }
+            reply.send(response)
+            self.record(answer)
         }
     }
     #else

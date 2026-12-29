@@ -135,6 +135,8 @@ struct SongClock {
     // A UI deadline retires the reading. The native send itself cannot be cancelled.
     // Keep its slot until the delegate returns, even on link loss or scene exit.
     private(set) var outstanding: (request: Request, sent: Double)?
+    // --retry-first reserves one diagnostic exchange per launch. It never feeds the clock.
+    private(set) var linkTest: (request: Request, sent: Double)?
     private var accepting = false
     var pending: (request: Request, sent: Double)? { accepting ? outstanding : nil }
 
@@ -166,12 +168,28 @@ struct SongClock {
 
     mutating func begin(at now: Double) -> Request? {
         expire(at: now)
-        guard outstanding == nil, now.isFinite, now >= 0 else { return nil }
+        guard outstanding == nil, linkTest == nil, now.isFinite, now >= 0 else { return nil }
         sequence += 1
         let request = Request(version: Request.currentVersion, launch: launch, sequence: sequence)
         outstanding = (request, now)
         accepting = true
         return request
+    }
+
+    /// Only test a stalled first send. Clearing on interruption disarms this path.
+    mutating func beginLinkTest(at now: Double) -> (request: Request, age: Double)? {
+        guard sequence == 1, let first = outstanding, !accepting, reason == .timeout,
+              now.isFinite, now - first.sent >= 5 else { return nil }
+        sequence += 1
+        let request = Request(version: Request.currentVersion, launch: launch, sequence: sequence)
+        linkTest = (request, now)
+        return (request, now - first.sent)
+    }
+
+    mutating func finishLinkTest(_ request: Request) -> Double? {
+        guard let test = linkTest, test.request == request else { return nil }
+        linkTest = nil
+        return test.sent
     }
 
     /// Ignore retired callbacks. A malformed reply to the current request invalidates the display.

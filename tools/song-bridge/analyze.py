@@ -20,7 +20,8 @@ AGE_LIMIT = 1.8
 COMMON_ROUTES = {"AirPlay", "USB", "speaker", "receiver", "headphones"}
 LEGACY_ROUTES = COMMON_ROUTES | {"unknown", "multiple", "Bluetooth", "other"}
 ROUTES = COMMON_ROUTES | {"BluetoothA2DP", "BluetoothHFP", "BluetoothLE"}
-WATCH = COMMON | {"settling", "send", "reply", "failure", "retired", "timeout", "stop"}
+WATCH = COMMON | {"settling", "send", "reply", "failure", "retired", "timeout", "stop",
+                  "retrySend", "retryResult"}
 PHONE = COMMON | {"inactive", "answer", "source", "volume", "volumeUnavailable"}
 PREVIEW = {"settling", "previewStart", "previewTick", "previewDelay", "previewTimeout", "previewRetired", "scene", "stop"}
 PHASES = {"active", "inactive", "background"}
@@ -44,7 +45,9 @@ DETAILS = {
     "timeout": {"sequence", "roundTrip"},
     "failure": {"sequence", "roundTrip", "code", "reason"},
     "retired": {"sequence", "roundTrip", "code"} | PEER,
-    "answer": {"sequence", "source", "status"},
+    "retrySend": {"sequence", "age"},
+    "retryResult": {"sequence", "roundTrip", "code"} | PEER,
+    "answer": {"sequence", "source", "status", "reachable"},
     "volume": {"age", "level", "route"},
     "source": {"source", "status"},
     "previewTick": {"sequence", "source", "status", "reason", "seconds", "lastTen"},
@@ -127,13 +130,17 @@ def check_details(row, legacy):
     if kind in {"reply", "previewTick"}:
         check_response(row, legacy)
     elif kind == "answer":
+        require(not legacy or "reachable" not in row)
         check_sample(row, row["phase"])
+    elif kind == "retrySend":
+        require(not legacy and row["phase"] == "active" and row["sequence"] == 2 and row["age"] >= 5)
     elif kind == "failure":
         require(row["roundTrip"] < REPLY_LIMIT and row["reason"] == "offline" and "code" in row)
     elif kind in {"timeout", "previewTimeout"}:
         if kind == "previewTimeout" or not legacy or "roundTrip" in row:
             require(row["roundTrip"] >= REPLY_LIMIT - 1e-9)
-    elif kind == "retired":
+    elif kind in {"retired", "retryResult"}:
+        require(kind != "retryResult" or (not legacy and row["sequence"] == 2))
         require(legacy or "roundTrip" in row)
         if PEER.intersection(row):
             require(PEER <= row.keys() and "code" not in row)
@@ -192,18 +199,30 @@ def load(path, role, allow_legacy=False):
 
 
 def check_order(rows):
-    """Exactly one native send slot. A UI timeout leaves that slot occupied."""
+    """A timeout holds the ordinary slot. Only a distinct, once-only test may overlap it."""
     highest = 0
     legacy = "version" not in rows[0]
     pending = prior = None
     cancelled = False
     timed_out = {}
+    test_allowed = testing = False
     settle_start = None
     for row in rows:
         kind = row["kind"]
         if kind == "stop" or row["phase"] != "active" or (kind in LINK and not row.get("reachable")):
             prior = None
             cancelled = pending is not None
+            test_allowed = False
+        if kind == "retrySend":
+            require(highest == 1 and test_allowed and 1 in timed_out)
+            require(row["age"] >= timed_out[1]["roundTrip"])
+            highest = 2
+            testing = True
+            continue
+        if kind == "retryResult":
+            require(testing)
+            testing = False
+            continue
         if kind == "settling":
             # A task can be cancelled while the app is leaving the foreground.
             settle_start = row["time"]
@@ -212,7 +231,8 @@ def check_order(rows):
             if settle_start is not None:
                 require(row["time"] - settle_start >= 2 - 1e-6)
                 settle_start = None
-            require(pending is None and row["sequence"] > highest)
+            require(not testing and pending is None and row["sequence"] > highest)
+            test_allowed = row["sequence"] == 1 and kind == "send"
             # The unversioned prototype immediately reused the slot on timeout.
             require(legacy or not timed_out)
             highest = pending = row["sequence"]
@@ -284,7 +304,7 @@ def retirement_kind(row):
     return "reply" if "peerPhase" in row else "unknown"
 
 
-def unmatched_answer_outcomes(counts, matched, sent, timed_out, callbacks):
+def unmatched_answer_outcomes(counts, matched, sent, timed_out, callbacks, test=None):
     """Partition unmatched phone rows for this launch, without inferring delivery or clock order."""
     outcomes = Counter()
     for token, count in counts.items():
@@ -293,6 +313,8 @@ def unmatched_answer_outcomes(counts, matched, sent, timed_out, callbacks):
         callback = callbacks.get(token)
         if count > 1:
             outcome = "duplicateSequence"
+        elif test and token == test["sequence"]:
+            outcome = "linkTest"
         elif token not in sent:
             outcome = "noObservedSend"
         elif token in timed_out:
@@ -342,6 +364,14 @@ def analyze(watch_path, phone_path=None, simulator_clock=False, allow_legacy=Fal
     failures = Counter(str(row["code"]) for row in callbacks.values() if row["kind"] == "failure")
     decoded_at = [row["time"] for row in replies.values()]
     without_callback = sent.keys() - callbacks.keys()
+    test = next((r for r in watch if r["kind"] == "retrySend"), None)
+    test_result = next((r for r in watch if r["kind"] == "retryResult"), None)
+    if test:
+        result["linkTest"] = {
+            "firstRequestAgeMs": round(test["age"] * 1000, 2),
+            "outcome": retirement_kind(test_result) if test_result else "noCallback",
+            "roundTripMs": round(test_result["roundTrip"] * 1000, 2) if test_result else None,
+        }
 
     result.update({
         "watch": session(watch), "sends": len(sent), "failureCodes": failures,
@@ -378,6 +408,17 @@ def analyze(watch_path, phone_path=None, simulator_clock=False, allow_legacy=Fal
     candidates = [row for row in answers if row.get("launch") == launch]
     matches, matched = Counter(), {}
     counts = Counter(row["sequence"] for row in candidates)
+    if test:
+        first, retry = (next((r for r in candidates if r["sequence"] == n), None)
+                        if counts[n] == 1 else None for n in (1, 2))
+        result["linkTest"].update({
+            "firstReachableAtAnswer": first.get("reachable") if first else None,
+            "retryReachableAtAnswer": retry.get("reachable") if retry else None,
+            "retryPhoneAnswers": counts[2],
+            "matchingReply": bool(retry and test_result and test_result.get("source") == retry["source"]
+                                  and test_result.get("status") == retry["status"]
+                                  and test_result.get("peerPhase") == retry["phase"]),
+        })
     for row in candidates:
         token = row["sequence"]
         reply = replies.get(token)
@@ -394,7 +435,7 @@ def analyze(watch_path, phone_path=None, simulator_clock=False, allow_legacy=Fal
         result["pairing"] = "shared-launch" if candidates else "no-shared-launch"
         result["otherLaunchAnswers"] = len(answers) - len(candidates)
         result["unmatchedAnswersByWatchOutcome"] = unmatched_answer_outcomes(
-            counts, matched, sent, timed_out, callbacks)
+            counts, matched, sent, timed_out, callbacks, test)
     result.update({
         "phone": session(phone), "answers": len(answers), "matchingRepliesByPhase": matches,
         "matchedEstimates": {} if legacy else matched_estimates(replies, sent, matched),

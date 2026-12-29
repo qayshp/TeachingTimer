@@ -109,6 +109,28 @@ Compare a warm return with a new process and a rapid developer relaunch.
 Record each separately. A delay can change a race but cannot repair a
 message already in flight. Neither the shipping app nor Crown input uses it.
 
+### One extra message after a missed first reply
+
+The optional Watch launch argument `--retry-first` makes one exception
+to the single-message limit. If request 1 has timed out, still has no
+processed callback and has been outstanding for at least five seconds,
+the next active, reachable poll can reserve request 2 for a **link test**.
+A recorded scene exit or link loss disarms the test. No other poll can
+send before both callbacks have drained. Neither callback can supply an
+estimate. A second missing callback leaves both slots occupied. This is
+a way to distinguish an isolated lost reply from a longer interruption.
+
+The iPhone now samples its own reachability flag immediately before
+invoking the reply handler on an activated session. Compare this field
+with the earlier notification in [the startup study](STARTUP.md). The
+observation cannot prove delivery. The Watch records `retrySend` and
+`retryResult` separately. [The analyzer](analyze.py) reports them under
+`linkTest`, outside ordinary request, delivery and estimate counts.
+A matching reply requires the same launch, sequence, source, status and
+phone phase in a unique phone answer. A second green flag alone has no
+bearing on the number shown. Try this first on the silent stopwatch.
+Preserve both journals before each relaunch.
+
 ## Optional phone observations
 
 - On an authorized physical phone, **Allow Apple Music timing** requests

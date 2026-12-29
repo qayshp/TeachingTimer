@@ -101,6 +101,55 @@ class SongBridgeAnalysis(unittest.TestCase):
         with self.assertRaises(ValueError):
             analysis.analyze(self.watch)
 
+    def test_link_test_isolated_from_ordinary_replies_and_required_estimates(self):
+        watch, phone = trial()
+        watch = watch[:3] + [event("timeout", 1.81, roundTrip=.81, sequence=1),
+                             event("retrySend", 6, sequence=2, age=5)]
+        result = event("retryResult", 6.2, sequence=2, roundTrip=.2, peerPhase="background",
+                       source="silent", status="playing")
+        phone[2]["reachable"] = False
+        phone[-1].update(time=6.1, reachable=True)
+        self.write(watch, phone)
+        evidence = analysis.analyze(self.watch, self.phone)
+        self.assertEqual(evidence["linkTest"]["outcome"], "noCallback")
+        self.assertFalse(evidence["linkTest"]["matchingReply"])
+        self.write(watch + [result], phone)
+        evidence = analysis.analyze(self.watch, self.phone)
+        self.assertEqual(evidence["linkTest"], {
+            "firstRequestAgeMs": 5000, "roundTripMs": 200, "outcome": "reply",
+            "firstReachableAtAnswer": False, "retryReachableAtAnswer": True,
+            "matchingReply": True, "retryPhoneAnswers": 1,
+        })
+        self.assertEqual(evidence["unmatchedAnswersByWatchOutcome"],
+                         {"timeoutWithoutRetirement": 1, "linkTest": 1})
+        self.assertEqual((evidence["sends"], evidence["decodedReplies"]), (1, 0))
+        self.assertEqual(evidence["matchedEstimates"], {})
+        self.assertEqual(self.gate().returncode, 1)
+        self.write(watch + [result], phone + [phone[-1]])
+        self.assertFalse(analysis.analyze(self.watch, self.phone)["linkTest"]["matchingReply"])
+
+    def test_link_test_must_be_bounded_and_both_callbacks_must_drain(self):
+        watch, _ = trial()
+        watch = watch[:3]
+        timeout = event("timeout", 1.81, sequence=1, roundTrip=.81)
+        retry = event("retrySend", 6, sequence=2, age=5)
+        error = event("retryResult", 6.2, sequence=2, code=7007, roundTrip=.2)
+        retired = event("retired", 6.1, sequence=1, roundTrip=5.1)
+        again = event("send", 7, sequence=3)
+        for tail in [[timeout, retry, retired, error, again],
+                     [timeout, retry, error, dict(retired, time=6.4, roundTrip=5.4), again]]:
+            self.write(watch + tail)
+            self.assertEqual(analysis.analyze(self.watch)["linkTest"]["outcome"], "error")
+        for tail in [[retry], [timeout, retry, retry], [timeout, dict(retry, age=4.999)],
+                     [timeout, event("scene", 2, "inactive"), retry],
+                     [timeout, event("stop", 2), retry], [timeout, error],
+                     [timeout, retry, dict(error, lastTen=True)], [timeout, retry, error, error],
+                     [timeout, retry, retired, again], [timeout, retry, error, again],
+                     [timeout, dict(retry, sequence=3)], [timeout, retry, dict(error, sequence=1)]]:
+            self.write(watch + tail)
+            with self.assertRaises(ValueError):
+                analysis.analyze(self.watch)
+
     def test_pair_without_shared_time_origin(self):
         watch, phone = trial()
         for row in phone:

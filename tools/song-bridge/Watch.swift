@@ -49,12 +49,25 @@ final class Face {
     }
 
     func request(on bridge: Bridge, session: WCSession) {
-        guard let request = model.begin(at: bridge.clock.now) else { return }
+        let now = bridge.clock.now
+        let request: Request
+        let event: Event
+        expire(on: bridge, at: now)
+        if let normal = model.begin(at: now) {
+            request = normal
+            event = Event(kind: "send", sequence: request.sequence)
+        } else if ProcessInfo.processInfo.arguments.contains("--retry-first"),
+                  let test = model.beginLinkTest(at: now) {
+            request = test.request
+            event = Event(kind: "retrySend", sequence: request.sequence, age: test.age)
+        } else { return }
         guard let data = try? JSONEncoder().encode(request) else {
-            model.receive(nil, for: request, at: bridge.clock.now)
+            if model.finishLinkTest(request) == nil {
+                model.receive(nil, for: request, at: bridge.clock.now)
+            }
             return
         }
-        bridge.record(Event(kind: "send", sequence: request.sequence))
+        bridge.record(event)
         session.sendMessageData(data, replyHandler: { data in
             let sample = data.count <= 1024 ? try? JSONDecoder().decode(Sample.self, from: data) : nil
             Task { @MainActor in
@@ -92,6 +105,13 @@ final class Face {
         bridge.refresh()
         let now = bridge.clock.now
         expire(on: bridge, at: now)
+        if let sent = model.finishLinkTest(request) {
+            let reply = sample?.request == request ? sample : nil
+            bridge.record(Event(kind: "retryResult", sequence: request.sequence, source: reply?.source,
+                                status: reply?.status, roundTrip: now - sent, code: error,
+                                peerPhase: reply?.stage))
+            return
+        }
         guard let pending = model.outstanding, pending.request == request else { return }
         guard model.pending != nil, bridge.connected, bridge.stage == .active else {
             let reply = sample?.request == request ? sample : nil

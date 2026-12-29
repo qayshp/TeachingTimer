@@ -25,6 +25,41 @@ private enum ClockChecks {
         return state
     }
 
+    static func checkLinkTest() {
+        for originalFirst in [true, false] {
+            var clock = SongClock()
+            let first = clock.begin(at: 1)!
+            assert(clock.beginLinkTest(at: 6) == nil) // No UI timeout yet.
+            clock.expire(at: 1.81)
+            assert(clock.beginLinkTest(at: 5.999) == nil)
+            assert(clock.beginLinkTest(at: .infinity) == nil)
+            let test = clock.beginLinkTest(at: 6)!
+            assert(test.request.sequence == 2 && test.age == 5 && test.request.launch == first.launch)
+            assert(clock.beginLinkTest(at: 12) == nil && clock.begin(at: 12) == nil)
+            assert(clock.finishLinkTest(first) == nil && clock.estimate(at: 12) == nil)
+            if originalFirst {
+                clock.receive(nil, for: first, at: 13)
+                assert(clock.begin(at: 14) == nil)
+                assert(clock.finishLinkTest(test.request) == 6)
+            } else {
+                assert(clock.finishLinkTest(test.request) == 6)
+                assert(clock.begin(at: 14) == nil && clock.beginLinkTest(at: 14) == nil)
+                clock.receive(nil, for: first, at: 15)
+            }
+            assert(clock.finishLinkTest(test.request) == nil)
+            assert(clock.estimate(at: 15) == nil)
+            let next = clock.begin(at: 16)!
+            assert(next.sequence == 3)
+            clock.expire(at: 17)
+            assert(clock.beginLinkTest(at: 22) == nil)
+        }
+        var interrupted = SongClock()
+        _ = interrupted.begin(at: 0)
+        interrupted.expire(at: 1)
+        interrupted.clear(.offline)
+        assert(interrupted.beginLinkTest(at: 5) == nil)
+    }
+
     static func checkEndBounds() {
         // A perfect player sampled near the end of two trips, then at the start
         // of a longer one. A fresh per-trip midpoint used to turn amber 10 into mint 11.
@@ -160,6 +195,7 @@ private enum ClockChecks {
             return
         }
         checkEndBounds()
+        checkLinkTest()
         checkPhoneReads()
         var state = confirmed()
         send(&state, 2, 14.05)
