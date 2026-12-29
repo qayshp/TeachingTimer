@@ -81,6 +81,41 @@ initial focus. All returns requested zero delay. This did not reproduce the
 probe's gap. Programmatic page selection in a separate host cannot establish
 behavior under real swipes, Class dismissal, wrist sleep or physical input.
 
+### Leaving during a pending refocus
+
+The 44 mm host changed only the input background revision, waited for the
+actual one-second setup and observed the delayed request in the journal's
+in-memory snapshot. It selected media while that request was pending.
+Four round trips in one foreground launch kept one control. All four old
+requests were skipped 256.750–262.195 ms after issue. The remaining 17
+requests each had exactly one call and return. Each return to the timer
+requested zero delay and completed that generation without another rearm.
+
+| Media dwell requested | Timer assignment relative to nominal 250 ms deadline | Latest request when skipped | Timer assignment to focus return |
+| --- | --- | --- | --- |
+| 100 ms twice | 128.9 and 128.6 ms before | New timer focus | 17.0 and 10.7 ms |
+| 400 ms twice | 181.9 and 180.3 ms after | Media resign | 27.0 and 28.3 ms |
+
+This exercises the shared delayed path with a synthetic revision change.
+There was no background transition, tap, swipe, Crown input or audio.
+The API returning cannot establish actual focus. The 128 journal records
+matched after termination.
+
+Repeat the selection recipe above with `--cancel-refocus` appended to
+**both** launch and checker commands. Omit the flag for the normal trial.
+To preserve the preinstalled host we used the following before installation,
+then set `BUNDLE` to the same new ID for launch, checking and termination.
+Verify the temporary ID is absent first. Remove only that temporary copy
+afterward and compare the app inventory.
+
+```sh
+APP=work/selection-build/SelectionCheck.app
+BUNDLE=net.qays.TeachingTimer.VolumeProbe.SelectionCheck.Cancellation
+plutil -replace CFBundleIdentifier -string "$BUNDLE" "$APP/Info.plist"
+codesign --force --sign - "$APP"
+codesign --verify --deep --strict "$APP"
+```
+
 ### Class dismissal and swipes in the teaching app
 
 On December 29 a dedicated unpaired Watch SE 3 **40 mm** Simulator used the
@@ -111,11 +146,10 @@ the adapter requests focus. The checker allows either order within the
 transition. The recorded intervals measure callback order, excluding the
 gesture and any independent Crown response.
 
-**The pending-refresh race remains untested.** The first selection after
-each tap followed the refresh completion. A deliberately superseded request
-would need a separate check for a skipped stale call and immediate return.
-An incomplete or interrupted journal cannot pass this steady-path test.
-Keep physical focus, input delivery, audio and actual volume unverified.
+The first selection after each tap followed refresh completion. The
+[separate cancellation check](#leaving-during-a-pending-refocus) exercises
+the shared rearm logic. A real swipe interrupting a tap-triggered refresh
+remains untested, as do physical focus, input delivery and actual volume.
 
 To repeat, use a fresh disposable, booted and unpaired Watch Simulator.
 Resolve `WATCH` from the live inventory and [build the Debug teaching app](../media-lab/README.md#host-comparisons)
