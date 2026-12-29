@@ -1,0 +1,82 @@
+diff --git a/TeachingTimer/SharedClockPage.swift b/TeachingTimer/SharedClockPage.swift
+index cb3533e..21284e3 100644
+--- a/TeachingTimer/SharedClockPage.swift
++++ b/TeachingTimer/SharedClockPage.swift
+@@ -356,6 +356,7 @@ private struct RefreshableCompanionVolumeControl: View {
+         return ZStack {
+             if activation.hasControl {
+                 CompanionVolumeControl(isFocused: isFocused && current,
++                    focusGeneration: generation,
+                     afterManualRefresh: refresh.source == .timerTap,
+                     diagnosticSnapshot: snapshot, recordDiagnostic: recordDiagnostic,
+                     focusCallReturned: {
+@@ -367,7 +368,7 @@ private struct RefreshableCompanionVolumeControl: View {
+                             "audioRecovery": "unobserved"
+                         ])
+                     })
+-                    .id(generation)
++                    .id(refresh.controlGeneration)
+                     .frame(width: layout.volumeSize.width, height: layout.volumeSize.height)
+                     .background { Circle().fill(.black).frame(width: 38, height: 38).allowsHitTesting(false) }
+             } else {
+@@ -453,6 +454,7 @@ private struct RefreshableCompanionVolumeControl: View {
+ 
+ struct CompanionVolumeControl: WKInterfaceObjectRepresentable {
+     let isFocused: Bool
++    let focusGeneration: Int
+     let afterManualRefresh: Bool
+     let diagnosticSnapshot: [String: String]
+     let recordDiagnostic: (String, [String: String]) -> Void
+@@ -474,11 +476,21 @@ struct CompanionVolumeControl: WKInterfaceObjectRepresentable {
+     ) {
+         let diagnostics = context.coordinator.diagnostics
+         diagnostics.lastViewSnapshot = diagnosticSnapshot
+-        guard context.coordinator.isFocused != isFocused else { return }
++        let rearm = isFocused && context.coordinator.focusGeneration != nil &&
++            context.coordinator.focusGeneration != focusGeneration
++        guard context.coordinator.isFocused != isFocused || rearm else { return }
+         context.coordinator.isFocused = isFocused
+-        let settlingSeconds = context.coordinator.focusTiming.settlingSeconds(
++        context.coordinator.focusGeneration = focusGeneration
++        if rearm {
++            let resign = diagnostics.requested(false, source: "rearm")
++            diagnostics.willInvoke(resign)
++            volumeControl.resignFocus()
++            diagnostics.didReturn(resign)
++        }
++        let initialDelay = context.coordinator.focusTiming.settlingSeconds(
+             wantsFocus: isFocused, afterManualRefresh: afterManualRefresh)
+-        let request = diagnostics.requested(isFocused, source: "update", settlingSeconds: settlingSeconds)
++        let settlingSeconds = rearm ? VolumeFocusTiming.refreshSettlingSeconds : initialDelay
++        let request = diagnostics.requested(isFocused, source: rearm ? "rearm" : "update", settlingSeconds: settlingSeconds)
+ 
+         let invoke: @MainActor @Sendable () -> Void = {
+             guard diagnostics.canInvoke(request) else {
+@@ -523,6 +535,7 @@ struct CompanionVolumeControl: WKInterfaceObjectRepresentable {
+     @MainActor
+     final class Coordinator {
+         var isFocused = false
++        var focusGeneration: Int?
+         var focusTiming = VolumeFocusTiming()
+         let diagnostics: VolumeControlDiagnostics
+ 
+diff --git a/TeachingTimer/VolumeRefreshState.swift b/TeachingTimer/VolumeRefreshState.swift
+index cd69cce..20682c5 100644
+--- a/TeachingTimer/VolumeRefreshState.swift
++++ b/TeachingTimer/VolumeRefreshState.swift
+@@ -7,6 +7,7 @@
+ struct VolumeRefreshState {
+     enum Source: String { case timerTap = "timer_tap", startup, backgroundReturn = "background_return" }
+     private(set) var generation = 0
++    private(set) var controlGeneration = 0
+     private(set) var isRefreshing = false
+     private(set) var confirmedGeneration: Int?
+     private(set) var source: Source?
+@@ -16,6 +17,7 @@ struct VolumeRefreshState {
+         // Repeated manual taps still cannot create concurrent replacements.
+         guard !isRefreshing || source != .timerTap else { return nil }
+         generation += 1
++        if controlGeneration == 0 { controlGeneration = 1 }
+         isRefreshing = true
+         confirmedGeneration = nil
+         self.source = source
