@@ -5,6 +5,28 @@ import Foundation
 @main
 private enum PositionChecks {
     static func main() {
+        // Round-trip jitter must never turn 10 amber into 11 mint on the clock.
+        func estimate(_ ms: Int) -> SongClock.Estimate? { FaceReplay.estimate(at: ms, lateReply: true) }
+        precondition(estimate(1_499) == nil && estimate(1_500)?.seconds == 11)
+        precondition(estimate(2_500)?.seconds == 10 && estimate(2_750)?.seconds == 10)
+        precondition(estimate(2_500)?.lastTen == true && estimate(2_750)?.lastTen == true)
+        for ms in [3_800, 3_950, 4_250, 5_124, 12_500] { precondition(estimate(ms) == nil) }
+        precondition(estimate(5_125)?.seconds == 8 && estimate(5_125)?.lastTen == true)
+        // The uninterrupted case covers every 10 ms around the same end point.
+        var previous = Int.max
+        for ms in stride(from: 1_500, through: 12_490, by: 10) {
+            let value = FaceReplay.estimate(at: ms, lateReply: false)
+            if let value {
+                precondition((1...previous).contains(value.seconds))
+                precondition(value.lastTen == (ms >= 2_500))
+                previous = value.seconds
+            } else {
+                // The final sample was taken 125 ms into the 250 ms round trip.
+                precondition(ms >= 12_375)
+            }
+        }
+        precondition(previous == 1)
+        precondition(estimate(12_374)?.seconds == 1 && estimate(12_375) == nil)
         let sizes = [(162, 197), (176, 215), (184, 224), (187, 223),
                      (198, 242), (208, 248), (205, 251), (211, 257)]
         for (width, height) in sizes {

@@ -20,7 +20,7 @@ cat >"$app/Info.plist" <<'PLIST'
     <key>CFBundleExecutable</key><string>SongFacePreview</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>1.0</string>
-    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleVersion</key><string>2</string>
     <key>CFBundleSupportedPlatforms</key><array><string>WatchSimulator</string></array>
     <key>MinimumOSVersion</key><string>26.0</string>
     <key>UIDeviceFamily</key><array><integer>4</integer></array>
@@ -29,7 +29,7 @@ cat >"$app/Info.plist" <<'PLIST'
 </dict></plist>
 PLIST
 
-set -- "$fixture/Preview.swift" "$fixture/SongPosition.swift"
+set -- "$fixture/Preview.swift" "$fixture/SongPosition.swift" "$fixture/Replay.swift" "$fixture/../SongClock.swift"
 for unit in SharedClockPage TimerFaceLayout ClockGeometry WallClockDisplay ClockAdditions \
     SquircleClockViews ClassContext PersistenceDiagnostics RefreshableCompanionVolumeControl \
     CompanionVolumeControl VolumeRefreshState VolumeControlDiagnostics; do

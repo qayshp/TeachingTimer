@@ -385,3 +385,36 @@ ten-second endings, checking all ten samples including hour rollover. The
 The other seven sizes have geometry coverage only. The next decision is
 whether occasional movement is less distracting than a fixed location
 briefly crossed by a hand, particularly at the last-ten transition.
+
+### Replay uneven replies on the actual layout
+
+The fixed poses above exercise layout. The separate [message replay](face/Replay.swift)
+runs the Watch timing model at a requested instant, including outstanding
+requests, timeouts and the model's last-ten decision. This is deterministic
+synthetic playback in the Simulator. Each launch reconstructs one frame.
+Use the build and install commands above, then run from the same shell.
+
+```sh
+for t in 1500 2500 2750 3850 3950 4250 5250 7500 12374 12375 12500
+do
+    xcrun simctl launch --terminate-running-process "$WATCH" net.qays.SongFacePreview \
+        --minute 39 --second 51 --count --replay-ms "$t" --late-reply
+    sleep 2
+    xcrun simctl io "$WATCH" screenshot "$out/replay-$t.png"
+done
+```
+
+On December 29 the 44 mm Simulator reproduced a visible reversal with
+the old timing model from `2ed45b9`. At 2,500 and 2,750 ms, amber 0:10
+on the right became mint 0:11 in the header. The underlying playback
+continued at normal speed. The revised model (`158132b`) kept 0:10 amber
+in the same slot. The 40 mm Simulator reproduced the corrected frames.
+
+The optional fourth reply takes 950 ms. At 3,850 and 3,950 ms the cue
+was absent. At 4,250 ms one fresh reading was still insufficient. At
+5,250 ms the second fresh reading restored amber 0:08. The 40 mm
+boundary check showed 0:01 at 12,374 ms and hid it at 12,375 ms, the
+earliest allowed end given the last sample. The known end was 12,500 ms.
+[Checks](face/PositionChecks.swift) also step through uninterrupted playback
+every 10 ms. A fixed frame verifies rendering at that input. It cannot
+measure the real display scheduler, wireless jitter or a live Music song.

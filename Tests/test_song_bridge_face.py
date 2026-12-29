@@ -21,6 +21,7 @@ class SongFaceChecks(unittest.TestCase):
                 "swiftc", "-O", "-warnings-as-errors", "-swift-version", "5",
                 ROOT / "TeachingTimer" / "ClockGeometry.swift",
                 ROOT / "TeachingTimer" / "TimerFaceLayout.swift",
+                FACE.parent / "SongClock.swift", FACE / "Replay.swift",
                 FACE / "SongPosition.swift", FACE / "PositionChecks.swift", "-o", executable,
             ], check=True, timeout=120)
             subprocess.run([executable], check=True, timeout=30)

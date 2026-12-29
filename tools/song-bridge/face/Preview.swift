@@ -19,6 +19,7 @@ private enum Scenario {
     static let pose = Calendar.current.date(bySettingHour: 10, minute: value("--minute") ?? 12,
                                            second: value("--second") ?? 37, of: start) ?? start
     static let seconds = value("--left")
+    static let replay = value("--replay-ms")
 }
 
 @MainActor
@@ -59,6 +60,7 @@ struct ClassControlsView: View {
 private struct SongLabel: View {
     let date: Date
     let remaining: Int?
+    let lastTen: Bool
 
     var body: some View {
         GeometryReader { geometry in
@@ -75,7 +77,7 @@ private struct SongLabel: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                 }
-                .foregroundStyle(remaining <= 10 ? Color(red: 1, green: 0.66, blue: 0.12) : .mint)
+                .foregroundStyle(lastTen ? Color(red: 1, green: 0.66, blue: 0.12) : .mint)
                 .frame(width: frame.width, height: frame.height)
                 .clipped()
                 .accessibilityElement(children: .ignore)
@@ -107,13 +109,21 @@ struct FacePreview: App {
         WindowGroup {
             TabView(selection: $page) {
                 TimelineView(.periodic(from: Scenario.start, by: 1)) { frame in
-                    let tick = Scenario.arguments.contains("--run")
-                        ? max(0, Int(frame.date.timeIntervalSince(Scenario.start))) : 0
+                    let tick = Scenario.replay.map { min(13, max(0, $0 / 1_000)) } ??
+                        (Scenario.arguments.contains("--run")
+                         ? max(0, Int(frame.date.timeIntervalSince(Scenario.start))) : 0)
                     let date = Scenario.pose.addingTimeInterval(Double(tick))
                     SharedClockPage(date: date, session: runtime, classStore: classes, landmarks: count,
                                     retireOldClass: { false }, crownIsActive: page == 0, volumeBackgroundRevision: 0)
                         .overlay {
-                            SongLabel(date: date, remaining: Scenario.seconds.map { $0 - tick })
+                            if let milliseconds = Scenario.replay {
+                                let estimate = FaceReplay.estimate(at: milliseconds,
+                                    lateReply: Scenario.arguments.contains("--late-reply"))
+                                SongLabel(date: date, remaining: estimate?.seconds, lastTen: estimate?.lastTen == true)
+                            } else {
+                                let remaining = Scenario.seconds.map { $0 - tick }
+                                SongLabel(date: date, remaining: remaining, lastTen: (remaining ?? .max) <= 10)
+                            }
                         }
                 }
                 .tag(0)
