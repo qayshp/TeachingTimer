@@ -80,6 +80,26 @@ CodeQL architecture experiment `f806b67` and integration trial `1a8e368`
 Inspect them with `git show`. Earlier `archive/ee5f68d/*` tags remain
 optional provenance. A preserved commit is not a release or approval.
 
+### Recover an intermediate draft
+
+For example, the physical countdown trial used `c0f0b73`. The two tip
+snapshots alone would lose earlier versions of the controls, tests and
+guides. [Review history](https://github.com/qayshp/TeachingTimer/tree/9eca109/tools/historical-reviews)
+preserves all 25 source trees from the two drafts through December 29 using
+67 earlier file versions and a separate temporary Git index for reconstruction.
+The history-only merge `55bb12c` left its first parent's tree unchanged.
+Use the worked example in the archived README for the exact dial source.
+It verifies the reconstructed tree ID before writing a tar file.
+
+```sh
+export REVIEW_ARCHIVE=9eca10978364c14c6a1498d620fbe988dbe9612d
+git show "${REVIEW_ARCHIVE}:tools/historical-reviews/README.md"
+```
+
+These are reproducible source states. The original PR branches retain the
+commit identities and discussion. An editor's unsaved changes, developer
+certificates and private evidence cannot be reconstructed from these trees.
+
 ### Rebuild the historical comparisons
 
 With full Xcode selected, the following optional checks each make a new copy.
