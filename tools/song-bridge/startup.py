@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""Compare first Watch callbacks with the last phone link log before the first answer.
+"""Compare first Watch callbacks with earlier and direct phone reachability observations.
 
 Use one v2 phone journal and one or more v2 Watch captures. Link observations
 can be stale. No device clocks are aligned and no raw identifiers are emitted.
@@ -84,6 +84,8 @@ def report(phone_path, watch_paths):
 
     excluded = Counter()
     groups = defaultdict(list)
+    at_reply = defaultdict(list)
+    labels = {True: "reachable", False: "unreachable", None: "unknown"}
     extra_answers = shorter_watches = capped = 0
     for launch, copies in captures.items():
         # A later snapshot can add a terminal callback. Never splice divergent logs.
@@ -106,8 +108,8 @@ def report(phone_path, watch_paths):
         else:
             answer, link = first[0]
             flag = link.get("reachable") if link else None
-            groups[{True: "reachable", False: "unreachable", None: "unknown"}[flag]].append(
-                (watch, answer, link))
+            groups[labels[flag]].append((watch, answer, link))
+            at_reply[labels[answer.get("reachable")]].append((watch, answer, link))
             last_send = max(sent)
             later = sum(row["sequence"] > last_send for row, _ in shared)
             shorter_watches += later > 0
@@ -124,6 +126,7 @@ def report(phone_path, watch_paths):
         "includedLaunchesWithAnswersBeyondLastSend": shorter_watches,
         "answersBeyondLastSend": extra_answers,
         "byPriorPhoneReachability": {key: describe(group) for key, group in groups.items()},
+        "byPhoneReachabilityAtReply": {key: describe(group) for key, group in at_reply.items()},
     }
 
 

@@ -55,6 +55,16 @@ class SongBridgeStartup(unittest.TestCase):
         paths = [self.write(str(index), rows) for index, rows in enumerate(watches)]
         return startup.report(self.write("phone", [event("starting"), *phone]), paths)
 
+    def test_observation_at_reply_is_distinct_from_last_notification_and_from_receipt(self):
+        phone = [link(100, True), dict(answer(A), reachable=False), answer(B, 501)]
+        retired = event("retired", 1.3, sequence=1, roundTrip=.3, peerPhase="active", **SAMPLE)
+        report = self.run_report(phone, watch(A, retired), watch(B, TIMEOUT))
+        self.assertEqual(report["byPriorPhoneReachability"]["reachable"]["launches"], 2)
+        grouped = report["byPhoneReachabilityAtReply"]
+        self.assertEqual(grouped["unreachable"]["firstRequestOutcomes"], {"retiredMatchedReply": 1})
+        self.assertEqual(grouped["unknown"]["firstRequestOutcomes"], {"timeoutWithoutCallback": 1})
+        self.assertNotIn("reachable", grouped)
+
     def test_previous_phone_row_only_and_first_watch_request_only(self):
         phone = [link(300, False), link(320, True), answer(A), link(500, False),
                  answer(B, 501), link(502, True), answer(A, 505, 2), answer(A, 506, 3)]

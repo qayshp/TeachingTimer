@@ -35,6 +35,32 @@ mode, then one success in each. First sends were at 317, 2,356, 2,460 and
 The other six include the earlier Watch implementation at `04747ad` and
 the first delayed launch. The phone probe remained at `04747ad`.
 
+## A direct observation changed the interpretation
+
+Three more launches on the same physical pair used the silent test and
+`ed2950f` on both devices. The iPhone process stayed alive. It sampled
+`isReachable` immediately before invoking the reply handler. The last
+notification agreed with that sample in each of these three first exchanges.
+
+| First send | Phone observation | What the Watch logged |
+| --- | --- | --- |
+| Immediate | Reachable | A matching reply in 193 ms. |
+| Immediate, rapid relaunch | Unreachable | The reply did arrive in 300 ms. The Watch had lost and regained reachability in between, so it discarded the reply. The next request succeeded. |
+| Two-second delay | Unreachable | The Watch timed out at 804 ms. One [extra message](README.md#one-extra-message-after-a-missed-first-reply) went out 5.249 s after the first. The phone answered both with reachability false. Neither callback appeared. |
+
+In the last trial a warm return restored the displayed link state. The same
+process logged a second stop at +206.009 s, **202.753 s after timeout**.
+Both slots were still occupied by design. No third send was attempted.
+This does not establish that a new request would have failed or that
+watchOS dropped a reply. The missing callbacks could also reflect delivery
+or scheduling in the app. Six later answers in the first two runs fell
+outside the shorter Watch captures and do not affect the first comparison.
+
+A phone can reply while it sees the Watch as unreachable. An earlier link
+notification, a fixed startup delay and a second request all failed as
+guarantees. Do not use the phone flag to suppress a requested response.
+See the [cold launch and lock trials](PHYSICAL.md) for a separate run.
+
 ## Repeat locally
 
 From the repository root, use one private version 2 phone journal spanning
@@ -51,11 +77,14 @@ It keeps the longest consistent prefix per Watch launch and excludes
 conflicting copies. It requires an ordinary first send and a unique first
 phone answer with the same launch and sequence 1. It reports missing,
 duplicate and out-of-order evidence separately. Previous link state follows
-phone journal order. A missing flag or lost activation is unknown. Ages use
-only the phone clock and follow-up uses only the Watch clock.
+phone journal order. A missing flag or lost activation is unknown.
+`byPriorPhoneReachability` uses the previous notification and
+`byPhoneReachabilityAtReply` uses the direct pre-reply reading. Earlier
+builds lack the latter. Link age always refers to the prior notification
+on the phone clock. Follow-up uses only the Watch clock.
 
 Any logged reply, failure or retirement counts as an observed callback.
-Only a timely decoded reply agreeing on source, status and phone phase counts
-as a match. A UI timeout alone never counts as a callback. Exit 0 means at
+A decoded reply agreeing on source, status and phone phase counts
+as `matchedReply` if accepted or `retiredMatchedReply` if discarded. A UI timeout alone never counts as a callback. Exit 0 means at
 least one launch was included, 1 means none qualified and 2 indicates
 invalid input. The report contains aggregates only. Keep raw journals private.
