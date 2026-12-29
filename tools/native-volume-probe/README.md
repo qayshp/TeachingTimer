@@ -171,6 +171,8 @@ physical trial, paired playback, signing account or distribution was involved.
 [Follow-up comparisons](SELECTION.md) use the unchanged production adapter
 in an isolated host and repeat the archived native callback experiment.
 They separately test missing app focus requests and a stale native display.
+The [callback comparison](SELECTION.md#which-callbacks-synchronized-the-stale-values)
+isolates all 16 notification subsets against a fake source.
 
 ## October 26, 2026 smoke test
 

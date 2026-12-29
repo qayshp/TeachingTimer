@@ -217,3 +217,110 @@ comparison the test process terminated and the ordinary archived app was
 restored. We then restored the current build and verified its executable and
 previous journal byte for byte, plus the app signature. Never deploy the
 archived lab to hardware or include it in an app target.
+
+### Which callbacks synchronized the stale values?
+
+On December 29 the unpaired **40 mm** SE 3 Simulator, watchOS 27.3 (24S308),
+ran a separate [extension](callback_matrix.py) of the archived experiment.
+It kept one native view and controller per launch. **Volume alone synchronized
+both the slider and sequencer from 0 and 0.25.** The combination of the
+other three callbacks left both stale. This held in both trial orders.
+
+| Callbacks sent after withholding 0.625 | From 0, slider and sequencer | From 0.25, slider and sequencer | Tests across both orders |
+| --- | ---: | ---: | ---: |
+| None | 0 | 0.25 | 4 |
+| Capabilities alone | 0 | 0.25 | 4 |
+| Availability alone | 0 | 0.25 | 4 |
+| Volume alone | 0.625 | 0.625 | 4 |
+| Muted alone | 0 | 0.25 | 4 |
+| Any two or three excluding volume | 0 | 0.25 | 16 |
+| Any two, three or four including volume | 0.625 | 0.625 | 28 |
+
+Each comparison first delivered all four callbacks at the seed, then
+changed only the fake source to 0.625 without notification. The getter had
+to report 0.625 while the native values still showed the seed. A test sent
+the chosen subset at that same level, followed by an all-four repair as a
+positive control. Each launch tested all 16 subsets at both seeds. The
+second launch reversed **trial order**. The callbacks within a batch always
+kept the original order, with bits 1, 2, 4 and 8 in the table's single-callback
+order. Availability stayed true, mute false, capabilities fixed and setter
+feedback disabled. The optional code only gates the four existing fake-source
+calls, logs completed calls and samples even when the display is unchanged.
+
+The 32 tests containing volume all synchronized. The other 32 stayed stale.
+At each of the 60 nonempty test batches the state recorded immediately
+after the callbacks matched the last sample, taken 393.6–508.6 ms after
+the command. The checker requires a stable pair of final samples.
+The two 128-command runs produced 1,027 and 1,025 complete journal records.
+Neither recorded an outgoing volume or mute setter. Both final audits
+matched the live observations after termination. Each ordinary app
+reinstallation passed signature and executable checks. VolumeProbe was
+absent initially. Removing that temporary install restored the original
+bundle inventory. No Crown input, audio or real output was used.
+
+This tests sufficiency with synchronous delivery from a deliberately fake
+source. It leaves open what the physical controller received, what an actual
+Crown adjustment would use, and whether changing the other fields rather than
+repeating their values would also synchronize the control.
+
+#### Repeat only in a disposable Simulator
+
+Use a full local checkout containing `219d636`. These steps extract only the
+archived fixture and runner into a **new ignored** directory. No archived
+private API enters the maintained app or a normal build. The Python
+`prepare` and `audit` commands never invoke Simulator tools.
+
+```sh
+set -eu
+umask 077
+MATRIX=tools/native-volume-probe/callback_matrix.py
+LAB=work/callback-subsets
+python3 "$MATRIX" prepare "$LAB"
+python3 "$MATRIX" prepare "$LAB-reverse" --reverse
+sh "$LAB/tools/native-volume-probe/build.sh" "$LAB/work/probe"
+PROBE="$LAB/work/probe/NativeVolumeProbe.app"
+HOOK="$LAB/work/NativeBaselineHook.dylib"
+xcrun --sdk watchsimulator clang -fobjc-arc -fblocks -Wall -Wextra -Werror \
+    -dynamiclib -isysroot "$(xcrun --sdk watchsimulator --show-sdk-path)" \
+    -target "$(uname -m)-apple-watchos26.0-simulator" -framework Foundation \
+    "$LAB/tools/watch-media-lab/NativeBaselineHook.m" -o "$HOOK"
+codesign --force --sign - "$HOOK"
+codesign --verify --strict "$HOOK"
+codesign --verify --deep --strict "$PROBE"
+python3 -m unittest discover -s Tests -p test_native_volume_callbacks.py -v
+```
+
+Resolve `WATCH` from the current inventory. Use only an explicit booted,
+unpaired disposable Watch Simulator **without an existing VolumeProbe**.
+Both launches share the same compiled fixture. Each takes about 70 seconds.
+Preserve the output on any failure and check cleanup before another run.
+
+```sh
+FIXTURE=net.qays.TeachingTimer.VolumeProbe
+xcrun simctl listapps "$WATCH" > "$LAB/work/before.plist"
+plutil -convert json -o - "$LAB/work/before.plist" | python3 -c '
+import json, sys
+apps = json.load(sys.stdin)
+if not apps or "net.qays.TeachingTimer.VolumeProbe" in apps:
+    raise SystemExit("Need a disposable Simulator without the fixture")
+'
+for BASE in "$LAB" "$LAB-reverse"
+do
+    python3 "$BASE/tools/watch-media-lab/native-state.py" --simulator "$WATCH" \
+        --probe "$PROBE" --hook "$HOOK" --output "$BASE/work/run" --execute
+    python3 "$MATRIX" audit "$BASE/work/run"
+    RESTORED=$(xcrun simctl get_app_container "$WATCH" "$FIXTURE" app)
+    codesign --verify --deep --strict "$RESTORED"
+    cmp "$RESTORED/NativeVolumeProbe" "$PROBE/NativeVolumeProbe"
+done
+# Only remove this temporary fixture after the successful checks above.
+xcrun simctl uninstall "$WATCH" "$FIXTURE"
+xcrun simctl listapps "$WATCH" > "$LAB/work/after.plist"
+```
+
+Compare bundle IDs in the two inventories. Expect no changes. The archived
+attempt to stop a prior fixture may report no running process before launch.
+Termination of the measured process and restoration must both be acknowledged.
+The summary lists the synchronized, stale and other measured pairs by subset.
+An unsupported callback, identity change, outgoing setter, truncated final
+record or incomplete restoration invalidates that run.
