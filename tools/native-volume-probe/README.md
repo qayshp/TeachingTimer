@@ -59,6 +59,37 @@ separate ID, `net.qays.TeachingTimer.VolumeProbe.Device`. There is no signing
 account, installation or deployment step. A supervised physical trial still
 requires separate development signing, installation and owner coordination.
 
+## Automated Simulator matrix
+
+After installing build 2 above, save any existing probe journal you want to
+keep. These commands run offline tests and then eight trials on the selected
+Simulator. The runner checks the booted Watch UUID, bundle, platform and build
+before relaunching only this probe. It never boots, erases, signs or installs.
+
+```sh
+python3 -m unittest discover -s Tests -p 'test_native_volume*.py' -v
+python3 tools/native-volume-probe/run_lifecycle.py "$WATCH" work/volume-runs
+```
+
+Each process receives `--synthetic --run-id UUID` and one choice from each
+row of the table. Only Simulator builds accept these synthetic flags.
+The app runs two classes per process, each with a refresh, media selection,
+return and a simulated background-return refresh. The last uses the same
+setup code without sending the scene to the background. Setup markers are
+synthetic. No gesture or physical input is simulated. Each command has a
+20-second timeout. Journal polling stops after 25 seconds per launch.
+
+The new results directory gets one private trace per attempted arm plus
+`summary.json` with the installed binary hash, runtime, device type, stale
+view argument count and time from page selection to the return from
+`focus()`. The first failure stops the matrix and preserves the partial
+result. Use a new directory for a repeat. The checker requires matching run
+IDs and sequence numbers, both classes, expected setup order, page appearance
+and disappearance callbacks, correct IDs and teardown, two distinct clock
+samples and the expected request/call/return order and delays. A few scheduled
+dates are sampled only in the synthetic mode. The timeline widget receives
+those dates. The isolated widget does not. There is no on-device pass badge.
+
 ## One output and three starting levels
 
 Use the [physical precautions](../../docs/PHYSICAL_MEDIA_TEST_PLAN.md#volume-reads-around-wake)
@@ -104,6 +135,31 @@ requested delays, calls and returns. Native focus ownership, input delivery,
 ring value, phone volume and output remain independently unverified. A setup
 marker can be wrong. The second tab can be selected without proving service
 rendering or transport. Simulator runs cannot establish a physical fix.
+
+## December 29, 2026 Simulator results
+
+Xcode 27.3 (27C47), watchOS 27.3 (24S308), Apple Watch SE 3 (44 mm).
+The first matrix run at `94b5ed7` stopped in the fresh, isolated, class-first
+arm. Class 2 selected media then returned with neither expected focus request.
+An unchanged repeat passed. Further runs also encountered the gap. With extra
+instrumentation two fresh, isolated, setup-first runs showed both page
+appearances while the adapter received a previous view's focus argument on
+media entry. The model already selected media. A later correct update did
+not always arrive before return, so the coordinator could keep its old intent.
+
+The probe now reads the same live page for its initial decision and its
+asynchronous guard. It records a conflicting view argument as
+`selection_mismatch`. The production adapter has a different state path.
+This observation cannot explain production Crown failures by itself.
+
+All eight arms then passed. Across 16 synthetic classes and 16 media returns,
+seven stale page arguments were logged. Each retained trial created one
+control. Each fresh trial created exactly two and dismantled the old one
+before the second control's first focus call. Every media return requested
+zero delay. The host measured 9.194–15.933 ms (median 11.886 ms) from model
+selection to focus call return. This interval excludes physical input and
+phone response. Both simulator and unsigned device builds compiled. No
+physical trial, paired playback, signing account or distribution was involved.
 
 ## October 26, 2026 smoke test
 

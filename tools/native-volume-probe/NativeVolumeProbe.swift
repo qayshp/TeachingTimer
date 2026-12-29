@@ -9,7 +9,7 @@ import WatchKit
 /// Keep the native element's accessibility and Crown behavior intact.
 struct NativeVolume: WKInterfaceObjectRepresentable {
     @ObservedObject var probe: Probe
-    let focused: Bool
+    let renderedPage: Int
     let frame: Date?
 
     @MainActor final class Coordinator {
@@ -50,6 +50,12 @@ struct NativeVolume: WKInterfaceObjectRepresentable {
            coordinator.sampledFrames.insert(frame).inserted {
             coordinator.record("control_frame", ["frameEpoch": String(frame.timeIntervalSince1970)])
         }
+        // SwiftUI may update this observed object with the previous view's page
+        // argument. Use one live source for both this decision and its async guard.
+        if renderedPage != probe.page {
+            coordinator.record("selection_mismatch", ["renderedPage": String(renderedPage)])
+        }
+        let focused = probe.page == 0
         let revision = probe.requestRevision
         guard coordinator.focus != focused || coordinator.revision != revision else { return }
         let refreshing = focused && coordinator.focus == true && coordinator.revision != revision
@@ -132,8 +138,14 @@ struct ProbeView: View {
                         .disabled(probe.experiment.synthetic || (probe.classNumber > 0 && !probe.mounted))
                 }
                 .frame(minHeight: 44)
-            }.tag(0)
-            NowPlayingView().tag(1)
+            }
+            .onAppear { probe.record("page_appeared", ["observed": "0"]) }
+            .onDisappear { probe.record("page_disappeared", ["observed": "0"]) }
+            .tag(0)
+            NowPlayingView()
+                .onAppear { probe.record("page_appeared", ["observed": "1"]) }
+                .onDisappear { probe.record("page_disappeared", ["observed": "1"]) }
+                .tag(1)
         }
         .tabViewStyle(.page)
         .onAppear {
@@ -159,7 +171,7 @@ struct ProbeView: View {
 
     @ViewBuilder private func volume(frame: Date?) -> some View {
         if probe.mounted {
-            NativeVolume(probe: probe, focused: probe.page == 0, frame: frame)
+            NativeVolume(probe: probe, renderedPage: probe.page, frame: frame)
                 .id(probe.generation)
                 .frame(height: 65)
         } else {
