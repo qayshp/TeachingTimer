@@ -1,6 +1,6 @@
 # Reading Watch controls without turning the Crown
 
-These tools run outside Session Clock. For the hypotheses see
+The instruments live outside Session Clock. For the hypotheses see
 [volume and progress diagnostics](../../docs/MEDIA_DIAGNOSTICS_2026-12-29.md).
 Use one owner per Simulator, one owner for the physical pair. Keep full screenshots,
 accessibility attachments, traces and device identifiers in ignored `work/`.
@@ -8,7 +8,7 @@ accessibility attachments, traces and device identifiers in ignored `work/`.
 ## Accessible progress and volume
 
 Use the latest available compatible Xcode and a disposable, booted watchOS
-Simulator. Check the runtime, device name and pairing first. The read-only
+Simulator. Check the runtime, device name and pairing first. The baseline
 observations use XCTest, which launches and replaces the test processes and
 can affect timing. Compare with the [unprofiled player runs](../watch-audio-probe/README.md).
 Start with the three **probe** apps below. The runner requires unique output
@@ -44,7 +44,7 @@ done
   Compare the jump with both the player's new absolute position and the earlier
   displayed position plus the size of the seek. These two arms test offsets.
   They record a shorter pre-seek span (at least six seconds) and require at
-  least 20 seconds afterwards. Their separate `offsetBrackets` come from actual
+  least 20 seconds afterwards. Their separate source brackets come from actual
   heartbeats and cannot substitute for the two-window motion check.
 - Match the visible test item and transport in each capture. A **Play** icon
   with the source advancing is a separate paused-presentation case. A **Pause**
@@ -85,6 +85,34 @@ The test uses the existing `--show-now-playing` debug entry point.
 It measures the selected page while bright. User-driven swipes, wake and
 Crown response need separate tests.
 
+## Pause and resume
+
+Only on a disposable Watch Simulator, with the silent source installed, run
+`controls` (bare), `system-controls` (standalone) and `teaching-controls`
+(Debug teaching page). Unlike the passive observations these actions tap
+Pause once, then Play once. They check the known title and a unique, hittable
+transport button before either tap. They require the corresponding remote
+commands in the **fixture journal**, plus a paused frame bracketed by those
+commands. A resume restarts the source's 65-second upper bound. No physical
+route, system volume or Crown input is needed.
+
+Compare `delayed-controls` and `longer-controls` with `system-longer-controls`.
+All three delay opening by 14 seconds. The latter two request an extra seven
+seconds on pause. Use the *measured* pause interval from the two publications.
+Compare displayed progress on resume with live elapsed time and with the
+earlier displayed time minus the pause, bounded at zero. Treat the paused
+position separately. The fixture can transiently read zero at prepare while
+paused. The checker records that sample and requires continuity across the
+pause and resume publications and subsequent heartbeats.
+
+```sh
+for arm in controls system-controls delayed-controls longer-controls system-longer-controls
+do
+    python3 tools/media-lab/snapshots.py --simulator "$WATCH" --arm "$arm" \
+        --output "work/samples/run-$arm" || break
+done
+```
+
 ## Ring pixels
 
 Build the macOS reader from the repository root. Use only original-sized,
@@ -113,3 +141,43 @@ can change pixels without advancing the arc. A constant ring can accompany
 a frozen capture. Check the source, capture timestamps, clock and reference
 before interpreting any measurement. Do not infer an audio level or an
 audible output from these measurements.
+
+## Automated review
+
+Review one finished `snapshots.py` media directory or one completed
+[unprofiled comparison](../watch-audio-probe/RESULTS.md) with the explicit
+playing-state option. Leave original attachments and manifests in place.
+Use the existing two-scale CPU text reader with English labels.
+
+```sh
+xcrun swiftc -O -warnings-as-errors tools/simulator-regression/ScreenText.swift -o work/analysis/read-text
+python3 tools/media-lab/review_progress.py --profile se44 --ring work/analysis/ring \
+    --text work/analysis/read-text work/samples/run-playing
+python3 -m unittest discover -s Tests -p 'test_media_lab_*.py'
+```
+
+This rechecks the journal, capture intervals, original XCTest attachments
+where present, known item and artist, transport shape, arc continuity and
+any accessible percentages. Nonzero exit means unscored. A missing arc
+alone cannot establish zero. The combination of no bright pixels and an
+independent 0% button reading is reported without assigning an angle.
+
+Read each segment and both comparison hosts. The review requires a
+monotonic arc consistent with **both** measured positions and travel for
+`tracks_source`. It allows eight degrees for caps, rounding and capture
+skew. `stationary` permits a two-degree spread. `identicalRingPixels`
+reports an exact measurement separately. Short intervals count only for
+position. Check the pictures as well. Samples cannot rule out motion between
+frames or determine the internal cause.
+
+The seek check compares a jump against three predictions. These are the
+new published position, the actual position at the first later capture,
+and the old displayed position plus the source correction. The transport
+check compares the jump with zero change, the earlier position minus pause
+length and current source time. Multiple fits are inconclusive. An endpoint
+clipped to zero cannot distinguish subtraction from resetting. Delayed trials
+require the first measured source bracket to start between 14 and 23 seconds.
+Ordinary starts require 1–9 seconds. Accept 3–7 seconds for a short pause and
+10–14 seconds for a long pause. Never fit an interpretation by discarding a
+failed control. The disposable Simulator runs remain opt-in. The ordinary
+tool suite exercises the analysis using synthetic inputs.

@@ -75,6 +75,57 @@ final class MediaSnapshots: XCTestCase {
         try await observe(app, at: [1, 11, 21])
     }
 
+    func testBareControls() async throws { try await controls("net.qays.TeachingTimer.NowPlayingProgressProbe") }
+    func testSystemControls() async throws { try await controls("com.apple.NanoNowPlaying") }
+    func testTeachingControls() async throws { try await controls("com.qayshp.TeachingTimer") }
+
+    func testDelayedControls() async throws {
+        try await controls("net.qays.TeachingTimer.NowPlayingProgressProbe", delay: 14)
+    }
+    func testLongerControls() async throws {
+        try await controls("net.qays.TeachingTimer.NowPlayingProgressProbe", delay: 14, hold: 8)
+    }
+    func testLongerReference() async throws {
+        try await controls("com.apple.NanoNowPlaying", delay: 14, hold: 8)
+    }
+
+    private func controls(_ host: String, delay: Double = 0, hold: Double = 1) async throws {
+        continueAfterFailure = false
+        let audio = XCUIApplication(bundleIdentifier: "net.qays.TeachingTimer.WatchAudioProbe")
+        audio.launchArguments = ["--autoplay", "--progress-arm", "baseline", "--playback-limit-seconds",
+                                 "65", "--explicit-playback-state"]
+        audio.launch()
+        defer { audio.terminate() }
+        if delay > 0 { try await Task.sleep(for: .seconds(delay)) }
+        let app = XCUIApplication(bundleIdentifier: host)
+        if host == "com.qayshp.TeachingTimer" { app.launchArguments = ["--show-now-playing"] }
+        try await observe(app, at: [1, 12, 23])
+
+        func tap(_ label: String) throws {
+            // Affect only the known synthetic player's foreground transport on a lab Watch.
+            let title = NSPredicate(format: "label CONTAINS %@", "Silent Watch PCM")
+            let candidates = app.buttons.matching(NSPredicate(format: "label == %@", label))
+            guard app.state == .runningForeground, candidates.count == 1,
+                  app.descendants(matching: .any).matching(title).firstMatch.exists,
+                  candidates.firstMatch.isHittable else {
+                XCTFail("Missing the known fixture or its unique transport button")
+                return
+            }
+            candidates.firstMatch.tap()
+        }
+        try await Task.sleep(for: .seconds(2))
+        try tap("Pause")
+        try await Task.sleep(for: .seconds(2))
+        try capture(app, index: 3)
+        try await Task.sleep(for: .seconds(hold))
+        try tap("Play")
+        for (index, delay) in [2, 11, 11].enumerated() {
+            try await Task.sleep(for: .seconds(delay))
+            try capture(app, index: index + 4)
+        }
+        try await Task.sleep(for: .seconds(2))
+    }
+
     func testBareSeek() async throws { try await playback("seek", explicit: false) }
     func testBarePlaying() async throws { try await playback("baseline") }
     func testBarePlayingSeek() async throws { try await playback("seek") }

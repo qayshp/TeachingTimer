@@ -13,7 +13,7 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "watch-audio-probe"))
 from observe import app_details
-from progress_analysis import analyze
+from progress_analysis import analyze, require
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -21,6 +21,12 @@ PLAYER = ["WatchAudioProbe", "NowPlayingProgressProbe"]
 APPS = {
     "volume": ("Volume", ["VolumeProbe"], 3, None),
     "seek": ("BareSeek", PLAYER, 6, "seek"),
+    "controls": ("BareControls", PLAYER, 7, "transport"),
+    "delayed-controls": ("DelayedControls", PLAYER, 7, "transport"),
+    "longer-controls": ("LongerControls", PLAYER, 7, "transport"),
+    "system-longer-controls": ("LongerReference", ["WatchAudioProbe", "NanoNowPlaying"], 7, "transport"),
+    "system-controls": ("SystemControls", ["WatchAudioProbe", "NanoNowPlaying"], 7, "transport"),
+    "teaching-controls": ("TeachingControls", ["WatchAudioProbe", "com.qayshp.TeachingTimer"], 7, "transport"),
     "teaching": ("Teaching", ["WatchAudioProbe", "com.qayshp.TeachingTimer"], 6, "baseline"),
     "tick": ("HostTick", PLAYER, 6, "baseline"),
     "remount": ("HostRemount", PLAYER, 6, "baseline"),
@@ -57,7 +63,7 @@ def test_project(directory):
     return target
 
 
-def summarize(attachments, device, count):
+def summarize(attachments, device, count, *, verify=False):
     samples = {}
     output = []
     for test in json.loads((attachments / "manifest.json").read_text()):
@@ -96,7 +102,12 @@ def summarize(attachments, device, count):
             "playLabels": sum(row.get("label") == "play" for row in data["rows"]),
             "pauseLabels": sum(row.get("label") == "pause" for row in data["rows"]),
         })
-        (attachments.parent / f"frame-{i:03}.png").write_bytes(pair["screen"].read_bytes())
+        png = attachments.parent / f"frame-{i:03}.png"
+        if verify:
+            if png.is_symlink() or png.read_bytes() != pair["screen"].read_bytes():
+                raise ValueError("Image differs from its XCTest attachment")
+        else:
+            png.write_bytes(pair["screen"].read_bytes())
     return output
 
 
@@ -122,6 +133,31 @@ def offset_check(samples, rows, boundary):
             and samples[5]["started"] - samples[3]["ended"] >= 20):
         raise ValueError("Late-entry comparison missing the intended timing")
     return result
+
+
+def grade_source(arm, samples, rows, run_id):
+    """Run the same independent source checks during collection and replay."""
+    action = APPS[arm][-1]
+    frames = [dict(file=f"frame-{i:03}.png", startedUnix=d["started"], endedUnix=d["ended"])
+              for i, d in enumerate(samples)]
+    if action == "transport":
+        from transport import transport
+        report = transport(rows, samples)
+        require(report["runID"] == run_id, "Mixed transport journals")
+        later = arm == "delayed-controls" or arm.endswith("longer-controls")
+        early = report["brackets"][0]["firstPosition"]
+        require((14 <= early <= 23) if later else (1 <= early <= 9), "Host entry outside test interval")
+        hold = report["pauseSeconds"]
+        require((10 <= hold <= 14) if "longer" in arm else (3 <= hold <= 7), "Wrong pause length")
+    else:
+        late = arm.endswith("late-seek")
+        report = analyze(rows, action, run_id, None if late else frames, arm != "seek",
+                         seek_target=120 if action == "seek" else None)
+        if late and not report["errors"]:
+            bounds = offset_check(samples, rows, report["boundaryUnix"])
+            report["brackets"] = [dict(window="before" if i < 3 else "after", firstPosition=a, lastPosition=b)
+                                  for i, (a, b) in enumerate(bounds)]
+    return report, frames
 
 
 def run(arm, device, out):
@@ -174,8 +210,6 @@ def run(arm, device, out):
     report = {"experiment": arm, "samples": samples, "runtime": runtime, "runtimeBuild": build,
               "model": watch["deviceTypeIdentifier"], "installed": installed}
     if action:
-        frames = [{"file": f"frame-{i:03}.png", "startedUnix": d["started"], "endedUnix": d["ended"]}
-                  for i, d in enumerate(samples)]
         with journal.open("rb") as f:
             f.seek(offset)
             payload = f.read()
@@ -184,12 +218,8 @@ def run(arm, device, out):
         if not rows or rows[0]["timestampUnix"] < earliest or any(
                 r.get("explicitPlaybackState") is not (arm != "seek") for r in rows):
             raise ValueError("Missing current source or wrong fixture version/state")
-        late = arm.endswith("late-seek")
-        source = analyze(rows, action, rows[0]["runID"], None if late else frames, arm != "seek",
-                         seek_target=120 if action == "seek" else None)
+        source, _ = grade_source(arm, samples, rows, rows[0]["runID"])
         report["source"] = source
-        if late and not source["errors"]:
-            report["offsetBrackets"] = offset_check(samples, rows, source["boundaryUnix"])
     (out / "samples.json").write_text(json.dumps(report, indent=2) + "\n")
     if action and report["source"]["errors"]:
         raise ValueError(report["source"]["errors"])
