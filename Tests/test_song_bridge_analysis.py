@@ -78,6 +78,29 @@ class SongBridgeAnalysis(unittest.TestCase):
             text=True, capture_output=True, timeout=10,
         )
 
+    def test_startup_comparison_requires_a_real_quiet_period(self):
+        watch, _ = trial()
+        self.write(watch)
+        baseline = analysis.analyze(self.watch)
+        self.assertEqual((baseline["settlingStarts"], baseline["firstAttemptMs"]), (0, 1000))
+        self.write(watch[:2] + [event("settling", .1), event("scene", .5, "inactive")])
+        self.assertIsNone(analysis.analyze(self.watch)["firstAttemptMs"])
+        watch.insert(2, event("settling", .1))
+        self.write(watch)
+        with self.assertRaises(ValueError):
+            analysis.analyze(self.watch)
+        for row in watch[3:]:
+            row["time"] += 2
+            row["wall"] += 2
+        self.write(watch)
+        delayed = analysis.analyze(self.watch)
+        self.assertEqual((delayed["settlingStarts"], delayed["firstAttemptMs"]), (1, 3000))
+        self.assertEqual(delayed["decodedReplies"], baseline["decodedReplies"])
+        watch[2]["phase"] = "inactive"
+        self.write(watch)
+        with self.assertRaises(ValueError):
+            analysis.analyze(self.watch)
+
     def test_pair_without_shared_time_origin(self):
         watch, phone = trial()
         for row in phone:

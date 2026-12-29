@@ -112,6 +112,15 @@ final class Face {
     func run(on bridge: Bridge) async {
         guard bridge.stage == .active else { return }
         start()
+        // Compare early sends with a short quiet period on the same binary.
+        // This never bypasses reachability or frees an outstanding request.
+        if ProcessInfo.processInfo.arguments.contains("--settle-link") {
+            bridge.record(Event(kind: "settling"))
+            do { try await Task.sleep(for: .seconds(2)) }
+            catch { return }
+            guard !Task.isCancelled, bridge.stage == .active else { return }
+            remaining -= 2
+        }
         #if targetEnvironment(simulator)
         if Self.preview { previewClock = Fixture(start: bridge.clock.now, duration: 16) }
         #endif

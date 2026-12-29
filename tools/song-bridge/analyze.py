@@ -20,9 +20,9 @@ AGE_LIMIT = 1.8
 COMMON_ROUTES = {"AirPlay", "USB", "speaker", "receiver", "headphones"}
 LEGACY_ROUTES = COMMON_ROUTES | {"unknown", "multiple", "Bluetooth", "other"}
 ROUTES = COMMON_ROUTES | {"BluetoothA2DP", "BluetoothHFP", "BluetoothLE"}
-WATCH = COMMON | {"send", "reply", "failure", "retired", "timeout", "stop"}
+WATCH = COMMON | {"settling", "send", "reply", "failure", "retired", "timeout", "stop"}
 PHONE = COMMON | {"inactive", "answer", "source", "volume", "volumeUnavailable"}
-PREVIEW = {"previewStart", "previewTick", "previewDelay", "previewTimeout", "previewRetired", "scene", "stop"}
+PREVIEW = {"settling", "previewStart", "previewTick", "previewDelay", "previewTimeout", "previewRetired", "scene", "stop"}
 PHASES = {"active", "inactive", "background"}
 ENUMS = {
     "phase": PHASES, "peerPhase": PHASES,
@@ -116,6 +116,8 @@ def check_response(row, legacy):
 
 def check_details(row, legacy):
     kind = row["kind"]
+    if kind == "settling":
+        require(not legacy and row["phase"] == "active")
     allowed = DETAILS.get(kind, set())
     require(row.keys() <= BASE | {"version", "launch"} | allowed)
     if "sequence" in allowed:
@@ -196,12 +198,20 @@ def check_order(rows):
     pending = prior = None
     cancelled = False
     timed_out = {}
+    settle_start = None
     for row in rows:
         kind = row["kind"]
         if kind == "stop" or row["phase"] != "active" or (kind in LINK and not row.get("reachable")):
             prior = None
             cancelled = pending is not None
+        if kind == "settling":
+            # A task can be cancelled while the app is leaving the foreground.
+            settle_start = row["time"]
+            prior = None
         if kind in {"send", "previewDelay", "previewTick"}:
+            if settle_start is not None:
+                require(row["time"] - settle_start >= 2 - 1e-6)
+                settle_start = None
             require(pending is None and row["sequence"] > highest)
             # The unversioned prototype immediately reused the slot on timeout.
             require(legacy or not timed_out)
@@ -304,7 +314,11 @@ def analyze(watch_path, phone_path=None, simulator_clock=False, allow_legacy=Fal
     legacy = launch is None
     local = watch[0]["kind"] == "previewStart"
     require(not local or (phone_path is None and not simulator_clock))
+    first = next((row["time"] for row in watch
+                  if row["kind"] in {"send", "previewTick", "previewDelay"}), None)
     result = {
+        "settlingStarts": sum(row["kind"] == "settling" for row in watch),
+        "firstAttemptMs": None if first is None else round(first * 1000, 2),
         "journalVersion": watch[0].get("version"),
         "pairing": "legacy-unverified" if legacy else "not-paired",
         "mode": "local-preview" if local else "watch-connectivity",

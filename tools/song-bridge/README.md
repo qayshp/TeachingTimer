@@ -92,6 +92,18 @@ distinct silent test. No Music opt-in survives process death. These source
 transitions are covered by isolated tests. A background reply from a running
 process does not establish wake-up after termination.
 
+### Compare the first request
+
+For a startup comparison add `--settle-link` to the Watch launch only.
+Use the same binary without the argument as a control. Each active run
+spends the first two seconds waiting, with at most 88 polls left. A scene
+exit cancels the wait. The analyzer counts `settlingStarts` separately from
+`firstAttemptMs`, the first request or local tick measured from the Watch
+probe's monotonic origin. Preserve both journals before either app relaunches.
+Compare a warm return with a new process and a rapid developer relaunch.
+Record each separately. A delay can change a race but cannot repair a
+message already in flight. Neither the shipping app nor Crown input uses it.
+
 ## Optional phone observations
 
 - On an authorized physical phone, **Allow Apple Music timing** requests
