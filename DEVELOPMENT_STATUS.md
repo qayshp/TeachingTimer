@@ -31,7 +31,13 @@ records the distinct physical builds, trials and outstanding checks.
 keeps the older probes, matched A/B sources and both draft implementations
 recoverable from a full clone of main. Merge `4edf2dd` has the same tree as
 `a70baae`. The shipping app still excludes timer-host isolation and the
-Apple Music countdown. Continue review on the live PRs.
+Apple Music countdown. Continue review on the live PRs. At `137f665` a
+fresh single-branch clone without tag refs verified all six source sets,
+both Apple sample manifests, all three callback preparation modes and
+18 archived offline lab tests. Local verification also passed 642 Python
+tests and 17 Swift suites. Xcode 27.3 built both historical A/B arms and
+the paired diagnostic identity unsigned. No device or playback test was
+part of this preservation pass.
 
 ## Optional companion guides
 
