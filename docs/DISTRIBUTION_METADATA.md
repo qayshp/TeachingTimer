@@ -4,6 +4,16 @@ Use this page for draft store fields and reviewer notes. See
 [publishing readiness](PUBLISHING_READINESS.md) for the selected candidate and
 [current verification](../DEVELOPMENT_STATUS.md) for current build and distribution status.
 
+**Prototype boundary.** The draft below describes the pre-countdown
+candidate. It cannot be used unchanged for a build with
+[optional song timing](OPTIONAL_COMPANION.md#optional-song-countdown-on-the-prototype-branch).
+In particular, the Content Rights paragraph about library access applies
+only to earlier builds. Before distributing this feature, review the
+declaration, privacy answers and reviewer steps with the owner. Explain
+that **Show on Watch** is off by default, requests Music access on iPhone
+and can supply timing to the dial. The paired apps exchange no song titles,
+artwork or audio. The Watch still teaches without Music permission.
+
 | Field | Draft |
 | --- | --- |
 | Listing name | **Session Clock** in the December 25 App Store Connect draft. Confirm the installed name matches before submission. |

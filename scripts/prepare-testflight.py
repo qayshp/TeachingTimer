@@ -65,7 +65,14 @@ def complication_path(watch):
 
 
 def package_checks(container, watch, complication):
+    # Music access is optional and requested only by the paired phone.
+    # Check the packaged values in both the archive and the exported IPA.
+    key = 'NSAppleMusicUsageDescription'
+    purpose = container.get(key)
     return dict(containerIdentifier=container.get('CFBundleIdentifier') == CONTAINER_ID,
+                musicPurposeOnPhoneOnly=(isinstance(purpose, str) and bool(purpose.strip())
+                                         and '$(' not in purpose and '${' not in purpose
+                                         and key not in watch and key not in complication),
                 watchIdentifier=watch.get('CFBundleIdentifier') == WATCH_ID,
                 complicationIdentifier=complication.get('CFBundleIdentifier') == COMPLICATION_ID,
                 complicationExtensionPoint=complication.get('NSExtension', {}).get(

@@ -31,6 +31,7 @@ class TestFlightChecks(unittest.TestCase):
         complication = dict(container, CFBundleIdentifier=pilot.COMPLICATION_ID,
                             CFBundlePackageType='XPC!', CFBundleSupportedPlatforms=['WatchOS'],
                             NSExtension={'NSExtensionPointIdentifier': 'com.apple.widgetkit-extension'})
+        container['NSAppleMusicUsageDescription'] = 'Show estimated time left in a song on the Watch.'
         phone_icon = 'AppIconStore' if store_candidate else 'AppIcon'
         watch_icon = 'AppIcon' if store_candidate else 'AppIconBeta'
         for info, icon in ((container, phone_icon), (watch, watch_icon)):
@@ -94,6 +95,23 @@ class TestFlightChecks(unittest.TestCase):
         self.assertFalse(pilot.package_checks(container, watch, complication)['noCompanionRequirement'])
         watch['WKRunsIndependentlyOfCompanionApp'] = False
         self.assertFalse(pilot.package_checks(container, watch, complication)['independentWatch'])
+
+    def test_song_countdown_permission_is_present_only_on_the_phone(self):
+        key = 'NSAppleMusicUsageDescription'
+        for store in (False, True):
+            container, watch, complication = self.package(store_candidate=store)
+            for purpose in (None, '', '   ', 1, '$(MISSING)', '${MISSING}', 'Show song timing.'):
+                with self.subTest(store=store, purpose=purpose):
+                    if purpose is None:
+                        container.pop(key)
+                    else:
+                        container[key] = purpose
+                    checks = pilot.package_checks(container, watch, complication)
+                    self.assertIs(checks['musicPurposeOnPhoneOnly'], purpose == 'Show song timing.')
+            for unexpected in (watch, complication):
+                unexpected[key] = container[key]
+                self.assertFalse(pilot.package_checks(container, watch, complication)['musicPurposeOnPhoneOnly'])
+                del unexpected[key]
 
     def test_incompatible_package_is_rejected(self):
         container, watch, complication = self.package()

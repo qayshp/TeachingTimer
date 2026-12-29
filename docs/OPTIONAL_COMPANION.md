@@ -25,7 +25,9 @@ dial for another on-demand window. Turning off **Show on Watch** blocks
 timing on the phone immediately. An in-flight reading can take up to 1.8
 seconds to age out. This does not repair the native song progress ring.
 
-See the [comparison procedure](../tools/song-bridge/DIAL_COMPARISON.md)
+The distribution checks require a nonempty Music permission explanation
+in the phone package only. Verify that explanation when testing the first
+opt-in on hardware. See the [comparison procedure](../tools/song-bridge/DIAL_COMPARISON.md)
 and [privacy details](PRIVACY.md#optional-song-countdown).
 
 ## Teaching guides
