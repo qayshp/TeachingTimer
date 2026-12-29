@@ -2,131 +2,209 @@
 // This Source Code Form is subject to the terms of the Mozilla Public
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 import SwiftUI
 import WatchKit
-import OSLog
 
-/// Deliberately isolated: no class, runtime, landmarks, audio player or custom Crown handler.
-@MainActor final class Probe: ObservableObject {
-    @Published var page = 0
-    @Published var ready = false
-    @Published var generation = 0
-    @Published var requestRevision = 0
-    let replaces = ProcessInfo.processInfo.arguments.contains("--replace")
-    let staged = ProcessInfo.processInfo.arguments.contains("--staged")
-    let delay: TimeInterval = ProcessInfo.processInfo.arguments.contains("--immediate") ? 0 : 0.25
-    private var pending: Task<Void, Never>?
-    private var seenBackground = false
-    private struct Event: Codable, Sendable {
-        let timestamp: Date
-        let event: String
-        let details: [String: String]
-    }
-    private var events: [Event] = []
-    private let writer = DispatchQueue(label: "net.qays.TeachingTimer.VolumeProbe.journal", qos: .utility)
-    private let logger = Logger(subsystem: "net.qays.TeachingTimer.VolumeProbe", category: "Lifecycle")
-    var mode: String { replaces ? "Replace" : "Retain" }
-    func record(_ event: String, _ details: [String: String] = [:]) {
-        let fields = details.merging(["mode": mode, "page": String(page), "generation": String(generation),
-                                     "actualFocus": "unobserved", "phoneVolume": "unobserved"]) { a, _ in a }
-        events.append(Event(timestamp: Date(), event: event, details: fields))
-        events = Array(events.suffix(1000))
-        logger.notice("\(event, privacy: .public) \(String(describing: fields), privacy: .public)")
-        let snapshot = events
-        let logger = logger
-        writer.async {
-            do {
-                let encoder = JSONEncoder()
-                encoder.dateEncodingStrategy = .iso8601
-                encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-                try encoder.encode(snapshot).write(to: URL.documentsDirectory.appendingPathComponent("VolumeProbe.json"), options: .atomic)
-            } catch { logger.error("Probe journal write failed: \(error.localizedDescription, privacy: .public)") }
-        }
-    }
-    func refresh(_ source: String) {
-        record("refresh_requested", ["source": source])
-        if replaces { generation += 1 }
-        requestRevision += 1
-    }
-    func prepare(_ source: String) {
-        pending?.cancel()
-        pending = Task { [weak self] in
-            guard let self else { return }
-            if staged { do { try await Task.sleep(for: .seconds(1)) } catch { return } }
-            guard !Task.isCancelled else { return }
-            if ready { refresh(source) } else { ready = true; record("ready", ["source": source]) }
-        }
-    }
-    func scene(_ value: ScenePhase) {
-        record("scene", ["state": String(describing: value)])
-        if value == .background { seenBackground = true; pending?.cancel() }
-        if value == .active && seenBackground { seenBackground = false; prepare("background_return") }
-    }
-}
-
+/// Keep the native element's accessibility and Crown behavior intact.
 struct NativeVolume: WKInterfaceObjectRepresentable {
     @ObservedObject var probe: Probe
     let focused: Bool
-    final class Coordinator {
+    let frame: Date?
+
+    @MainActor final class Coordinator {
         let id = UUID().uuidString
+        let generation: Int
         var focus: Bool?
         var revision: Int?
         var token = 0
         var removed = false
+        var sampledFrames = Set<Date>()
         let probe: Probe
-        init(_ probe: Probe) { self.probe = probe }
+
+        init(_ probe: Probe) {
+            self.probe = probe
+            generation = probe.generation
+        }
+
+        func record(_ event: String, _ fields: [String: String] = [:]) {
+            probe.record(event, fields.merging([
+                "controlID": id, "controlGeneration": String(generation)
+            ]) { value, _ in value })
+        }
     }
+
     func makeCoordinator() -> Coordinator { Coordinator(probe) }
+
     func makeWKInterfaceObject(context: Context) -> WKInterfaceVolumeControl {
-        probe.record("created", ["controlID": context.coordinator.id])
-        return WKInterfaceVolumeControl(origin: .companion)
+        let control = WKInterfaceVolumeControl(origin: .companion)
+        context.coordinator.record("created")
+        return control
     }
+
     func updateWKInterfaceObject(_ control: WKInterfaceVolumeControl, context: Context) {
-        let c = context.coordinator
-        guard c.focus != focused || c.revision != probe.requestRevision else { return }
-        let revisionChanged = c.revision != nil && c.revision != probe.requestRevision
-        let delay = focused && (revisionChanged || (c.focus == nil && probe.requestRevision > 0)) ? probe.delay : 0
-        if focused && revisionChanged {
-            probe.record("resign_call", ["controlID": c.id]); control.resignFocus()
+        let coordinator = context.coordinator
+        // Expose scheduled dates to the timeline arm only. Never use them as
+        // focus input. Bounded samples confirm the update path was exercised.
+        if probe.experiment.synthetic, let frame, coordinator.sampledFrames.count < 3,
+           coordinator.sampledFrames.insert(frame).inserted {
+            coordinator.record("control_frame", ["frameEpoch": String(frame.timeIntervalSince1970)])
         }
-        c.focus = focused; c.revision = probe.requestRevision; c.token += 1
-        let token = c.token
-        probe.record("focus_requested", ["controlID": c.id, "focused": String(focused), "delay": String(delay)])
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-            guard !c.removed, c.token == token else { c.probe.record("superseded", ["controlID": c.id]); return }
-            c.probe.record("focus_call", ["controlID": c.id, "focused": String(focused)])
+        let revision = probe.requestRevision
+        guard coordinator.focus != focused || coordinator.revision != revision else { return }
+        let refreshing = focused && coordinator.focus == true && coordinator.revision != revision
+        let replacing = probe.experiment.lifetime == .replace && coordinator.focus == nil && revision > 0
+        let delay = focused && (refreshing || replacing) ? probe.experiment.delay : 0
+        coordinator.focus = focused
+        coordinator.revision = revision
+        coordinator.token += 1
+        let token = coordinator.token
+        let request = ["token": String(token), "focused": String(focused), "delay": String(delay)]
+        if refreshing {
+            coordinator.record("resign_call", request)
+            control.resignFocus()
+            coordinator.record("resign_returned", request)
+        }
+        coordinator.record("focus_requested", request)
+        let invoke: @MainActor @Sendable () -> Void = {
+            let model = coordinator.probe
+            guard !coordinator.removed, coordinator.token == token,
+                  coordinator.generation == model.generation, model.requestRevision == revision,
+                  focused == (model.page == 0) else {
+                coordinator.record("superseded", request)
+                return
+            }
+            coordinator.record("focus_call", request)
             if focused { control.focus() } else { control.resignFocus() }
-            c.probe.record("focus_returned", ["controlID": c.id])
+            coordinator.record("focus_returned", request)
+        }
+        if delay > 0 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: invoke)
+        } else {
+            // First mount and media returns have no intentional settling delay.
+            DispatchQueue.main.async(execute: invoke)
         }
     }
+
     static func dismantleWKInterfaceObject(_ control: WKInterfaceVolumeControl, coordinator: Coordinator) {
-        coordinator.removed = true; coordinator.token += 1
+        coordinator.removed = true
+        coordinator.token += 1
         control.resignFocus()
-        coordinator.probe.record("dismantled", ["controlID": coordinator.id])
+        coordinator.record("dismantled")
     }
 }
 
 struct ProbeView: View {
-    @StateObject private var probe = Probe()
+    @StateObject private var probe: Probe
     @Environment(\.scenePhase) private var scene
+    @Environment(\.isLuminanceReduced) private var dimmed
+    private let schedule = PeriodicTimelineSchedule(from: Date(timeIntervalSince1970: 0), by: 1)
+
+    init(experiment: Experiment) {
+        _probe = StateObject(wrappedValue: Probe(experiment))
+    }
+
     var body: some View {
         TabView(selection: $probe.page) {
-            VStack(spacing: 8) {
-                Text(probe.mode + (probe.staged ? " · staged" : " · direct")).font(.caption2)
-                if probe.ready {
-                    NativeVolume(probe: probe, focused: probe.page == 0)
-                        .id(probe.generation).frame(height: 65)
-                } else { Text("Preparing…").frame(height: 65) }
-                Button("Refresh") { probe.refresh("tap") }.frame(minHeight: 44)
-                Text("iPhone · \(probe.delay, specifier: "%.2f")s").font(.caption2)
+            VStack(spacing: 3) {
+                if probe.experiment.timeline {
+                    TimelineView(schedule) { context in
+                        VStack(spacing: 3) {
+                            header(context.date)
+                            volume(frame: context.date)
+                        }
+                    }
+                } else {
+                    TimelineView(schedule) { context in header(context.date) }
+                    volume(frame: nil)
+                }
+                HStack(spacing: 5) {
+                    Button { probe.refresh("tap") } label: {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    .accessibilityLabel("Refresh")
+                    .frame(width: 44)
+                    .disabled(!probe.mounted || probe.experiment.synthetic)
+                    Button(probe.nextLabel) { probe.advance("tap") }
+                        .font(.caption)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .disabled(probe.experiment.synthetic || (probe.classNumber > 0 && !probe.mounted))
+                }
+                .frame(minHeight: 44)
             }.tag(0)
             NowPlayingView().tag(1)
-        }.tabViewStyle(.page)
-        .onAppear { probe.record("launched"); probe.prepare("startup") }
+        }
+        .tabViewStyle(.page)
+        .onAppear {
+            probe.launch(scene: scene, dimmed: dimmed)
+            probe.record("appeared")
+        }
+        .onDisappear { probe.record("disappeared") }
         .onChange(of: scene) { _, value in probe.scene(value) }
-        .onChange(of: probe.page) { old, new in probe.record("page_changed", ["previous": String(old), "selected": String(new)]) }
+        .onChange(of: dimmed) { _, value in probe.record("dimmed", ["value": String(value)]) }
+    }
+
+    private func header(_ date: Date) -> some View {
+        let host = probe.experiment.timeline ? "Timeline" : "Isolated"
+        return HStack(spacing: 4) {
+            Text("\(probe.experiment.label) \(probe.classNumber) · \(host)")
+            Text(date, format: .dateTime.minute(.twoDigits).second(.twoDigits)).monospacedDigit()
+        }
+        .font(.caption2)
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .onChange(of: date, initial: true) { _, value in probe.sampleClock(value) }
+    }
+
+    @ViewBuilder private func volume(frame: Date?) -> some View {
+        if probe.mounted {
+            NativeVolume(probe: probe, focused: probe.page == 0, frame: frame)
+                .id(probe.generation)
+                .frame(height: 65)
+        } else {
+            Text(probe.classNumber == 0 ? "No class" : "Mounting…")
+                .font(.caption)
+                .frame(height: 65)
+        }
     }
 }
+
+/// Device launches can choose both arms without development launch arguments.
+struct ProbeLauncher: View {
+    private let options = Experiment.launch(ProcessInfo.processInfo.arguments)
+    @State private var choice = Experiment()
+    @State private var started = false
+    private var configure: Bool {
+        #if targetEnvironment(simulator)
+        ProcessInfo.processInfo.arguments.contains("--configure")
+        #else
+        true
+        #endif
+    }
+
+    var body: some View {
+        if let options {
+            if configure && !started {
+                ScrollView {
+                    VStack {
+                        Button(choice.lifetime == .retain ? "Retain" : "Fresh per class") {
+                            choice.lifetime = choice.lifetime == .retain ? .fresh : .retain
+                        }
+                        Button(choice.timeline ? "Inside timeline" : "Isolated") { choice.timeline.toggle() }
+                        Button(choice.setupFirst ? "Setup first" : "Class first") { choice.setupFirst.toggle() }
+                        Button("Begin") { started = true }.tint(.green)
+                    }.font(.caption)
+                }
+            } else {
+                ProbeView(experiment: configure ? choice : options)
+            }
+        } else {
+            Text("Check launch options")
+        }
+    }
+}
+
 @main struct NativeVolumeProbeApp: App {
-    var body: some Scene { WindowGroup { ProbeView() } }
+    var body: some Scene { WindowGroup { ProbeLauncher() } }
 }
