@@ -96,6 +96,9 @@ process does not establish wake-up after termination.
 
 ### Compare the first request
 
+See [ten physical launches](STARTUP.md) for the comparison and how to
+recheck an interrupted first exchange.
+
 For a startup comparison add `--settle-link` to the Watch launch only.
 Use the same binary without the argument as a control. Each active run
 spends the first two seconds waiting, with at most 88 polls left. A scene
