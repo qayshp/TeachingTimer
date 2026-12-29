@@ -10,12 +10,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/native-volum
 import callback_matrix as matrix
 
 
-def fixture(reverse=False, working_bit=4):
-    plan = matrix.arms(reverse)
+def fixture(reverse=False, working_bit=4, mode=None, seed=0.25):
+    plan = matrix.refocus_plan(seed, mode) if mode else matrix.arms(reverse)
     rows, results = [], []
 
     def event(name, when, **data):
-        rows.append(dict(event=name, fakeBackend=True, mainThread=True, revision=i, uptime=i + 1 + when,
+        rows.append(dict(event=name, fakeBackend=True, mainThread=True, revision=i, uptime=i + 1 + when + int(bool(mode) and i > 4),
                          capabilities=2, available=True, feedback=False, label=arm["label"],
                          modelVolume=arm["volume"], **data))
 
@@ -31,7 +31,17 @@ def fixture(reverse=False, working_bit=4):
         state = dict(nativeModel=arm["volume"], viewValue=value, sequencerOffset=value, **identity)
         if arm["notify"]:
             event("fake_delegate_notification", 0.01, delivered=arm["mask"], **state)
-        for when in [0.2, 0.3]:
+        if mode and i == 4:
+            event("matrix_sample", 0.1, nativeViews=[state.copy()])
+            if mode == "remount":
+                value = 0
+                identity = dict(view="three", controller="four")
+                state = dict(nativeModel=0, viewValue=value, sequencerOffset=value, **identity)
+                event(matrix.INSTALL[0], 0.32, **state)
+                state["nativeModel"] = matrix.TARGET
+                event(matrix.INSTALL[1], 0.33, **state)
+                event("fake_delegate_notification", 0.34, delivered=11, **state)
+        for when in ([1.4, 1.5] if mode and i == 4 else [0.2, 0.3]):
             event("matrix_sample", when, nativeViews=[state.copy()])
         results.append(dict(label=arm["label"], revision=i, measuredGetterViewSequencer=[arm["volume"], value, value]))
     receipt = dict(arms=plan, fixtureBundle="net.qays.TeachingTimer.VolumeProbe",
@@ -41,7 +51,74 @@ def fixture(reverse=False, working_bit=4):
     return receipt, rows
 
 
+def lifecycle(mode):
+    events = []
+
+    def add(name, when, control=None, **extra):
+        details = dict(uptime=str(when), focused="true", **extra)
+        if control:
+            details["controlID"] = control
+        events.append(dict(event=name, details=details))
+
+    add("launched", 0)
+    add("scene", 0.1, state="active")
+    add("ready", 0.2)
+    for i, name in enumerate(("created", "focus_requested", "focus_call", "focus_returned")):
+        add(name, 0.3 + 0.1 * i, "first")
+    add("comparison_trigger", 5.25)
+    if mode != "idle":
+        add("refresh_requested", 5.26, source="comparison")
+        add("resign_call", 5.27, "first")
+        current = "second" if mode == "remount" else "first"
+        if mode == "remount":
+            add("created", 5.28, current)
+            add("focus_requested", 5.29, "first")
+            add("dismantled", 5.29, "first")
+        add("focus_requested", 5.3, current, delay="0.25")
+        add("focus_call", 5.55, current)
+        add("focus_returned", 5.56, current)
+        if mode == "remount":
+            add("superseded", 5.57, "first")
+    return events
+
+
 class CallbackMatrix(unittest.TestCase):
+    def test_refocus_reports_measurement_for_each_lifetime_and_seed(self):
+        for mode in matrix.MODES:
+            for seed in (0, 0.25):
+                run, rows = fixture(mode=mode, seed=seed)
+                _, result = matrix.score(rows, run["arms"], lifecycle(mode))
+                value = 0 if mode == "remount" else seed
+                self.assertEqual(result["getterSliderSequencer"], [matrix.TARGET, value, value])
+                self.assertEqual(result["automaticBatches"], int(mode == "remount"))
+                for row in rows:
+                    if row["revision"] == 4 and row["event"] == "matrix_sample" and row["uptime"] > 6:
+                        row["nativeViews"][0].update(viewValue=matrix.TARGET, sequencerOffset=matrix.TARGET)
+                _, result = matrix.score(rows, run["arms"], lifecycle(mode))
+                self.assertEqual(result["getterSliderSequencer"], [matrix.TARGET] * 3)
+
+    def test_reject_missed_action_volume_callback_and_ambiguous_remount(self):
+        for issue in ("no-return", "focus-too-early", "late-trigger", "volume", "no-install", "same", "pre-source"):
+            run, rows = fixture(mode="remount")
+            events = lifecycle("remount")
+            held = {r["event"]: r for r in rows if r["revision"] == 4}
+            if issue == "no-return":
+                events.pop(-2)
+            elif issue == "focus-too-early":
+                events[-3]["details"]["uptime"] = "5.31"
+            elif issue == "late-trigger":
+                events[7]["details"]["uptime"] = "6.9"
+            elif issue == "volume":
+                held["fake_delegate_notification"]["delivered"] = 15
+            elif issue == "no-install":
+                rows.remove(held[matrix.INSTALL[1]])
+            elif issue == "same":
+                held[matrix.INSTALL[0]]["view"] = "one"
+            else:
+                held[matrix.INSTALL[0]]["nativeModel"] = matrix.TARGET
+            with self.subTest(issue=issue), self.assertRaises(ValueError):
+                matrix.score(rows, run["arms"], events)
+
     def test_all_subsets_both_seeds_in_opposite_orders(self):
         cases = [a["label"] for a in matrix.arms() if a["label"].endswith("-test")]
         self.assertEqual(len(cases), 32)

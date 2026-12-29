@@ -324,3 +324,69 @@ Termination of the measured process and restoration must both be acknowledged.
 The summary lists the synchronized, stale and other measured pairs by subset.
 An unsupported callback, identity change, outgoing setter, truncated final
 record or incomplete restoration invalidates that run.
+
+### Does a focus request repair the missing volume update?
+
+**No recovery in this fixture.** Six fresh processes on the same unpaired
+40 mm Simulator withheld volume while the fake getter stayed at 0.625.
+Each row below has one run per seed. Cells show both slider and sequencer
+after the action. Both values agreed at each reported endpoint.
+
+| Action | Seed 0 | Seed 0.25 | Automatic batches during action, per run |
+| --- | ---: | ---: | ---: |
+| Idle | 0 | 0.25 | 0 |
+| Resign, then focus the retained control | 0 | 0.25 | 0 |
+| Recreate the control and request focus | 0 | 0 | 2, each without volume |
+
+All runs first proved the seed was still visible internally after changing
+the source to 0.625 and delivering capabilities, availability and mute
+(mask 11). A fourth command held those settings without explicit delivery.
+Only then did the ignored fixture log an idle marker or call the same
+`refresh` function as its button, with the existing 250 ms focus delay.
+We sampled every 100 ms. Last samples were 1,256–1,284 ms after the marker,
+989–1,021 ms after the focus call returned in the four active cases.
+All six final all-four deliveries restored both values to 0.625.
+
+The retained control kept its identity. Each remount replaced both native
+objects and the old control's pending focus request was superseded. The
+new getter, slider and sequencer were all **already zero** at the first
+scan before the fake source was attached. After attachment they measured
+0.625, 0, 0. Thus remounting also changed initialization and callback
+traffic. The 0.25 trial demonstrates losing the earlier displayed value
+under these conditions. It cannot establish what a new controller would
+receive from a paired phone. The checker expects this unpaired zero getter
+at replacement and the observed old-control cancellation sequence. Other
+sequences require separate review. A returned call does not prove focus
+ownership. No Crown input, production app, physical device or audio was
+involved in these six trials.
+
+To repeat, use a new `LAB` and substitute the following preparation for
+**both** prepare commands in the previous recipe. Build its probe and
+the same hook and take the same inventory and absence checks.
+
+```sh
+python3 "$MATRIX" prepare "$LAB" --refocus
+```
+
+Run this loop in place of the two-order loop, then perform the same
+temporary removal and inventory comparison. Reverse mode order for the
+second seed as shown.
+
+```sh
+for CASE in idle-0 refocus-0 remount-0 remount-0.25 refocus-0.25 idle-0.25
+do
+    python3 "$LAB/tools/watch-media-lab/$CASE.py" --simulator "$WATCH" \
+        --probe "$PROBE" --hook "$HOOK" --output "$LAB/work/$CASE" --execute
+    python3 "$MATRIX" audit "$LAB/work/$CASE"
+    RESTORED=$(xcrun simctl get_app_container "$WATCH" "$FIXTURE" app)
+    codesign --verify --deep --strict "$RESTORED"
+    cmp "$RESTORED/NativeVolumeProbe" "$PROBE/NativeVolumeProbe"
+done
+```
+
+The six post-termination journals contained 358 records with zero volume
+or mute setter calls. The audit joins the app and backend clocks, checks
+identities, delivered masks and settled states, and requires acknowledged
+termination and restoration. All six ordinary installs passed signature
+and executable comparisons. Removing the temporary fixture restored the
+original app inventory.
