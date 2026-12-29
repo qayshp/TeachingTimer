@@ -119,3 +119,80 @@ apps (appconduitd connection error 4099). Causality is unproven.
 This run establishes a failure path. It cannot establish working Watch delivery,
 player accuracy, physical route behavior, a locked-phone response or battery
 cost. No music, permission request or physical test was involved in this run.
+
+## Reproduce and analyze
+
+Use live identifiers from `xcrun simctl list runtimes`, `xcrun simctl list devices available`
+and `xcrun simctl list pairs`. Select a dedicated active pair on the newest
+compatible runtimes. Set `PHONE` and `WATCH` in the shell to those identifiers.
+This example installs both probes, replaces their previous logs on launch
+and backgrounds only the simulated phone probe by opening Settings. It opts
+into passive phone volume sampling. Omit `--observe-volume` to skip it.
+
+```sh
+app=work/SongBridge/Build/Products/Debug-iphonesimulator/SongBridge.app
+out=work/song-bridge-trial
+mkdir "$out"
+xcrun simctl bootstatus "$PHONE" -b
+xcrun simctl bootstatus "$WATCH" -b
+xcrun simctl install "$PHONE" "$app"
+xcrun simctl install "$WATCH" "$app/Watch/SongFace.app"
+xcrun simctl launch "$PHONE" net.qays.SongBridge --observe-volume
+xcrun simctl launch "$WATCH" net.qays.SongBridge.watchkitapp
+sleep 10
+xcrun simctl launch "$PHONE" com.apple.Preferences
+sleep 15
+xcrun simctl launch "$PHONE" net.qays.SongBridge
+sleep 10
+xcrun simctl io "$WATCH" screenshot "$out/live.png"
+cp "$(xcrun simctl get_app_container "$PHONE" net.qays.SongBridge data)/Library/Caches/SongBridge.jsonl" "$out/phone.jsonl"
+cp "$(xcrun simctl get_app_container "$WATCH" net.qays.SongBridge.watchkitapp data)/Library/Caches/SongBridge.jsonl" "$out/watch.jsonl"
+python3 tools/song-bridge/analyze.py --watch "$out/watch.jsonl" --phone "$out/phone.jsonl" \
+    --simulator-clock --require-both-phases
+```
+
+The [analyzer](analyze.py) uses one launch per side. Keep matching captures
+together because sequence numbers start over on relaunch. It reports Watch
+request outcomes, phone answers, matched phase/status/source by sequence,
+reply round-trip and age distributions, and passive volume counts by route.
+A reachable flag, an error's response time and an actual reply are different
+measures. A timing estimate in a log is a model result. Check corresponding
+screenshots separately. Use only `--watch` for a Watch-only summary.
+
+With `--require-both-phases` the command exits 1 unless both active and background
+answers have matching decoded replies. That tests transport. Check the latency
+and estimate counts separately. Exit 2 means the inputs could not be verified.
+Only use `--simulator-clock` with same-host Simulator captures. It attributes
+send attempts using the latest phone scene transition at the Watch's wall
+timestamp. The two independent journals may stop at different times. Avoid
+drawing conclusions from sends after the phone capture ends.
+
+### Local display check
+
+After saving the real attempt, run this separate Watch-only Simulator preview.
+It bypasses Watch Connectivity entirely. No local fallback exists on hardware.
+
+```sh
+xcrun simctl launch --terminate-running-process "$WATCH" net.qays.SongBridge.watchkitapp --preview-silent
+sleep 3
+xcrun simctl io "$WATCH" screenshot "$out/before-ten.png"
+sleep 5
+xcrun simctl io "$WATCH" screenshot "$out/last-ten.png"
+sleep 10
+xcrun simctl io "$WATCH" screenshot "$out/ended.png"
+cp "$(xcrun simctl get_app_container "$WATCH" net.qays.SongBridge.watchkitapp data)/Library/Caches/SongBridge.jsonl" "$out/preview.jsonl"
+python3 tools/song-bridge/analyze.py --watch "$out/preview.jsonl"
+```
+
+The December 29 SE 3 40 mm preview showed **LOCAL PREVIEW** with green
+~0:13, amber ~0:08 and ~0:03 marked **Last 10 s**, then **Ended** with
+no estimate. The 16-second local fixture recorded 15 confirmed estimates,
+ten highlighted. It cannot verify delivery from a phone. When finished,
+terminate only the probe apps and shut down only simulators you booted.
+
+Next, compare a supervised, signed pair on the same silent stopwatch. A useful
+run has timely replies while active and backgrounded, a visible final-ten cue,
+and prompt clearing on pause, seek, track replacement, missing input and link
+loss. Repeat after actual phone lock. Measure battery impact separately before
+considering a product change. An authorized Music test also needs a provisioned
+build and a separate check against another player taking over.

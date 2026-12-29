@@ -53,6 +53,14 @@ final class Bridge: NSObject, WCSessionDelegate {
         } catch {
             logging = false
         }
+        #if os(watchOS) && targetEnvironment(simulator)
+        if Face.preview {
+            link = "Local preview"
+            connected = true
+            record(Event(kind: "previewStart"))
+            return
+        }
+        #endif
         guard WCSession.isSupported() else {
             link = "Unsupported"
             record(Event(kind: "unsupported"))
@@ -162,6 +170,12 @@ final class Bridge: NSObject, WCSessionDelegate {
     }
 
     func poll() {
+        #if targetEnvironment(simulator)
+        if Face.preview {
+            face.previewTick(on: self)
+            return
+        }
+        #endif
         refresh()
         guard stage == .active, connected, let transport, transport.activationState == .activated,
               transport.isReachable else { return }

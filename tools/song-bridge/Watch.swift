@@ -8,6 +8,27 @@ final class Face {
     private(set) var model = SongClock()
     private(set) var remaining = 90
 
+    #if targetEnvironment(simulator)
+    static let preview = ProcessInfo.processInfo.arguments.contains("--preview-silent")
+    private var previewClock = Fixture(start: 0, duration: 16)
+
+    /// Exercises the same estimate and view with a local stopwatch. Never touches WCSession.
+    func previewTick(on bridge: Bridge) {
+        let now = bridge.clock.now
+        guard let request = model.begin(at: now) else { return }
+        let (status, timing) = previewClock.read(at: now)
+        let sample = Sample(request: request, stage: .active, source: .silent,
+                            sampledAt: now, status: status, timing: timing)
+        model.receive(sample, for: request, at: now)
+        let estimate = model.estimate(at: now)
+        bridge.record(Event(kind: "previewTick", sequence: request.sequence, source: .silent,
+                            status: status, reason: model.reason, seconds: estimate?.seconds,
+                            lastTen: estimate?.lastTen))
+    }
+    #else
+    static let preview = false
+    #endif
+
     func reset() {
         model.clear(.offline)
     }
@@ -60,6 +81,9 @@ final class Face {
     func run(on bridge: Bridge) async {
         guard bridge.stage == .active else { return }
         start()
+        #if targetEnvironment(simulator)
+        if Self.preview { previewClock = Fixture(start: bridge.clock.now, duration: 16) }
+        #endif
         while remaining > 0, !Task.isCancelled, bridge.stage == .active {
             bridge.poll()
             do { try await Task.sleep(for: .seconds(1)) }
@@ -87,7 +111,7 @@ struct WatchScreen: View {
                 if face.remaining == 0 {
                     Button("Run 90 s") { cycle += 1 }
                 } else if let estimate {
-                    Text(estimate.source == .silent ? "SILENT TEST" : "MUSIC EST.")
+                    Text(Face.preview ? "LOCAL PREVIEW" : estimate.source == .silent ? "SILENT TEST" : "MUSIC EST.")
                         .font(.caption2.bold()).foregroundStyle(.secondary)
                     Text(String(format: "~%d:%02d", estimate.seconds / 60, estimate.seconds % 60))
                         .font(.system(size: 33, weight: .bold, design: .rounded))
