@@ -52,7 +52,7 @@ struct Sample: Codable {
 
 /// Pure model of the Watch. Durations and timestamps are monotonic seconds.
 struct SongClock {
-    enum Reason: String {
+    enum Reason: String, Encodable {
         case waiting, offline, timeout, invalid, changed, paused, denied, unknown, ended, steady
     }
 
