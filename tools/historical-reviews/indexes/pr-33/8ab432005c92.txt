@@ -1,0 +1,7 @@
+0 0000000000000000000000000000000000000000	docs/MEDIA_CAPTURE_AUDIO_2026-11-16.md
+100644 6ff8f7462fcb27073b2d1ebe86ff9e3aa8938bf8	docs/PHYSICAL_MEDIA_TEST_PLAN.md
+100644 4eb938cb92cda75864433abda58124f25bac41de	docs/README.md
+100644 5b724ede1f9b2616af346be6bb2b9791a99868a6	tools/physical-media/README.md
+100644 1d75756313663a48ed5c56e227cd1331244abd80	tools/physical-media/ReviewedWindowInput.swift
+100644 1543720425701f4965b299fa448eb4bceb3332bd	tools/physical-media/WindowList.swift
+100644 bea7a7f376b054fcb98b10dc63c810835fcf4cb8	tools/physical-media/self-test.py

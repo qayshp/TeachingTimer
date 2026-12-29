@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+// Pass as an override to xcodebuild for the paired development trial only.
+// Keep the teaching build, existing probes and all three sets of data separate.
+SONG_DIAL_ID = net.qays.SessionClockCue
+SONG_DIAL_ID_TeachingTimerDistribution = $(SONG_DIAL_ID)
+SONG_DIAL_ID_TeachingTimer = $(SONG_DIAL_ID).watchkitapp
+SONG_DIAL_ID_TeachingTimerComplications = $(SONG_DIAL_ID).watchkitapp.complications
+PRODUCT_BUNDLE_IDENTIFIER = $(SONG_DIAL_ID_$(TARGET_NAME))
+TEACHING_PHONE_BUNDLE_ID = $(SONG_DIAL_ID)
+TEACHING_TIMER_NAME = Song Dial
+TEACHING_TIMER_DISPLAY_NAME = Song Dial
+SONG_DIAL_ICON_TeachingTimerDistribution = AppIcon
+SONG_DIAL_ICON_TeachingTimer = AppIconDev
+ASSETCATALOG_COMPILER_APPICON_NAME = $(SONG_DIAL_ICON_$(TARGET_NAME))
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) SONG_DIAL_TRIAL
+SWIFT_TREAT_WARNINGS_AS_ERRORS = YES
+SWIFT_STRICT_CONCURRENCY = complete
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY[sdk=iphoneos*] = Apple Development
+CODE_SIGN_IDENTITY[sdk=watchos*] = Apple Development
+PROVISIONING_PROFILE_SPECIFIER =
