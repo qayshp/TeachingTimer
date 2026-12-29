@@ -29,7 +29,7 @@ cat >"$app/Info.plist" <<'PLIST'
 </dict></plist>
 PLIST
 
-set -- "$fixture/Preview.swift" "$fixture/SongPosition.swift" "$fixture/Replay.swift" "$fixture/../SongClock.swift"
+set -- "$fixture/Preview.swift" "$source_dir/SongPosition.swift" "$source_dir/SongLabel.swift" "$source_dir/SongTiming.swift" "$fixture/Replay.swift" "$fixture/../SongClock.swift"
 for unit in SharedClockPage TimerFaceLayout ClockGeometry WallClockDisplay ClockAdditions \
     SquircleClockViews ClassContext PersistenceDiagnostics RefreshableCompanionVolumeControl \
     CompanionVolumeControl VolumeRefreshState VolumeControlDiagnostics; do

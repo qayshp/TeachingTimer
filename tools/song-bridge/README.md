@@ -1,7 +1,10 @@
 # Song Bridge
 
 Development-only test for [an optional estimate on the clock](../../docs/MEDIA_DIAGNOSTICS_2026-12-29.md#diagnostic-tools-and-release-choices).
-The teaching app, its media controls and its saved state are independent.
+The probe and the teaching app have separate installations and saved state.
+They share the pure timing model and the noninteractive label layout. The
+probe's synthetic player, volume reader and diagnostic retry stay outside
+the teaching targets.
 See [the physical Apple Music trials and delay analysis](PHYSICAL.md) for
 what worked with the phone app in the background and where the cue vanished.
 
@@ -16,7 +19,7 @@ Run the model and synthetic tests from the repository root.
 python3 -m unittest discover -s Tests -p 'test_song_bridge*.py' -v
 ```
 
-[SongClock](SongClock.swift) uses separate monotonic time origins on the two
+[SongClock](../../TeachingTimer/SongTiming.swift) uses separate monotonic time origins on the two
 devices. Version 2 adds a random UUID for this Watch launch to each numbered
 request. The UUID stays the same across retries in this process and changes
 on relaunch. It contains no device, account or song identity. The iPhone
@@ -487,7 +490,7 @@ Omit `--count` for the idle button. Add `--stopped --maximum-text` to exercise
 the split action row and largest text setting. The small song label uses
 dial-relative sizing. Check legibility with the owner before product use.
 
-[Placement](face/SongPosition.swift) reserves the gear, system time, volume
+[Placement](../../TeachingTimer/SongPosition.swift) reserves the gear, system time, volume
 tap area, action buttons, outer markers and Count track. Header placement
 is preferred. A crossing hand can move the estimate below the volume control.
 At ten seconds the color changes from mint to amber. The fixture checks

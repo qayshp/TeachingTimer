@@ -56,6 +56,7 @@ struct SharedClockPage: View {
                 )
                     .position(layout.volumeCenter)
                 actions(layout: layout).position(x: geometry.size.width / 2, y: layout.actionY)
+                SongCountdownLayer(date: date, selected: crownIsActive && classSheet == nil && !classStore.needsRecoveryNotice)
                 WallClockMinuteHand(date: date).allowsHitTesting(false)
                 SquircleIntersectionClockView(date: date, dimmed: dimmed, layer: .secondsHand)
                     .allowsHitTesting(false)

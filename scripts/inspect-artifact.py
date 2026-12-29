@@ -42,7 +42,10 @@ def privacy_manifest_matches_policy(app, *, companion=False):
             'NSPrivacyCollectedDataTypeTracking': False,
             'NSPrivacyCollectedDataTypePurposes': ['NSPrivacyCollectedDataTypePurposeAppFunctionality'],
         } for data_type in types]
-        return (accessed == [] and matches_privacy_entries(collected, expected_collected)
+        expected_defaults = [{'NSPrivacyAccessedAPIType': 'NSPrivacyAccessedAPICategoryUserDefaults',
+                              'NSPrivacyAccessedAPITypeReasons': ['CA92.1']}]
+        return (matches_privacy_entries(accessed, expected_defaults)
+                and matches_privacy_entries(collected, expected_collected)
                 and all(entry['NSPrivacyCollectedDataTypeLinked'] is True
                         and entry['NSPrivacyCollectedDataTypeTracking'] is False for entry in collected))
     expected_accessed = [

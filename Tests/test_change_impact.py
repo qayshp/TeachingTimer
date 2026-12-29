@@ -48,6 +48,9 @@ class ChangeImpactChecks(unittest.TestCase):
         for path, expected, publish in [
             ('PhoneSupport/TeachingGuides.swift', True, True),
             ('TeachingTimer/DiagnosticRequest.swift', True, True),
+            ('TeachingTimer/SongTiming.swift', True, True),
+            ('TeachingTimer/SongMode.swift', True, True),
+            ('TeachingTimer/SongDial.swift', False, True),
             ('TeachingTimer.xcodeproj/project.pbxproj', True, True),
             ('tools/companion-checks/run.py', True, False),
             ('tools/companion-checks/CompanionChecks.swift', True, False),

@@ -9,6 +9,9 @@ import MessageUI
 @main
 struct SupportApp: App {
     private static let exports = DiagnosticInbox.Exports(temporaryDirectory: FileManager.default.temporaryDirectory)
+    // A request can wake the companion before any scene is displayed.
+    init() { _ = DiagnosticCompanion.shared }
+
     var body: some Scene { WindowGroup { SupportView(exports: Self.exports) } }
 }
 
@@ -36,6 +39,9 @@ struct SupportView: View {
                     }
                 }
                 TeachingGuides()
+                Section("Watch settings") {
+                    SongCountdownLink()
+                }
                 Section("Support") {
                     NavigationLink {
                         WatchDiagnosticsView(companion: companion, exports: exports, window: $window) {
@@ -74,6 +80,7 @@ struct SupportView: View {
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active {
+                SongCountdownSettings.shared.refreshAuthorization()
                 companion.restoreSavedReportIfNeeded()
                 companion.checkConnection()
             }
@@ -210,10 +217,11 @@ private struct PhoneInformationView: View {
             Section {
                 Text(AppIdentity.displayName).font(.headline)
                 Text("Version \(DiagnosticCompanion.build)").textSelection(.enabled)
-                Text("The iPhone app is optional. All teaching features work independently on your Watch.")
+                Text("The Watch can teach a full class on its own. Optional song timing and report delivery use this iPhone.")
             }
             Section("Privacy") {
                 Text("No account, ads, tracking or automatic uploads. Reports move between your paired devices only after a request. They can reveal when you used the app.")
+                Text("If you turn on Song countdown, your Watch can request playback timing and status from this iPhone. The app never sends song titles or audio. To stop sharing, open Song countdown and turn off Show on Watch.")
                 Text("The latest received report replaces the previous one and is excluded from device backup. To delete it, open Diagnostics and choose Report options. Recipient copies are separate.")
                 Text("Email is sent only when you confirm it in the composer. Your mail provider handles the sent message and attachment.")
                 Link("Full privacy policy", destination: URL(string: "https://github.com/qayshp/TeachingTimer/blob/main/docs/PRIVACY.md")!)
