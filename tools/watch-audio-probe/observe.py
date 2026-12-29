@@ -20,6 +20,7 @@ HOSTS = {"bare": "net.qays.TeachingTimer.NowPlayingProgressProbe", "system": "co
 # Skip the 30–32 s intervention window. Use 20+ seconds of viewing on both sides.
 TIMES = (4, 9, 14, 19, 24, 27, 33, 38, 43, 48, 53, 58)
 SPARSE_TIMES = (4, 14, 27, 33, 43, 58)
+ROUND_TRIP_TIMES = (4, 14, 27, 35, 45, 58, 66, 76, 89)
 
 
 def simctl(*args):
@@ -64,6 +65,8 @@ def preflight(device, plan):
         raise ValueError("Booted runtime no longer available")
     plan.update(runtime=runtime_id, runtimeBuild=runtime["buildversion"], model=watch["deviceTypeIdentifier"],
                 source=app_details(device, BUNDLE), host=app_details(device, plan["hostBundle"]))
+    if plan["roundTrip"]:
+        plan["otherHost"] = app_details(device, plan["roundTrip"][1])
     if plan["source"]["build"] != "4":
         raise ValueError("Install the build 4 silent fixture with Simulator state controls")
     data = Path(simctl("get_app_container", device, BUNDLE, "data"))
@@ -104,16 +107,23 @@ def capture(device, out, plan, save):
             raise ValueError("Missing current launch playback")
         plan["sourceRunID"] = first["runID"]
         start = time.monotonic() - (time.time() - first["lastMetadataTimestampUnix"])
-        options = ["--terminate-running-process"] if plan["hostBundle"] == HOSTS["bare"] else []
-        plan["hostLaunch"] = simctl("launch", *options, device, plan["hostBundle"], *plan["hostFlags"])
+        plan["hostLaunches"] = []
         for index, target in enumerate(plan["targets"]):
+            if index == 0 or (plan["roundTrip"] and index in (3, 6)):
+                bundle = plan["roundTrip"][index // 3] if plan["roundTrip"] else plan["hostBundle"]
+                # First bare launch starts fresh. A return simply foregrounds that host.
+                options = ["--terminate-running-process"] if bundle == HOSTS["bare"] and index != 6 else []
+                flags = plan["hostFlags"] if bundle == HOSTS["bare"] else []
+                launched = simctl("launch", *options, device, bundle, *flags)
+                plan["hostLaunches"].append({"hostBundle": bundle, "result": launched, "endedUnix": time.time()})
             time.sleep(max(0, start + target - time.monotonic()))
             name = f"frame-{index:03}.png"
             before = time.time()
             simctl("io", device, "screenshot", out / name)
             after = time.time()
             (out / name).chmod(0o600)
-            plan["frames"].append({"file": name, "targetSeconds": target, "startedUnix": before, "endedUnix": after})
+            plan["frames"].append({"file": name, "targetSeconds": target, "hostBundle": bundle,
+                                   "startedUnix": before, "endedUnix": after})
             save()
         wait_for(journal, offset, lambda rs: any(
             row["event"] == "heartbeat" and row["timestampUnix"] >= after for row in rs
@@ -130,7 +140,7 @@ def capture(device, out, plan, save):
                 (out / "journal.jsonl").write_bytes(stream.read())
     rows = [json.loads(line) for line in (out / "journal.jsonl").read_bytes().splitlines()]
     plan["analysis"] = analyze(rows, plan["arm"], plan["sourceRunID"], plan["frames"],
-                               plan["explicitPlaybackState"])
+                               plan["explicitPlaybackState"], plan["roundTrip"])
     try:
         plan["serviceObservations"] = collect(simctl, device, plan)
     except (OSError, ValueError, IndexError, TypeError, KeyError, subprocess.SubprocessError) as error:
@@ -148,9 +158,14 @@ def main(argv=None):
     parser.add_argument("--trace-progress", action="store_true")
     parser.add_argument("--explicit-playback-state", action="store_true",
                         help="Opt in to one Simulator-only playback state assignment at Play")
-    parser.add_argument("--sparse-frames", action="store_true", help="Use three requested frames on each side")
+    schedule = parser.add_mutually_exclusive_group()
+    schedule.add_argument("--sparse-frames", action="store_true", help="Use three requested frames on each side")
+    schedule.add_argument("--round-trip", action="store_true",
+                          help="Open the other host and return during one uninterrupted baseline")
     parser.add_argument("--execute", action="store_true")
     args = parser.parse_args(argv)
+    if args.round_trip and args.arm != "baseline":
+        parser.error("--round-trip requires --arm baseline")
     os.umask(0o077)
     try:
         out = new_output(args.output)
@@ -158,13 +173,18 @@ def main(argv=None):
         parser.error(str(error))
     trace = ["--trace-progress"] if args.trace_progress else []
     state = ["--explicit-playback-state"] if args.explicit_playback_state else []
+    primary = HOSTS[args.host]
+    other = HOSTS["system" if args.host == "bare" else "bare"]
+    targets = SPARSE_TIMES if args.sparse_frames else TIMES
+    limit = "96" if args.round_trip else "65"
     plan = {
         "executeRequested": args.execute, "simulator": args.simulator, "sourceBundle": BUNDLE,
-        "hostBundle": HOSTS[args.host], "arm": args.arm, "createdUTC": datetime.now(timezone.utc).isoformat(),
+        "hostBundle": primary, "arm": args.arm, "createdUTC": datetime.now(timezone.utc).isoformat(),
         "explicitPlaybackState": args.explicit_playback_state,
-        "sourceFlags": ["--autoplay", "--progress-arm", args.arm, "--playback-limit-seconds", "65", *trace, *state],
-        "hostFlags": trace if args.host == "bare" else [],
-        "targets": SPARSE_TIMES if args.sparse_frames else TIMES, "frames": [],
+        "sourceFlags": ["--autoplay", "--progress-arm", args.arm, "--playback-limit-seconds", limit, *trace, *state],
+        "hostFlags": trace if args.host == "bare" or args.round_trip else [],
+        "roundTrip": [primary, other, primary] if args.round_trip else None,
+        "targets": ROUND_TRIP_TIMES if args.round_trip else targets, "frames": [],
         "nativeProgressResult": "requires_independent_title_transport_and_ring_review",
     }
 

@@ -105,12 +105,15 @@ def check_samples(rows, publications):
     return beats, cut
 
 
-def check_frames(frames, beats, cut_unix):
+def check_frames(frames, beats, cut_unix, round_trip=None):
     """Bracket the entire screenshot request using measured heartbeats. No interpolated positions."""
-    windows = {"before": [], "after": []}
+    windows = {"before": [], "after": []} if not round_trip else {"first": [], "other": [], "return": []}
+    if round_trip:
+        require(len(round_trip) == 3 and round_trip[0] == round_trip[2] != round_trip[1],
+                "Expected one alternate host followed by a return")
     brackets = []
     last = 0
-    for frame in frames:
+    for index, frame in enumerate(frames):
         begin, end = frame["startedUnix"], frame["endedUnix"]
         require(number(begin) and number(end) and last < begin <= end and end - begin <= 3,
                 "Invalid, slow or overlapping screenshot interval")
@@ -120,19 +123,26 @@ def check_frames(frames, beats, cut_unix):
         require(left and right and begin - left["timestampUnix"] <= MAX_GAP
                 and right["timestampUnix"] - end <= MAX_GAP, "Stale or missing player bracket")
         require(left["metadataPublishCount"] == right["metadataPublishCount"], "Frame bracket crosses a publication")
-        side = "before" if end < cut_unix else "after"
-        require(side == "before" or begin > cut_unix, "Screenshot straddles the comparison boundary")
+        if round_trip:
+            leg = index // 3
+            require(leg < 3 and frame["hostBundle"] == round_trip[leg],
+                    "Unexpected host or missing round-trip frames")
+            side = ("first", "other", "return")[leg]
+        else:
+            side = "before" if end < cut_unix else "after"
+            require(side == "before" or begin > cut_unix, "Screenshot straddles the comparison boundary")
         windows[side].append(frame)
         brackets.append({"file": frame["file"], "window": side,
                          "firstPosition": left["playerCurrentTime"], "lastPosition": right["playerCurrentTime"],
                          "firstSequence": left["eventSequence"], "lastSequence": right["eventSequence"]})
     for side, window in windows.items():
-        require(window and window[-1]["startedUnix"] - window[0]["endedUnix"] >= 20,
-                f"Need 20 seconds of bracketed frames {side} the boundary")
+        require(window and (not round_trip or len(window) == 3)
+                and window[-1]["startedUnix"] - window[0]["endedUnix"] >= 20,
+                f"Need 20 seconds of bracketed frames in the {side} window")
     return brackets
 
 
-def analyze(rows, arm, run_id, frames=None, explicit_state=None):
+def analyze(rows, arm, run_id, frames=None, explicit_state=None, round_trip=None):
     result = {"playerGatePassed": False, "frameTimingPassed": None if frames is None else False,
               "errors": [], "nativeProgressVerified": False}
     try:
@@ -156,7 +166,8 @@ def analyze(rows, arm, run_id, frames=None, explicit_state=None):
                       maximumHeartbeatErrorMs=1000 * error, boundaryUnix=cut_unix,
                       boundaryUptime=cut, publications=[{k: r[k] for k in ANCHOR} for r in publications])
         if frames is not None:
-            result["brackets"] = check_frames(frames, beats, cut_unix)
+            require(not round_trip or arm == "baseline", "Round trip requires one uninterrupted baseline")
+            result["brackets"] = check_frames(frames, beats, cut_unix, round_trip)
             result["frameTimingPassed"] = True
     except (ValueError, KeyError, TypeError, IndexError, OverflowError) as error:
         result["errors"].append(str(error))
@@ -176,7 +187,7 @@ def main(argv=None):
             require(not args.run_id and not args.arm, "The manifest supplies the run ID and arm")
             plan = json.loads(args.manifest.read_text())
             result = analyze(rows, plan["arm"], plan["sourceRunID"], plan["frames"],
-                             plan.get("explicitPlaybackState"))
+                             plan.get("explicitPlaybackState"), plan.get("roundTrip"))
         else:
             require(args.run_id and args.arm, "Provide a manifest or both --run-id and --arm")
             indices = [i for i, r in enumerate(rows) if r.get("runID") == args.run_id]

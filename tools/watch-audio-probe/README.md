@@ -131,9 +131,23 @@ is compiled out of the device app. Apple lists [playbackState](https://developer
 as available on watchOS but describes its effect only for macOS. Recheck
 actual behavior on every runtime. No production app uses this control.
 
+To hold the actual source process, item, playback and output constant,
+run a separate baseline with three visits. This example opens standalone
+Now Playing, then the bare view, then standalone again. Start with
+`--host bare` for the reverse order. Each visit requests three frames over
+23 seconds. Check the requested host visually at every visit. Any extra
+metadata publication, seek, route change or incomplete window invalidates
+the comparison.
+
+```sh
+python3 tools/watch-audio-probe/observe.py --simulator "$WATCH_SIMULATOR_UUID" \
+    --host system --arm baseline --round-trip --explicit-playback-state \
+    --output work/ring-round-trip-new --execute
+```
+
 The runner verifies the installed 180-second zero PCM and booted Watch
 before launching a fresh silent source. It opens the bare probe or Apple’s
-standalone app, records 12 PNGs from +4 to +58 seconds, then terminates
+standalone app, records 12 PNGs from +4 to +58 seconds by default, then terminates
 only the source. It never boots, installs or contacts hardware. For a
 lower capture load use `--sparse-frames` to request six frames at +4,
 +14, +27, +33, +43 and +58 seconds. Record this choice before the trial.

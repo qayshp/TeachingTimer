@@ -18,7 +18,7 @@ with patch.object(sys, "path", [str(PROBES), *sys.path]):
     import progress_log
 
 
-def journal(arm="baseline"):
+def journal(arm="baseline", seconds=60):
     rows = []
     anchor = {}
 
@@ -33,7 +33,7 @@ def journal(arm="baseline"):
                          routeGeneration=1, **anchor))
 
     append("launch_play", 0, 0)
-    for t in range(1, 61):
+    for t in range(1, seconds + 1):
         append("heartbeat", t, t + 90 if arm == "seek" and t > 30 else t)
         if t == 30 and arm != "baseline":
             append(analysis.ACTIONS[arm], 30.01, 120 if arm == "seek" else 30)
@@ -196,6 +196,27 @@ class ObserverTests(unittest.TestCase):
         self.assertTrue(analysis.analyze(journal("seek"), "seek", "one", captures)["frameTimingPassed"])
         captures[1]["endedUnix"] += 2
         self.assertFalse(analysis.analyze(journal("seek"), "seek", "one", captures)["frameTimingPassed"])
+
+    def test_round_trip_requires_three_complete_windows_and_one_run(self):
+        self.assertEqual(self.invoke("--host", "system", "--round-trip"), 0)
+        plan = json.loads((self.output / "manifest.json").read_text())
+        hosts = plan["roundTrip"]
+        self.assertEqual(hosts, [observe.HOSTS[key] for key in ("system", "bare", "system")])
+        shots = [dict(file=f"{i}.png", hostBundle=hosts[i // 3], startedUnix=1000 + t, endedUnix=1001 + t)
+                 for i, t in enumerate(plan["targets"])]
+        rows = journal(seconds=91)
+        self.assertTrue(analysis.analyze(rows, "baseline", "one", shots, round_trip=hosts)["frameTimingPassed"])
+        for invalid in (shots[:-1], shots[:2] + shots[3:], list(reversed(shots))):
+            self.assertFalse(analysis.analyze(rows, "baseline", "one", invalid, round_trip=hosts)["frameTimingPassed"])
+        shots[4]["hostBundle"] = hosts[0]
+        self.assertFalse(analysis.analyze(rows, "baseline", "one", shots, round_trip=hosts)["frameTimingPassed"])
+
+    def test_round_trip_rejects_intervention_before_launch(self):
+        with patch.object(observe, "simctl") as simctl, contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                self.invoke("--execute", "--arm", "single", "--round-trip")
+            simctl.assert_not_called()
+        self.assertFalse(self.output.exists())
 
     def test_reject_output_reuse_outside_work_and_symlinks(self):
         self.output.mkdir()
