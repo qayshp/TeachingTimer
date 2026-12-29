@@ -33,6 +33,18 @@ agreed with the independently advancing player. This narrows the failure
 to the presentation path under these conditions. It cannot identify the
 component responsible.
 
+### Reverse the order
+
+A separate run on the same build 4 source executable began in the
+embedded host. Its first three frames showed 5°, 5° and 5°. Standalone
+then showed 73°, 92° and 118°. The original embedded process returned
+at +58.38 s and showed 5°, 5° and 5° through the final capture at +89 s.
+The system clock changed between visits, yet all six embedded frames
+matched in every sampled ring pixel. The last capture was bracketed by
+actual player positions of 88.98 s and 89.98 s. Foregrounding that process
+did not refresh the arc. A process ID cannot establish identity of the
+underlying SwiftUI view.
+
 ## Check the transport before judging progress
 
 In all six build 3 comparisons (baseline, single update and seek in each
@@ -169,6 +181,7 @@ without `--explicit-playback-state` and once with it. Keep the latter
 option for the three visits, queue update, [forward and backward seeks](README.md#vary-the-seek-distance)
 and [deferred Play](README.md#start-playback-with-the-host-already-open).
 For the three visits, use `--host system --arm baseline --round-trip`.
+Repeat with `--host bare` to reverse the order.
 For the other two-host trials use `--sparse-frames` except with
 `--late-entry` or `--defer-play`, which select their own schedule.
 
@@ -188,14 +201,23 @@ Missing bright pixels do not establish an exact zero. Service messages
 correlate to source PID and time, and can include an inactive client.
 They cannot prove which view was visible.
 
-Only runs with a continuous source, steady sampled route, expected
-publications, bracketed screenshots and successful cleanup count here.
-The timing gate rejects screenshot commands longer than three seconds,
-captures spanning the intervention and short observation windows. Several
-attempts failed those checks and were repeated in fresh directories. Each
-accepted comparison provides at least 20 seconds of observations on each
+### Capture quality
+
+Across 37 distinct capture attempts including pilots, 23 met the source,
+timing and cleanup checks. They supplied 172 playback frames and 1,433
+heartbeats with a maximum absolute error of 24.91 ms against their
+respective source anchors. Twelve attempts had a screenshot command over
+three seconds, one crossed the comparison boundary and one timed out
+during preparation. Repeats used new directories. These counts describe
+capture quality across different experiments. They cannot estimate how
+often a user would encounter a stall.
+
+Accepted runs required continuous playback, steady sampled output,
+expected publications, bracketed screenshots and successful cleanup.
+Each comparison provided at least 20 seconds of observations on each
 side except for the explicitly shorter pre-seek window at late entry.
-Keep screenshots, journals and log excerpts private.
+The signpost smoke test is separate. Keep screenshots, journals and log
+excerpts private.
 
 On hardware, first require a visibly advancing standalone reference with
 the correct item and Pause. Compare the embedded view on the same source
