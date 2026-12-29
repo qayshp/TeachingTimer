@@ -86,11 +86,35 @@ class SongBridgeAnalysis(unittest.TestCase):
         output = subprocess.run(command, text=True, capture_output=True, check=True, timeout=10)
         both, last = json.loads(output.stdout)["requestWindows"]
         self.assertEqual(both["matchedEstimates"], {"music": {"background": 1}})
+        self.assertEqual(both["firstMatchedEstimate"], {
+            "sequence": 3, "source": "music", "phonePhase": "background",
+            "fromOpeningSendMs": 1100, "fromOpeningReplyMs": 1000,
+        })
+        self.assertIsNone(last["firstMatchedEstimate"])
         self.assertEqual(last["decodedReplyReasons"], {"steady": 1})
         self.assertEqual(last["matchingReplies"], 1)
         self.assertEqual(last["matchedEstimates"], {})
         self.assertNotIn(LAUNCH, output.stdout)
         self.assertEqual(self.gate("--window", "1", "3").returncode, 2)
+
+    def test_window_times_recovery_from_ended_on_the_watch_clock(self):
+        watch, phone = music_trial()
+        watch[3].update(source="music", reason="ended")
+        phone[2]["source"] = "music"
+        for row in phone:
+            row["time"] += 3600
+            row["wall"] += 1800
+        self.write(watch, phone)
+        window = analysis.analyze(self.watch, self.phone, windows=[(1, 3)])["requestWindows"][0]
+        self.assertEqual(window["firstMatchedEstimate"]["fromOpeningSendMs"], 2100)
+        self.assertEqual(window["firstMatchedEstimate"]["fromOpeningReplyMs"], 2000)
+
+    def test_unmatched_opening_reply_cannot_time_a_later_estimate(self):
+        watch, phone = music_trial()
+        self.write(watch, [row for row in phone if row.get("sequence") != 1])
+        window = analysis.analyze(self.watch, self.phone, windows=[(1, 3)])["requestWindows"][0]
+        self.assertEqual(window["firstMatchedEstimate"]["fromOpeningSendMs"], 2100)
+        self.assertIsNone(window["firstMatchedEstimate"]["fromOpeningReplyMs"])
 
     def test_window_distinguishes_answer_callback_and_timeout(self):
         watch, phone = music_trial()
@@ -104,6 +128,7 @@ class SongBridgeAnalysis(unittest.TestCase):
         self.assertEqual(data["timeouts"], 1)
         self.assertEqual(data["sendsWithoutCallback"], 1)
         self.assertEqual(data["matchedEstimates"], {})
+        self.assertIsNone(data["firstMatchedEstimate"])
 
     def test_window_rejects_missing_sequences_and_unpaired_inputs(self):
         watch, phone = music_trial()

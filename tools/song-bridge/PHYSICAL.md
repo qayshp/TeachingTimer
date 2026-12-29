@@ -170,8 +170,27 @@ choose the ranges from independent observations and retain the full logs.
 
 ```sh
 python3 tools/song-bridge/analyze.py --watch "$watchLog" --phone "$phoneLog" \
-  --window 1 89 --window 90 160 --window 185 225 --window 248 292
+  --window 1 89 --window 90 160 --window 185 225 --window 248 292 --window 279 292
 ```
+
+**How long until a usable estimate?** Each window's `firstMatchedEstimate`
+uses only the Watch's monotonic times. It is null if no pair qualifies.
+`fromOpeningSendMs` starts at the first send in that range.
+`fromOpeningReplyMs` starts at its reply, or is null without a matching
+phone answer and Watch reply for that first request.
+
+- Requests 248–292 start at the first send after reopening. The first
+  matched estimate was 250, **2.316 s** from that send. This excludes
+  any time it took to open the app or connect before sending.
+- The overlapping 279–292 range starts at the request whose Watch reply
+  said Ended. The next matched estimate was 283, **5.275 s** after that
+  reply. The captures show about six seconds between those displays.
+  Keep the timing of the model, the pixels and audible playback separate.
+
+For another run, choose the opening sequence from its own journal. Avoid
+summing overlapping ranges. These fields include any idle time inside the
+range. Neither a background phase nor the word Ended proves a lock or an
+actual song boundary.
 
 Two attempts to copy a growing Watch journal failed with file transfer
 errors (7000 / 11001). Later copies after polling stopped succeeded.

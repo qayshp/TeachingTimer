@@ -282,9 +282,8 @@ def session(rows):
     }
 
 
-def matched_estimates(replies, sent, matched):
+def estimate_rows(replies, sent, matched):
     """Require both inputs to an estimate in one phone phase, backed by the two journals."""
-    by_source = {}
     for number in sorted(matched):
         if number - 1 not in matched:
             continue
@@ -294,8 +293,32 @@ def matched_estimates(replies, sent, matched):
                 and previous["reason"] in {"waiting", "changed", "steady"}
                 and previous["source"] == current["source"] and previous["peerPhase"] == current["peerPhase"]
                 and 0 < elapsed < AGE_LIMIT and matched[number] > matched[number - 1]):
-            by_source.setdefault(current["source"], Counter())[current["peerPhase"]] += 1
+            yield current
+
+
+def estimate_counts(rows):
+    by_source = {}
+    for row in rows:
+        by_source.setdefault(row["source"], Counter())[row["peerPhase"]] += 1
     return by_source
+
+
+def first_estimate(rows, opening_send, opening_reply):
+    """Measure on the Watch clock. Never convert a missing reference to zero delay."""
+    if not rows:
+        return None
+    row = rows[0]
+
+    def elapsed_ms(reference):
+        ms = (row["time"] - reference["time"]) * 1000
+        require(math.isfinite(ms) and ms >= 0)
+        return round(ms, 2)
+
+    return {
+        "sequence": row["sequence"], "source": row["source"], "phonePhase": row["peerPhase"],
+        "fromOpeningSendMs": elapsed_ms(opening_send),
+        "fromOpeningReplyMs": elapsed_ms(opening_reply) if opening_reply else None,
+    }
 
 
 def retirement_kind(row):
@@ -337,6 +360,7 @@ def request_window(first, last, sent, replies, matched, timed_out, callbacks, ca
     counts = Counter(row["sequence"] for row in answers)
     decoded = [replies[n] for n in tokens if n in replies]
     paired = {n: matched[n] for n in tokens if n in matched}
+    estimates = list(estimate_rows(replies, sent, paired))
     return {
         "first": first, "last": last, "sends": len(tokens),
         "uniquePhoneAnswers": sum(count == 1 for count in counts.values()),
@@ -348,7 +372,8 @@ def request_window(first, last, sent, replies, matched, timed_out, callbacks, ca
         "decodedReplyReasons": Counter(row["reason"] for row in decoded),
         "matchingReplies": len(paired),
         # Require both samples inside this window even if the first reply was steady.
-        "matchedEstimates": matched_estimates(replies, sent, paired),
+        "matchedEstimates": estimate_counts(estimates),
+        "firstMatchedEstimate": first_estimate(estimates, sent[first], replies[first] if first in paired else None),
     }
 
 
@@ -462,7 +487,7 @@ def analyze(watch_path, phone_path=None, simulator_clock=False, allow_legacy=Fal
             counts, matched, sent, timed_out, callbacks, test)
     result.update({
         "phone": session(phone), "answers": len(answers), "matchingRepliesByPhase": matches,
-        "matchedEstimates": {} if legacy else matched_estimates(replies, sent, matched),
+        "matchedEstimates": {} if legacy else estimate_counts(estimate_rows(replies, sent, matched)),
         "unmatchedReplies": len(replies) - sum(matches.values()),
         "unmatchedAnswers": len(answers) - sum(matches.values()),
         "foregroundVolumeByRoute": Counter(row["route"] for row in phone if row["kind"] == "volume"),

@@ -385,8 +385,10 @@ Use [`--window FIRST LAST`](PHYSICAL.md#recheck-the-two-intervals) to
 compare inclusive ranges in one complete v2 pair. Repeat the option for
 several ranges. Every sequence in a range must be an ordinary send.
 Duplicate answers are counted separately and cannot certify delivery.
-An estimate requires both observations in range. The rest of the report
-still covers the whole launch. Run the whole-launch gates separately.
+An estimate requires both observations in range. For time to the first
+usable estimate, start at the first send after return or the request with
+an Ended reply. A missing estimate has no latency value. The rest of the
+report covers the whole launch. Run the whole-launch gates separately.
 Never infer phone lock from a background response.
 
 Only use `--simulator-clock` with same-host Simulator captures. It attributes
