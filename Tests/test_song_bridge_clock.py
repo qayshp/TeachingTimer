@@ -31,10 +31,11 @@ class SongClockChecks(unittest.TestCase):
                 (Path(output) / role).write_text("".join(json.dumps(row) + "\n" for row in rows))
             summary = subprocess.check_output([
                 sys.executable, PROBE / "analyze.py", "--watch", "watch", "--phone", "phone",
-                "--require-both-phases",
+                "--require-estimates", "music",
             ], cwd=output, timeout=10, text=True)
             self.assertNotIn(pair["watch"][0]["launch"], summary)
             result = json.loads(summary)
-            self.assertEqual(result["matchingRepliesByPhase"], {"active": 1, "background": 2})
-            self.assertEqual(result["estimatePhases"], {"background": 1})
+            self.assertEqual(result["matchingRepliesByPhase"], {"active": 2, "background": 2})
+            self.assertEqual(result["estimatePhases"], {"active": 1, "background": 1})
+            self.assertEqual(result["matchedEstimates"], {"music": {"active": 1, "background": 1}})
             self.assertEqual(result["silentEstimates"], 0)

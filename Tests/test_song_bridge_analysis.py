@@ -93,6 +93,44 @@ class SongBridgeAnalysis(unittest.TestCase):
         self.assertEqual(result["finalTenEstimates"], 1)
         self.assertEqual(self.gate().returncode, 0)
 
+    def test_contact_cannot_substitute_for_two_matched_readings_in_each_phase(self):
+        watch, phone = trial()
+        self.write(watch, phone)
+        self.assertEqual(self.gate().returncode, 0)
+        result = self.gate("--require-estimates", "silent")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(json.loads(result.stdout)["matchedEstimates"], {})
+        for source in ("silent", "music"):
+            watch, phone = [event("starting")], [event("starting")]
+            for i, phase in enumerate(["active", "active", "background", "background"], 1):
+                sample = dict(source=source, status="playing", sequence=i)
+                phone.append(event("answer", i + .04, phase, **sample))
+                fields = dict(reason="waiting")
+                if i % 2 == 0:
+                    fields = dict(reason="steady", age=.1)
+                    if source == "silent":
+                        fields.update(seconds=9, lastTen=True)
+                watch.extend([event("send", i, sequence=i),
+                              event("reply", i + .1, peerPhase=phase, roundTrip=.1, **sample, **fields)])
+            self.write(watch, phone)
+            result = self.gate("--require-estimates", source)
+            self.assertEqual(result.returncode, 0)
+            report = json.loads(result.stdout)
+            self.assertEqual(report["matchedEstimates"], {source: {"active": 1, "background": 1}})
+            self.assertEqual(report["replyStatusesByPhase"]["background"]["playing"], 2)
+            self.assertEqual(report["decodedReplySpacing"]["maximumMs"], 1000)
+            other = "silent" if source == "music" else "music"
+            self.assertEqual(self.gate("--require-estimates", other).returncode, 1)
+            # Lose the first phone answer, duplicate it, or let the first reading expire.
+            for partial in (phone[:1] + phone[2:], phone[:1] + phone[1:2] + phone[1:]):
+                self.write(watch, partial)
+                self.assertEqual(self.gate().returncode, 0)
+                self.assertEqual(self.gate("--require-estimates", source).returncode, 1)
+            watch[1].update(time=.1)
+            watch[2].update(time=.2)
+            self.write(watch, phone)
+            self.assertEqual(self.gate("--require-estimates", source).returncode, 1)
+
     def test_foreground_only_volume_and_reachable_error(self):
         watch, phone = trial()
         for index in (3, 5):

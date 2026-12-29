@@ -128,7 +128,7 @@ private enum ClockChecks {
         var watch = [Event(kind: "starting", launch: state.launch, time: 0, wall: 100, phase: .inactive)]
         var phone = [Event(kind: "starting", time: 0, wall: 500, phase: .inactive)]
         let encoder = JSONEncoder()
-        for (i, phase) in [Stage.active, .background, .background].enumerated() {
+        for (i, phase) in [Stage.active, .active, .background, .background].enumerated() {
             let now = Double(i + 1)
             let request = state.begin(at: now)!
             watch.append(Event(kind: "send", launch: state.launch, sequence: request.sequence,

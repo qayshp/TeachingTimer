@@ -212,6 +212,58 @@ This run establishes a failure path. It cannot establish working Watch delivery,
 player accuracy, physical route behavior, a locked-phone response or battery
 cost. No music, permission request or physical test was involved in this run.
 
+At `158132b` the version 2 pair repeated the passive trial. The Watch
+was reachable, the phone logged no activation and all 34 requests failed
+with 7018. Nineteen sends fell in active, three in inactive and 12 in
+background intervals. There were 21 foreground route samples and no timing
+estimates. Both phone-only checks passed. In a separate Watch-only delayed
+preview, the deadline fired at 803 ms, the callback at 2.115 s stayed retired,
+then the journal recorded a waiting reading before the estimate returned.
+The frames showed ~0:13, no number during timeout, amber ~0:08 and an empty
+ended state. The waiting step here is journal evidence. The local test
+produced 11 estimates, nine highlighted. Both Simulators shut down after use.
+
+## Physical silent comparison
+
+December 29, 2026 · Watch SE 3 40 mm, watchOS 27.2.1 · iOS 27.3.
+The separate signed probe at `dafc10a` ran a 45-second stopwatch.
+This source generated neither music nor audio. The phone app was initially
+open and went to the background when another app came to the front.
+It recorded 89 answers. The Watch sent 89 requests and decoded 86 replies.
+Its logs group replies by the phase returned by the **phone**.
+
+| Phone phase | Stopwatch advancing | Stopwatch ended | Estimates at reply |
+| --- | ---: | ---: | ---: |
+| Active | 17 | 0 | 16 |
+| Inactive | 1 | 0 | 1 |
+| Background | 21 | 47 | 20 |
+
+Of 37 estimates, nine were in the final ten seconds. Captured frames
+showed the amber cue near five seconds and cleared at the end. Median
+round trip for the 86 replies was 117.5 ms, p95 254.14 ms, max 508.8 ms.
+Those numbers exclude three consecutive timeouts after the stopwatch ended.
+The three callbacks were retired. The longest gap between decoded replies
+was 4.04 s, including the polling interval. We did not identify its cause.
+The 68 background replies are evidence of brief background communication
+under these conditions. They are **not** 68 live timing estimates.
+
+The original journals have no shared launch token. All 86 decoded replies
+have unique candidates in the phone log by sequence, source, status and
+phase. The stricter version 2 analyzer keeps them **unverified**. Recheck
+with `--allow-legacy`. No claim about locked or suspended execution, a
+cold wake, Apple Music accuracy, battery cost or class-length delivery.
+This was the older model, before the separate deadline, single-send guard
+and end-time bounds. Version 2 compiled for unsigned devices. Its real
+transport test remains open.
+
+In that foreground test the phone took 21 read-only speaker samples at
+zero. In a separate paused test, an AirPlay target was selected in the
+player while the probe reported speaker at zero. A passive session may
+describe a different route or a stale value. We did not establish whether
+the route persisted or what the receiver applied. Compare each output
+while it is actually playing, independently verify the route and level,
+and leave the observation out of the song estimate.
+
 ## Reproduce and analyze
 
 Use live identifiers from `xcrun simctl list runtimes`, `xcrun simctl list devices available`
@@ -263,7 +315,22 @@ screenshots separately. Use only `--watch` for a Watch-only summary.
 
 With `--require-both-phases` the command exits 1 unless both active and background
 answers have matching decoded replies. That tests transport. Check the latency
-and estimate counts separately. Exit 2 means the inputs could not be verified.
+and estimate counts separately. `decodedReplySpacing` measures consecutive
+Watch log times including the poll interval, pauses in testing and any missed
+replies. `replyStatusesByPhase` separates ended or unavailable replies from
+playing replies. Exit 2 means the inputs could not be verified.
+
+For a stronger test, use `--require-estimates silent` on the paired
+stopwatch journals or `--require-estimates music` on an authorized Apple
+Music run. These checks require at least one estimate for the selected
+source in each of active and background. Both readings for each estimate
+must have unique phone matches in order, consecutive request numbers,
+the same source and phase, and a Watch log span under 1.8 seconds.
+They check the recorded model result. They cannot check actual screen
+time, independent song position or continuous availability. No raw song
+position or identifier is included. An unmatched or legacy pair cannot
+pass. A successful contact-only check may still fail this test.
+
 Only use `--simulator-clock` with same-host Simulator captures. It attributes
 send attempts using the latest phone scene transition at the Watch's wall
 timestamp. The two independent journals may stop at different times. Avoid

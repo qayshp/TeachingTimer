@@ -252,6 +252,22 @@ def session(rows):
     }
 
 
+def matched_estimates(replies, sent, matched):
+    """Require both inputs to an estimate in one phone phase, backed by the two journals."""
+    by_source = {}
+    for number in sorted(matched):
+        if number - 1 not in matched:
+            continue
+        current, previous = replies[number], replies[number - 1]
+        elapsed = current["time"] - sent[number - 1]["time"]
+        if ("age" in current and previous["status"] == "playing"
+                and previous["reason"] in {"waiting", "changed", "steady"}
+                and previous["source"] == current["source"] and previous["peerPhase"] == current["peerPhase"]
+                and 0 < elapsed < AGE_LIMIT and matched[number] > matched[number - 1]):
+            by_source.setdefault(current["source"], Counter())[current["peerPhase"]] += 1
+    return by_source
+
+
 def analyze(watch_path, phone_path=None, simulator_clock=False, allow_legacy=False):
     watch = load(watch_path, "watch", allow_legacy)
     check_order(watch)
@@ -279,6 +295,7 @@ def analyze(watch_path, phone_path=None, simulator_clock=False, allow_legacy=Fal
     retired = [row for row in watch if row["kind"] == "retired"]
     replies = {row["sequence"]: row for row in watch if row["kind"] == "reply" and row["reason"] != "invalid"}
     failures = Counter(str(row["code"]) for row in watch if row["kind"] == "failure")
+    decoded_at = [row["time"] for row in replies.values()]
 
     result.update({
         "watch": session(watch), "sends": len(sent), "failureCodes": failures,
@@ -291,6 +308,11 @@ def analyze(watch_path, phone_path=None, simulator_clock=False, allow_legacy=Fal
         "replyPhases": Counter(row["peerPhase"] for row in replies.values()),
         "estimatePhases": Counter(row["peerPhase"] for row in replies.values() if "age" in row),
         "replyRoundTrip": summary(row["roundTrip"] for row in replies.values()),
+        "decodedReplySpacing": summary(b - a for a, b in zip(decoded_at, decoded_at[1:])),
+        "replyStatusesByPhase": {
+            phase: Counter(row["status"] for row in replies.values() if row["peerPhase"] == phase)
+            for phase in sorted({r["peerPhase"] for r in replies.values()})
+        },
         "estimateAgeAtReply": summary(row["age"] for row in replies.values() if "age" in row),
     })
     if phone_path is None:
@@ -301,7 +323,7 @@ def analyze(watch_path, phone_path=None, simulator_clock=False, allow_legacy=Fal
     require(watch[0].get("version") == phone[0].get("version"))
     answers = [row for row in phone if row["kind"] == "answer"]
     candidates = [row for row in answers if row.get("launch") == launch]
-    matches = Counter()
+    matches, matched = Counter(), {}
     counts = Counter(row["sequence"] for row in candidates)
     for row in candidates:
         token = row["sequence"]
@@ -309,6 +331,7 @@ def analyze(watch_path, phone_path=None, simulator_clock=False, allow_legacy=Fal
         if (reply and counts[token] == 1 and reply["source"] == row["source"]
                 and reply["status"] == row["status"] and reply["peerPhase"] == row["phase"]):
             matches[row["phase"]] += 1
+            matched[token] = row["time"]
     if legacy:
         result["unverifiedCandidatesByPhase"] = matches
         result["legacySteadyWithoutEstimate"] = sum(
@@ -319,6 +342,7 @@ def analyze(watch_path, phone_path=None, simulator_clock=False, allow_legacy=Fal
         result["otherLaunchAnswers"] = len(answers) - len(candidates)
     result.update({
         "phone": session(phone), "answers": len(answers), "matchingRepliesByPhase": matches,
+        "matchedEstimates": {} if legacy else matched_estimates(replies, sent, matched),
         "unmatchedReplies": len(replies) - sum(matches.values()),
         "unmatchedAnswers": len(answers) - sum(matches.values()),
         "foregroundVolumeByRoute": Counter(row["route"] for row in phone if row["kind"] == "volume"),
@@ -346,6 +370,8 @@ def main():
                         help="Attribute send attempts using same-host simulator wall times.")
     parser.add_argument("--require-both-phases", action="store_true",
                         help="Fail unless matching answers and replies exist in active and background phases.")
+    parser.add_argument("--require-estimates", choices=("music", "silent"),
+                        help="Require a matched two-reading estimate for this source in each phone phase.")
     args = parser.parse_args()
     try:
         response = analyze(args.watch, args.phone, args.simulator_clock, args.allow_legacy)
@@ -354,8 +380,9 @@ def main():
               "Unversioned captures require --allow-legacy.", file=sys.stderr)
         return 2
     print(json.dumps(response, sort_keys=True, indent=2))
-    if args.require_both_phases:
-        matches = response.get("matchingRepliesByPhase", {})
+    if args.require_both_phases or args.require_estimates:
+        matches = (response.get("matchedEstimates", {}).get(args.require_estimates, {})
+                   if args.require_estimates else response.get("matchingRepliesByPhase", {}))
         if not all(matches.get(phase, 0) for phase in ("active", "background")):
             return 1
     return 0
