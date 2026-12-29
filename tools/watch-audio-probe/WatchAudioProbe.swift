@@ -43,6 +43,11 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
     private var routeGeneration = 0
     private var playbackRoute: Int?
     private var sequence = 0
+    #if targetEnvironment(simulator)
+    private let explicitState = ProcessInfo.processInfo.arguments.contains("--explicit-playback-state")
+    private var lastWrittenState: MPNowPlayingPlaybackState?
+    private var stateWriteCount = 0
+    #endif
     private var player: AVAudioPlayer?
     private var heartbeat: Timer?
     private var deadline: TimeInterval?
@@ -196,6 +201,19 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
             MPMediaItemPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
             MPNowPlayingInfoPropertyExternalContentIdentifier: trackID
         ]
+        #if targetEnvironment(simulator)
+        // Apple's documentation limits this to macOS. This opt-in Simulator
+        // comparison tests observed behavior and makes no hardware assumption.
+        // Never add a state write to the single update or the positive control.
+        if explicitState, event != "scheduled_republish", event != "scheduled_seek" {
+            let state: MPNowPlayingPlaybackState = rate == 1 ? .playing : .paused
+            if lastWrittenState != state {
+                MPNowPlayingInfoCenter.default().playbackState = state
+                lastWrittenState = state
+                stateWriteCount += 1
+            }
+        }
+        #endif
         metadata = [
             "lastMetadataPosition": elapsed, "lastMetadataRate": rate, "duration": duration,
             "lastMetadataUptime": uptime, "lastMetadataTimestampUnix": timestamp,
@@ -297,6 +315,13 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
             "route": outputs.map { $0.portType.rawValue },
             "routeGeneration": routeGeneration
         ]
+        #if targetEnvironment(simulator)
+        row["explicitPlaybackState"] = explicitState
+        row["playbackStateWriteCount"] = stateWriteCount
+        if explicitState, stateWriteCount > 0 {
+            row["reportedPlayingState"] = MPNowPlayingInfoCenter.default().playbackState == .playing
+        }
+        #endif
         row.merge(metadata) { _, replacement in replacement }
         row.merge(extra) { _, replacement in replacement }
         do {

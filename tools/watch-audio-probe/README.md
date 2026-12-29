@@ -7,7 +7,7 @@ Now Playing with the separate [bare Now Playing view](../now-playing-progress-pr
 while both observe the same uninterrupted, Watch-local playback.
 
 The December 2, 2026 physical measurements used an earlier build-2 prototype
-of this fixture in its legacy, transitions-only mode. Build 3 preserves
+of this fixture in its legacy, transitions-only mode. Builds 3 and 4 preserve
 that default playback and publication path. It prepares the player after
 activation and publishes on transitions and seeks. The one-second heartbeat
 records actual player time separately from metadata. The fixture has no
@@ -119,6 +119,17 @@ for arm in baseline single seek; do
     done
 done
 ```
+
+For the second comparison, add `--explicit-playback-state --sparse-frames`
+to each `observe.py` command and change the output root. This is a
+**Simulator-only diagnostic** in build 4. The source explicitly assigns
+`MPNowPlayingInfoCenter.default().playbackState = .playing` just after
+publishing at Play. It makes **no state assignment** on the scheduled
+republish or seek. Check `playbackStateWriteCount` stays at 1. Without
+the flag the Simulator fixture makes no such assignment. The state code
+is compiled out of the device app. Apple lists [playbackState](https://developer.apple.com/documentation/mediaplayer/mpnowplayinginfocenter/playbackstate)
+as available on watchOS but describes its effect only for macOS. Recheck
+actual behavior on every runtime. No production app uses this control.
 
 The runner verifies the installed 180-second zero PCM and booted Watch
 before launching a fresh silent source. It opens the bare probe or Apple’s

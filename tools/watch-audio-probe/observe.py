@@ -64,8 +64,8 @@ def preflight(device, plan):
         raise ValueError("Booted runtime no longer available")
     plan.update(runtime=runtime_id, runtimeBuild=runtime["buildversion"], model=watch["deviceTypeIdentifier"],
                 source=app_details(device, BUNDLE), host=app_details(device, plan["hostBundle"]))
-    if plan["source"]["build"] != "3":
-        raise ValueError("Install the build 3 silent fixture with progress-arm support")
+    if plan["source"]["build"] != "4":
+        raise ValueError("Install the build 4 silent fixture with Simulator state controls")
     data = Path(simctl("get_app_container", device, BUNDLE, "data"))
     return data / "Documents/WatchAudioProbe.jsonl"
 
@@ -99,7 +99,8 @@ def capture(device, out, plan, save):
         rows = wait_for(journal, offset, lambda rs: any(r["event"] == "launch_play" for r in rs), 12)
         first = next(r for r in rows if r["event"] == "launch_play")
         if (first["timestampUnix"] < plan["launchUnix"] or first["playing"] is not True
-                or first["progressArm"] != plan["arm"]):
+                or first["progressArm"] != plan["arm"]
+                or first["explicitPlaybackState"] is not plan["explicitPlaybackState"]):
             raise ValueError("Missing current launch playback")
         plan["sourceRunID"] = first["runID"]
         start = time.monotonic() - (time.time() - first["lastMetadataTimestampUnix"])
@@ -128,7 +129,8 @@ def capture(device, out, plan, save):
                 stream.seek(offset)
                 (out / "journal.jsonl").write_bytes(stream.read())
     rows = [json.loads(line) for line in (out / "journal.jsonl").read_bytes().splitlines()]
-    plan["analysis"] = analyze(rows, plan["arm"], plan["sourceRunID"], plan["frames"])
+    plan["analysis"] = analyze(rows, plan["arm"], plan["sourceRunID"], plan["frames"],
+                               plan["explicitPlaybackState"])
     try:
         plan["serviceObservations"] = collect(simctl, device, plan)
     except (OSError, ValueError, IndexError, TypeError, KeyError, subprocess.SubprocessError) as error:
@@ -144,6 +146,8 @@ def main(argv=None):
     parser.add_argument("--host", choices=HOSTS, default="bare")
     parser.add_argument("--arm", choices=ACTIONS, default="baseline")
     parser.add_argument("--trace-progress", action="store_true")
+    parser.add_argument("--explicit-playback-state", action="store_true",
+                        help="Opt in to one Simulator-only playback state assignment at Play")
     parser.add_argument("--sparse-frames", action="store_true", help="Use three requested frames on each side")
     parser.add_argument("--execute", action="store_true")
     args = parser.parse_args(argv)
@@ -153,10 +157,12 @@ def main(argv=None):
     except (OSError, ValueError) as error:
         parser.error(str(error))
     trace = ["--trace-progress"] if args.trace_progress else []
+    state = ["--explicit-playback-state"] if args.explicit_playback_state else []
     plan = {
         "executeRequested": args.execute, "simulator": args.simulator, "sourceBundle": BUNDLE,
         "hostBundle": HOSTS[args.host], "arm": args.arm, "createdUTC": datetime.now(timezone.utc).isoformat(),
-        "sourceFlags": ["--autoplay", "--progress-arm", args.arm, "--playback-limit-seconds", "65", *trace],
+        "explicitPlaybackState": args.explicit_playback_state,
+        "sourceFlags": ["--autoplay", "--progress-arm", args.arm, "--playback-limit-seconds", "65", *trace, *state],
         "hostFlags": trace if args.host == "bare" else [],
         "targets": SPARSE_TIMES if args.sparse_frames else TIMES, "frames": [],
         "nativeProgressResult": "requires_independent_title_transport_and_ring_review",

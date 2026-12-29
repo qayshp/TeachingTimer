@@ -132,11 +132,22 @@ def check_frames(frames, beats, cut_unix):
     return brackets
 
 
-def analyze(rows, arm, run_id, frames=None):
+def analyze(rows, arm, run_id, frames=None, explicit_state=None):
     result = {"playerGatePassed": False, "frameTimingPassed": None if frames is None else False,
               "errors": [], "nativeProgressVerified": False}
     try:
         window = playing_window(rows, arm, run_id)
+        # Build 3 and physical journals have no Simulator state fields.
+        mode = window[0].get("explicitPlaybackState")
+        if mode is not None or explicit_state is not None:
+            require(type(mode) is bool and (explicit_state is None or mode is explicit_state),
+                    "Wrong explicit playback state selection")
+            require(all(r["explicitPlaybackState"] is mode and type(r["playbackStateWriteCount"]) is int
+                        and r["playbackStateWriteCount"] == int(mode) for r in window),
+                    "Missing or repeated Simulator playback state write")
+            result["explicitPlaybackState"] = mode
+            if mode:
+                result["centerReportedPlayingThroughout"] = all(r.get("reportedPlayingState") is True for r in window)
         publications, error = check_publications(window, arm)
         beats, cut = check_samples(window, publications)
         cut_unix = publications[-1]["lastMetadataTimestampUnix"] + (30 if arm == "baseline" else 0)
@@ -164,7 +175,8 @@ def main(argv=None):
         if args.manifest:
             require(not args.run_id and not args.arm, "The manifest supplies the run ID and arm")
             plan = json.loads(args.manifest.read_text())
-            result = analyze(rows, plan["arm"], plan["sourceRunID"], plan["frames"])
+            result = analyze(rows, plan["arm"], plan["sourceRunID"], plan["frames"],
+                             plan.get("explicitPlaybackState"))
         else:
             require(args.run_id and args.arm, "Provide a manifest or both --run-id and --arm")
             indices = [i for i, r in enumerate(rows) if r.get("runID") == args.run_id]

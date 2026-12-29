@@ -67,6 +67,21 @@ class SourceTests(unittest.TestCase):
         self.assertIsNone(result["frameTimingPassed"])
         self.assertFalse(result["nativeProgressVerified"])
 
+    def test_explicit_state_is_one_write_even_across_the_intervention(self):
+        for arm in analysis.ACTIONS:
+            for mode in (True, False):
+                rows = journal(arm)
+                for row in rows:
+                    row.update(explicitPlaybackState=mode, playbackStateWriteCount=int(mode),
+                               reportedPlayingState=mode)
+                result = analysis.analyze(rows, arm, "one", frames(), mode)
+                self.assertTrue(result["playerGatePassed"])
+                self.assertFalse(result["nativeProgressVerified"])
+                self.assertFalse(analysis.analyze(rows, arm, "one", frames(), not mode)["playerGatePassed"])
+                rows[35]["playbackStateWriteCount"] += 1
+                self.assertFalse(analysis.analyze(rows, arm, "one", frames(), mode)["playerGatePassed"])
+        self.assertFalse(analysis.analyze(journal(), "baseline", "one", frames(), True)["playerGatePassed"])
+
     def test_reference_clock_cannot_replace_real_progress(self):
         for value in (None, -1, True, "20", float("nan"), float("inf"), 19, 20.4):
             rows = journal()
@@ -171,9 +186,11 @@ class ObserverTests(unittest.TestCase):
 
     def test_sparse_plan_preserves_timing_requirements(self):
         with patch.object(observe, "simctl") as simctl:
-            self.assertEqual(self.invoke("--arm", "seek", "--sparse-frames"), 0)
+            self.assertEqual(self.invoke("--arm", "seek", "--sparse-frames", "--explicit-playback-state"), 0)
             simctl.assert_not_called()
         plan = json.loads((self.output / "manifest.json").read_text())
+        self.assertIn("--explicit-playback-state", plan["sourceFlags"])
+        self.assertNotIn("--explicit-playback-state", plan["hostFlags"])
         captures = [frame for frame, target in zip(frames(), observe.TIMES) if target in plan["targets"]]
         self.assertEqual(len(captures), 6)
         self.assertTrue(analysis.analyze(journal("seek"), "seek", "one", captures)["frameTimingPassed"])
