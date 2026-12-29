@@ -25,7 +25,7 @@ sh tools/native-volume-probe/build.sh work/samples/volume
 xcrun simctl install "$WATCH" work/samples/audio/WatchAudioProbe.app
 xcrun simctl install "$WATCH" work/samples/bare/NowPlayingProgressProbe.app
 xcrun simctl install "$WATCH" work/samples/volume/NativeVolumeProbe.app
-for arm in volume seek playing system playing-seek system-seek playing-single
+for arm in volume seek playing system playing-seek system-seek playing-single late-seek system-late-seek
 do
     python3 tools/media-lab/snapshots.py --simulator "$WATCH" --arm "$arm" \
         --output "work/samples/run-$arm" || break
@@ -40,6 +40,12 @@ done
   and **system** compare a bare embedded page with standalone Now Playing.
   The **-seek** controls jump to 120 s at about 30 s of source playback.
   **playing-single** republishes genuine timing once without seeking.
+  **late-seek** and **system-late-seek** open the host 14 seconds later.
+  Compare the jump with both the player's new absolute position and the earlier
+  displayed position plus the size of the seek. These two arms test offsets.
+  They record a shorter pre-seek span (at least six seconds) and require at
+  least 20 seconds afterwards. Their separate `offsetBrackets` come from actual
+  heartbeats and cannot substitute for the two-window motion check.
 - Match the visible test item and transport in each capture. A **Play** icon
   with the source advancing is a separate paused-presentation case. A **Pause**
   icon plus an advancing reference is needed to interpret a stall. If the
@@ -49,7 +55,7 @@ done
   The test records the snapshot interval followed immediately by the screen
   capture. Inspect `samples.json` for timing, button percentages when exposed,
   and independent source brackets. A passing XCTest alone says nothing about
-  progress correctness. Source and capture checks reject missing heartbeats,
+  progress correctness. Normal motion checks reject missing heartbeats,
   intervals across the seek and less than 20 s of coverage on either side.
   Incomplete output stays private for investigation. A normal run stops the
   silent player. Its 65 s playback limit also bounds interrupted tests.

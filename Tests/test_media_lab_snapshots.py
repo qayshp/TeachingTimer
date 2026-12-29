@@ -80,3 +80,21 @@ class SnapshotTests(unittest.TestCase):
         self.assertIn("MediaSnapshots.swift", text)
         self.assertNotIn("WatchFaceChecks.swift", text)
         self.assertIn("teachingtimer.mediasnapshots", text)
+
+    def test_late_entry_requires_separate_source_brackets(self):
+        beats = [dict(event="heartbeat", timestampUnix=t, playerCurrentTime=t if t < 30 else t + 90,
+                      metadataPublishCount=1 if t < 30 else 2) for t in range(60)]
+        samples = [dict(started=t + 0.2, ended=t + 0.3) for t in (18, 22, 26, 35, 46, 57)]
+        brackets = snapshots.offset_check(samples, beats, 30)
+        self.assertEqual(brackets[0], [18, 19])
+        self.assertEqual(brackets[-1], [147, 148])
+        for i, at in ((0, 6), (1, 25.95), (1, 17), (2, 23), (2, 29.5), (3, 29), (5, 52)):
+            with self.subTest(index=i, second=at), self.assertRaises(ValueError):
+                samples2 = samples.copy()
+                samples2[i] = dict(started=at, ended=at + 0.4)
+                snapshots.offset_check(samples2, beats, 30)
+        for short in (beats[19:], beats[:-3], beats[:34] + beats[38:]):
+            with self.assertRaises(ValueError):
+                snapshots.offset_check(samples, short, 30)
+        with self.assertRaises(ValueError):
+            snapshots.offset_check(samples[:-1], beats, 30)

@@ -23,6 +23,8 @@ APPS = {
     "playing": ("BarePlaying", PLAYER, 6, "baseline"),
     "playing-seek": ("BarePlayingSeek", PLAYER, 6, "seek"),
     "playing-single": ("BarePlayingUpdate", PLAYER, 6, "single"),
+    "late-seek": ("BareLateSeek", PLAYER, 6, "seek"),
+    "system-late-seek": ("SystemLateSeek", ["WatchAudioProbe", "NanoNowPlaying"], 6, "seek"),
     "system": ("SystemPlaying", ["WatchAudioProbe", "NanoNowPlaying"], 6, "baseline"),
     "system-seek": ("SystemPlayingSeek", ["WatchAudioProbe", "NanoNowPlaying"], 6, "seek"),
 }
@@ -92,6 +94,30 @@ def summarize(attachments, device, count):
     return output
 
 
+def offset_check(samples, rows, boundary):
+    # This short pre-seek observation tests positions only and does not qualify
+    # for the regular two-window, 20 s motion comparison.
+    beats = [r for r in rows if r["event"] == "heartbeat"]
+    result = []
+    if len(samples) != 6:
+        raise ValueError("Missing late-entry samples")
+    for i, sample in enumerate(samples):
+        t0, t1 = sample["started"], sample["ended"]
+        left = next((r for r in reversed(beats) if r["timestampUnix"] <= t0), None)
+        right = next((r for r in beats if r["timestampUnix"] >= t1), None)
+        if (not left or not right or not 0 <= t1 - t0 <= 3
+                or (i and samples[i - 1]["ended"] >= t0) or t0 - left["timestampUnix"] > 2
+                or right["timestampUnix"] - t1 > 2
+                or left["metadataPublishCount"] != right["metadataPublishCount"]
+                or (i < 3 and not t1 < boundary) or (i >= 3 and not t0 > boundary)):
+            raise ValueError("Missing source samples on the correct side of the seek")
+        result.append([left["playerCurrentTime"], right["playerCurrentTime"]])
+    if not (14 <= result[0][0] <= 23 and samples[2]["started"] - samples[0]["ended"] >= 6
+            and samples[5]["started"] - samples[3]["ended"] >= 20):
+        raise ValueError("Late-entry comparison missing the intended timing")
+    return result
+
+
 def run(arm, device, out):
     device = device.upper()
     if out.absolute() != out.resolve() or ROOT / "work" not in out.resolve().parents or out.exists():
@@ -146,7 +172,12 @@ def run(arm, device, out):
         if not rows or rows[0]["timestampUnix"] < earliest or any(
                 r.get("explicitPlaybackState") is not (arm != "seek") for r in rows):
             raise ValueError("Missing current source or wrong fixture version/state")
-        report["source"] = analyze(rows, action, rows[0]["runID"], frames)
+        late = arm.endswith("late-seek")
+        source = analyze(rows, action, rows[0]["runID"], None if late else frames, arm != "seek",
+                         seek_target=120 if action == "seek" else None)
+        report["source"] = source
+        if late and not source["errors"]:
+            report["offsetBrackets"] = offset_check(samples, rows, source["boundaryUnix"])
     (out / "samples.json").write_text(json.dumps(report, indent=2) + "\n")
     if action and report["source"]["errors"]:
         raise ValueError(report["source"]["errors"])
