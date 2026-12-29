@@ -130,6 +130,11 @@ def capture(device, out, plan, save):
             time.sleep(max(0, scheduled["timestampUnix"] + 3 - time.time()))
             plan["beforePlay"] = screenshot(device, out, "before-play.png", bundle)
             save()
+            # The scheduled delay must not consume the normal player preparation budget.
+            outcomes = {"deferred_play_attempt", "deferred_play_skipped"}
+            rows = wait_for(journal, offset, lambda rs: any(r["event"] in outcomes for r in rs), 10)
+            if any(row["event"] == "deferred_play_skipped" for row in rows):
+                raise RuntimeError("Source skipped deferred Play")
         rows = wait_for(journal, offset, lambda rs: any(r["event"] == "launch_play" for r in rs), 12)
         first = next(r for r in rows if r["event"] == "launch_play")
         if (first["timestampUnix"] < plan["launchUnix"] or first["playing"] is not True

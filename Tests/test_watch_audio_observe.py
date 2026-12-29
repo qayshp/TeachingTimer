@@ -303,6 +303,23 @@ class ObserverTests(unittest.TestCase):
         attempt["uptime"] = 103
         self.assertFalse(analysis.analyze(rows, "baseline", "one", frames(), before_play=reference)["frameTimingPassed"])
 
+    def test_delayed_activation_gets_full_preparation_timeout_and_cleanup(self):
+        source = self.root / "fixture.jsonl"
+        scheduled = dict(event="deferred_play_scheduled", timestampUnix=0, runID="one")
+        attempt = dict(scheduled, event="deferred_play_attempt")
+        with patch.object(observe, "preflight", return_value=source), patch.object(
+            observe, "simctl", side_effect=["player", "host", ""]
+        ) as simctl, patch.object(observe, "screenshot", return_value={}), patch.object(
+            observe, "wait_for", side_effect=[[scheduled], [scheduled, attempt], RuntimeError("no playback")]
+        ) as wait:
+            self.assertEqual(self.invoke("--execute", "--defer-play"), 2)
+            self.assertEqual([call.args[-1] for call in wait.call_args_list], [5, 10, 12])
+            self.assertEqual(simctl.call_args.args, ("terminate", "watch", observe.BUNDLE))
+        plan = json.loads((self.output / "manifest.json").read_text())
+        self.assertEqual(plan["error"], "no playback")
+        self.assertTrue(plan["sourceStopped"])
+        self.assertEqual(plan["sourceRunID"], "one")
+
     def test_reject_output_reuse_outside_work_and_symlinks(self):
         self.output.mkdir()
         link = self.root / "work/alias"
