@@ -92,6 +92,10 @@ those dates. The isolated widget does not. There is no on-device pass badge.
 
 ## One output and three starting levels
 
+The [offline scorer](VOLUME_SCORING.md) checks a pre-turn card, deduplicates
+overlapping Watch exports and compares the first native request with the
+declared measurements. It keeps clipped writes and missing writes separate.
+
 Use the [physical precautions](../../docs/PHYSICAL_MEDIA_TEST_PLAN.md#volume-reads-around-wake)
 and [first-write design](../../docs/MEDIA_DIAGNOSTICS_2026-12-29.md#one-output-three-starting-levels)
 outside class. Keep the same quiet, downstream-limited receiver, player, track,
