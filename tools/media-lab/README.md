@@ -11,7 +11,7 @@ Use the latest available compatible Xcode and a disposable, booted watchOS
 Simulator. Check the runtime, device name and pairing first. The read-only
 observations use XCTest, which launches and replaces the test processes and
 can affect timing. Compare with the [unprofiled player runs](../watch-audio-probe/README.md).
-Use only the three **probe** apps below. The runner requires unique output
+Start with the three **probe** apps below. The runner requires unique output
 paths under `work/` and rejects physical and iPhone destinations.
 
 ```sh
@@ -59,6 +59,31 @@ done
   intervals across the seek and less than 20 s of coverage on either side.
   Incomplete output stays private for investigation. A normal run stops the
   silent player. Its 65 s playback limit also bounds interrupted tests.
+
+## Host comparisons
+
+Run the same command with `--arm tick` (one-second color changes next to
+the native view), `remount` (one identity change after 28 seconds) or `trace`
+(lifecycle signposts). Check the color marker independently of the arc.
+The first two require [Progress Probe build 3](../now-playing-progress-probe/README.md).
+Keep a normal `playing` test for comparison. A signpost identifies only
+activity in the host, with no visibility into the native service's animation.
+
+Optional `teaching` runs the unchanged Debug teaching app on a **disposable**
+Simulator. This launch can create app state. Keep physical devices and
+existing teaching installs outside this test. Install the audio fixture as above.
+
+```sh
+xcodebuild -project TeachingTimer.xcodeproj -scheme TeachingTimer -configuration Debug \
+    -destination 'generic/platform=watchOS Simulator' -derivedDataPath work/app/DerivedData \
+    CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= build
+xcrun simctl install "$WATCH" work/app/DerivedData/Build/Products/Debug-watchsimulator/TeachingTimer.app
+python3 tools/media-lab/snapshots.py --arm teaching --simulator "$WATCH" --output work/samples/teaching
+```
+
+The test uses the existing `--show-now-playing` debug entry point.
+It measures the selected page while bright. User-driven swipes, wake and
+Crown response need separate tests.
 
 ## Ring pixels
 

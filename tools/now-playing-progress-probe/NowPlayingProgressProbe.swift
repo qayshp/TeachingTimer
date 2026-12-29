@@ -13,7 +13,16 @@ struct NowPlayingProgressProbe: App {
             if ProcessInfo.processInfo.arguments.contains("--trace-progress") {
                 TracedProgressView()
             } else {
+#if targetEnvironment(simulator)
+                let arguments = ProcessInfo.processInfo.arguments
+                if arguments.contains("--lab-tick") || arguments.contains("--lab-remount") {
+                    HostLab(renew: arguments.contains("--lab-remount"))
+                } else {
+                    NowPlayingView()
+                }
+#else
                 NowPlayingView()
+#endif
             }
         }
     }
@@ -40,3 +49,40 @@ private struct TracedProgressView: View {
             }
     }
 }
+
+#if targetEnvironment(simulator)
+/// Compare an unrelated, continuous host update with a single, intentional change of identity.
+/// Keep the tick visible and out of the measured ring. No playback or fake progress input.
+private struct HostLab: View {
+    let renew: Bool
+    @State private var revision = 0
+
+    var body: some View {
+        NowPlayingView()
+            .id(renew ? revision : 0)
+            .overlay(alignment: .topLeading) {
+                Circle()
+                    .fill(revision.isMultiple(of: 2) ? Color.yellow : Color.cyan)
+                    .frame(width: 5, height: 5)
+                    .padding(.leading, 20)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .task {
+                do {
+                    if renew {
+                        try await Task.sleep(for: .seconds(28))
+                        revision = 1
+                    } else {
+                        for _ in 0..<60 {
+                            try await Task.sleep(for: .seconds(1))
+                            revision += 1
+                        }
+                    }
+                } catch {
+                    // SwiftUI cancelled the task on exit.
+                }
+            }
+    }
+}
+#endif

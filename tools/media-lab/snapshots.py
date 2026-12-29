@@ -12,6 +12,7 @@ import sys
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "watch-audio-probe"))
+from observe import app_details
 from progress_analysis import analyze
 
 HERE = Path(__file__).resolve().parent
@@ -20,6 +21,10 @@ PLAYER = ["WatchAudioProbe", "NowPlayingProgressProbe"]
 APPS = {
     "volume": ("Volume", ["VolumeProbe"], 3, None),
     "seek": ("BareSeek", PLAYER, 6, "seek"),
+    "teaching": ("Teaching", ["WatchAudioProbe", "com.qayshp.TeachingTimer"], 6, "baseline"),
+    "tick": ("HostTick", PLAYER, 6, "baseline"),
+    "remount": ("HostRemount", PLAYER, 6, "baseline"),
+    "trace": ("HostTrace", PLAYER, 6, "baseline"),
     "playing": ("BarePlaying", PLAYER, 6, "baseline"),
     "playing-seek": ("BarePlayingSeek", PLAYER, 6, "seek"),
     "playing-single": ("BarePlayingUpdate", PLAYER, 6, "single"),
@@ -36,6 +41,7 @@ def preflight(device, inventory):
             if d["udid"].upper() == device and d["state"] == "Booted" and d["isAvailable"]]
     if len(hits) != 1:
         raise ValueError("Expected one available, booted watchOS Simulator UDID")
+    return hits[0]
 
 
 def test_project(directory):
@@ -124,13 +130,18 @@ def run(arm, device, out):
         raise ValueError("Choose a new private directory under this checkout's work/")
     out = out.resolve()
     inventory = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "--json"], timeout=20))
-    preflight(device, inventory)
+    watch = preflight(device, inventory)
     method, bundles, count, action = APPS[arm]
+    installed = {}
     for suffix in bundles:
         prefix = "com.apple." if suffix == "NanoNowPlaying" else "net.qays.TeachingTimer."
-        subprocess.run(["xcrun", "simctl", "get_app_container", device,
-                        prefix + suffix, "app"], check=True,
-                       stdout=subprocess.DEVNULL, timeout=15)
+        bundle = suffix if suffix.startswith("com.") else prefix + suffix
+        installed[bundle] = app_details(device, bundle)
+    if arm in ("remount", "tick") and installed[bundle]["build"] != "3":
+        raise ValueError("Host interventions require the build 3 Simulator probe")
+    runtime = next(key for key, group in inventory["devices"].items() if watch in group)
+    runtimes = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "runtimes", "--json"], timeout=20))
+    build = next(r["buildversion"] for r in runtimes["runtimes"] if r["identifier"] == runtime)
     if action:
         container = Path(subprocess.check_output([
             "xcrun", "simctl", "get_app_container", device, "net.qays.TeachingTimer.WatchAudioProbe", "data",
@@ -160,7 +171,8 @@ def run(arm, device, out):
     subprocess.run(["xcrun", "xcresulttool", "export", "attachments", "--path", result,
                     "--output-path", attachments], check=True, timeout=45, stdout=subprocess.DEVNULL)
     samples = summarize(attachments, device, count)
-    report = {"experiment": arm, "samples": samples}
+    report = {"experiment": arm, "samples": samples, "runtime": runtime, "runtimeBuild": build,
+              "model": watch["deviceTypeIdentifier"], "installed": installed}
     if action:
         frames = [{"file": f"frame-{i:03}.png", "startedUnix": d["started"], "endedUnix": d["ended"]}
                   for i, d in enumerate(samples)]

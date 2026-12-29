@@ -79,13 +79,20 @@ final class MediaSnapshots: XCTestCase {
     func testBarePlaying() async throws { try await playback("baseline") }
     func testBarePlayingSeek() async throws { try await playback("seek") }
     func testBarePlayingUpdate() async throws { try await playback("single") }
+    func testHostTick() async throws { try await playback("baseline", arguments: ["--lab-tick"]) }
+    func testHostRemount() async throws { try await playback("baseline", arguments: ["--lab-remount"]) }
+    func testHostTrace() async throws { try await playback("baseline", arguments: ["--trace-progress"]) }
+    func testTeaching() async throws {
+        try await playback("baseline", teaching: true, arguments: ["--show-now-playing"])
+    }
     func testBareLateSeek() async throws { try await playback("seek", delay: 14) }
     func testSystemLateSeek() async throws { try await playback("seek", system: true, delay: 14) }
     func testSystemPlaying() async throws { try await playback("baseline", system: true) }
     func testSystemPlayingSeek() async throws { try await playback("seek", system: true) }
 
     private func playback(_ arm: String, explicit: Bool = true, system: Bool = false,
-                          delay: Double = 0) async throws {
+                          delay: Double = 0, teaching: Bool = false,
+                          arguments: [String] = []) async throws {
         continueAfterFailure = false
         let audio = XCUIApplication(bundleIdentifier: "net.qays.TeachingTimer.WatchAudioProbe")
         audio.launchArguments = ["--autoplay", "--progress-arm", arm, "--playback-limit-seconds", "65"]
@@ -95,7 +102,9 @@ final class MediaSnapshots: XCTestCase {
         let host = system ? "com.apple.NanoNowPlaying" : "net.qays.TeachingTimer.NowPlayingProgressProbe"
         if delay > 0 { try await Task.sleep(for: .seconds(delay)) }
         let offsets: [Double] = delay > 0 ? [1, 5, 9, 18, 29, 40] : [1, 12, 23, 32, 43, 54]
-        try await observe(XCUIApplication(bundleIdentifier: host), at: offsets)
+        let app = XCUIApplication(bundleIdentifier: teaching ? "com.qayshp.TeachingTimer" : host)
+        app.launchArguments = arguments
+        try await observe(app, at: offsets)
         // Leave a player heartbeat after the final screenshot to bound its position.
         try await Task.sleep(for: .seconds(2))
     }

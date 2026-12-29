@@ -13,6 +13,13 @@ updates reached Apple's service or what it drew. The separate
 [silent fixture](../watch-audio-probe/README.md#one-update-during-steady-playback)
 can mark its own metadata publications in the same Instruments capture.
 
+Build 3 includes two **Simulator-only** host tests. With `--lab-tick` a dot
+changes color once a second for a minute, with the native view retaining its
+identity. With `--lab-remount` the dot changes once after 28 seconds and
+the native view gets a new identity. Neither option commands the player.
+The default launch is still a bare native view. Use the [timed capture
+runner](../media-lab/README.md#host-comparisons) for a matched source.
+
 ## Build
 
 Build and open it in an already booted compatible Watch Simulator.
@@ -34,7 +41,7 @@ sh tools/now-playing-progress-probe/build.sh work/now-playing-progress-probe/dev
 The device command produces an unsigned universal Watch app. A registered
 bundle ID, an appropriate development provisioning profile, and development
 signing are required for hardware installation. The probe's distinct ID
-keeps its installation separate from Teaching Timer.
+keeps its installation separate from Session Clock.
 
 The [November 19 hardware comparison](../../docs/MEDIA_PROGRESS_INCIDENT_2026-11-19.md) records the original observations and matched standalone control.
 The [Watch-local comparison](../../docs/MEDIA_PROGRESS_INCIDENT_2026-11-19.md#december-2-follow-up-with-watch-local-playback)
