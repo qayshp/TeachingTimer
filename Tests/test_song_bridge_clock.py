@@ -19,7 +19,8 @@ class SongClockChecks(unittest.TestCase):
             executable = Path(output) / "clock"
             subprocess.run([
                 "swiftc", "-warnings-as-errors", "-swift-version", "5",
-                "-strict-concurrency=complete", "-Onone", "SongClock.swift", "ClockChecks.swift",
+                "-strict-concurrency=complete", "-Onone", "-D", "SONG_BRIDGE_DIAGNOSTICS",
+                PROBE.parents[1] / "TeachingTimer" / "SongTiming.swift", "SongClock.swift", "ClockChecks.swift",
                 "-o", executable,
             ], cwd=PROBE, check=True, timeout=120)
             subprocess.run([executable], check=True, timeout=10)
