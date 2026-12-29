@@ -98,8 +98,8 @@ run in English. Each result bundle must record one passing test on that phone.
    export action is available. Confirm deletion and verify that Home and the
    inbox file both clear.
 3. Switch to dark appearance and the largest accessibility text. Open the
-   face instructions, Song countdown privacy text and Diagnostics. Review screenshots in the result bundles
-   for wrapping, spacing and scroll position.
+   face instructions, Song countdown privacy text and Diagnostics. Review
+   screenshots in the result bundles for wrapping, spacing and scroll position.
 
 Watch checks run this separately from the archive verification on
 [companion-related changes](AUTOMATION.md#maintainer-testflight-release).
@@ -108,6 +108,15 @@ The [first hosted run](https://github.com/qayshp/TeachingTimer/actions/runs/5190
 timed out at 90 seconds during installation and again during cleanup, before
 XCTest started. Boot and install each have a four-minute limit now. Check
 each test's JSON summary and result bundle for actual test results.
+
+On [December 29](https://github.com/qayshp/TeachingTimer/actions/runs/52620100635),
+XCTest failed in `app.launch()` before the large-text assertions ran.
+SpringBoard recorded the prior app exiting 138 ms after the termination
+request. XCTest timed out waiting for it after 60 seconds. The first
+two tests now stop the app and check for exit before the runner changes
+the inbox or display settings. For a recurrence, compare the runner and
+Simulator logs in the result bundle for the same process before changing
+layout assertions or time limits.
 
 A local build number of 41 is the project default. Check actual transfer,
 email composition and both face launches on an authorized pair. These tests

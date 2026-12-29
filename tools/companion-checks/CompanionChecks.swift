@@ -15,6 +15,13 @@ final class CompanionChecks: XCTestCase {
         XCTAssertTrue(app.buttons["guide-before-class"].waitForExistence(timeout: 10))
     }
 
+    // The runner seeds a report or changes appearance and text size between
+    // cases. Finish with the app stopped before it changes the Simulator.
+    private func stopForNextCase() {
+        app.terminate()
+        XCTAssertTrue(app.wait(for: .notRunning, timeout: 5))
+    }
+
     private func capture(_ label: String) {
         let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         image.name = label
@@ -101,7 +108,7 @@ final class CompanionChecks: XCTestCase {
         reveal(app.buttons["Contact support"])
         app.buttons["Contact support"].tap()
         checkMailFallback("teachingtimer@qays.net")
-        app.terminate()
+        stopForNextCase()
     }
 
     func testSavedReport() {
@@ -131,6 +138,7 @@ final class CompanionChecks: XCTestCase {
         back()
         XCTAssertTrue(home.waitForExistence(timeout: 5))
         XCTAssertFalse(home.label.contains("Saved report"))
+        stopForNextCase()
     }
 
     func testLargeType() {
