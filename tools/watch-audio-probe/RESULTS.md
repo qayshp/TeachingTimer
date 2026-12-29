@@ -108,6 +108,58 @@ stale render time, or equivalently adding only the seek correction to the
 previous display. These observations cannot distinguish the two mechanisms
 or establish continuous behavior between captures.
 
+## Open the controls before playback
+
+With build 7 (`4258ab0`) and `--defer-play --explicit-playback-state`,
+both hosts initially displayed **Silent Audio** with Play. Both changed
+to **Silent Watch PCM** with Pause without a host relaunch. The fixture
+made one publication and one state assignment at Play.
+
+| Host | Delay to activation request | Endpoints at +4, +14, +27, +33, +43 and +58 s from Play |
+| --- | --- | --- |
+| Standalone | 8.18 s | 13°, 33°, 57°, 68°, 88°, 118° |
+| Embedded | 8.39 s | No visible arc in any frame |
+
+No pixels in the embedded ring changed between the six frames. Its
+service response changed from Paused at rate 0 to Playing at rate 1 with
+origin 0. It had no bright pixels while the standalone reference advanced.
+The same symptom occurred when the host preceded playback.
+
+The first embedded attempt reached successful audio session activation
+after an 8.62 s delay but timed out before recording preparation. The
+Simulator reported ignoring suspension for the audio-capable process.
+The observer now waits for the scheduled attempt separately, allowing the
+usual 12 seconds for preparation (`e117367`). The repeat used the same
+fixture and no extra background runtime. The Simulator's handling of
+background execution cannot establish what hardware would allow.
+
+## Separate signpost check
+
+A five-second smoke test with both `--trace-progress` options and the
+Simulator log stream received seven `Progress` events. Both Published
+events matched the source journal's run ID. They recorded Play at 0 s
+and the automatic limit at 4.983 s of player time. The audio scene went
+active, inactive and background. The embedded host reported appearing
+inactive with reduced luminance off, then becoming active. These are the two
+apps' own lifecycle markers. They do not expose internal SwiftUI drawing
+or an embedded service animation timeline.
+
+To record these events separately from unprofiled observations, run the
+following in a second terminal from the checkout root before launching
+[the capture](README.md#capture-and-analyze-on-simulator) with
+`--host bare --arm baseline --trace-progress --explicit-playback-state`.
+Allow the stream to finish. Select only matching processes, run ID and
+timestamps for review. The stream can include non-JSON header lines.
+
+```sh
+umask 077
+mkdir work/ring-markers-new &&
+xcrun simctl spawn "$WATCH_SIMULATOR_UUID" log stream \
+    --style ndjson --timeout 90 --signpost --level debug \
+    --predicate 'subsystem == "net.qays.TeachingTimer.WatchAudioProbe" OR subsystem == "net.qays.TeachingTimer.NowPlayingProgressProbe"' \
+    > work/ring-markers-new/signposts.ndjson
+```
+
 ## Reproduce and check
 
 Follow [Simulator setup and capture](README.md#capture-and-analyze-on-simulator).
