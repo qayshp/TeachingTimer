@@ -3,6 +3,20 @@
 This page records submitted reports and dated status checks. Raw device logs,
 identifiers and private evidence packages stay outside Git.
 
+## December 29 portable progress reproduction
+
+Feedback Assistant showed the December 29, 2026 reply and one
+`WatchProgress.zip` attachment on **FB25379883** after reopening the report.
+The status remained Open. On an unpaired watchOS 27.3 Simulator, the
+standalone ring advanced on either side of a 23-second embedded stall.
+Changing the rate from 1× to 1.5× without seeking moved the embedded
+ring backward from 33° to 18°. This narrows the [timing question](../tools/media-lab/RESULTS.md).
+Apple has not confirmed a cause.
+
+Regenerate the [source package](../tools/progress-reproducer/README.md)
+from a full clone and match the documented SHA-256 before comparing
+revisions. The reviewed ZIP contained source and instructions only.
+
 ## December 26–27 developer connection status
 
 Feedback Assistant showed **Open** for **FB25329139** on December 26, 2026,

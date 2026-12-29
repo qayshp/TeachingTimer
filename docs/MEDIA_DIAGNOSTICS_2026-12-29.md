@@ -17,12 +17,14 @@ Two questions are worth testing before changing the teaching UI.
 
 ## Follow-up experiments
 
-December 29, 2026 · [results and reproduction steps](https://github.com/qayshp/TeachingTimer/blob/4b08c83b64b6c59da54e8960b66dbe06d6bae8f8/tools/media-lab/RESULTS.md)
-at `4b08c83` on `research/media-reliability`, based on `4cfaa94`.
-The proposals below describe the starting questions. The independent
-fixtures, analyzers and tests stay on the research branch.
+December 29, 2026 · [results and reproduction steps](../tools/media-lab/RESULTS.md)
+from `research/media-reliability` through `6083f1a`, based on `4cfaa94`.
+The proposals below describe the starting questions. The probes, analysis
+and tests are preserved on main, outside shipping targets. The [attachment
+sent to Apple](APPLE_FEEDBACK.md#december-29-portable-progress-reproduction)
+can be rebuilt from this history.
 
-- **Progress.** The [source-only comparison](https://github.com/qayshp/TeachingTimer/blob/4b08c83b64b6c59da54e8960b66dbe06d6bae8f8/tools/progress-reproducer/README.md)
+- **Progress.** The [source-only comparison](../tools/progress-reproducer/README.md)
   runs in a Watch Simulator without a phone or account. Publishing Playing
   once in the silent fixture gave a moving standalone reference. In one
   playback the standalone ring advanced, the embedded ring held at 58° for
@@ -30,7 +32,7 @@ fixtures, analyzers and tests stay on the research branch.
   from 1× to 1.5× without seeking moved the embedded ring **backward** on
   both sizes. The results fit extrapolating from an earlier fixed time.
   They cannot locate the fault inside watchOS. Repeat on a new runtime.
-- **Volume.** In a [controlled Simulator experiment](https://github.com/qayshp/TeachingTimer/blob/4b08c83b64b6c59da54e8960b66dbe06d6bae8f8/tools/native-volume-probe/SELECTION.md#which-callbacks-synchronized-the-stale-values),
+- **Volume.** In a [controlled Simulator experiment](../tools/native-volume-probe/SELECTION.md#which-callbacks-synchronized-the-stale-values),
   changing a fake source to 62.5% left the native values at zero or 25%
   in all 32 trials without a volume callback. All 32 including it synchronized.
   Neither refocus nor replacement reliably repaired the withheld update.
@@ -38,17 +40,17 @@ fixtures, analyzers and tests stay on the research branch.
   requests with [pre-recorded levels](#one-output-three-starting-levels).
   Vary whether the class or the audio output is set up first.
 - **Crown focus.** The separate probe sometimes called `focus()` while
-  inactive. In [two pairs of retained app journals](https://github.com/qayshp/TeachingTimer/blob/4b08c83b64b6c59da54e8960b66dbe06d6bae8f8/tools/native-volume-probe/RETURN_TIMING.md),
+  inactive. In [two pairs of retained app journals](../tools/native-volume-probe/RETURN_TIMING.md),
   the timer never called `focus()` between the two activations observed
   on each of 17 returns from the background. All 111 calls across these journals returned
   with both app and scene active, including calls preceding missing writes.
   A returned call does not establish Crown ownership. Keep the existing delay.
-- **Song cue.** On December 29 a [physical Watch probe](https://github.com/qayshp/TeachingTimer/blob/4b08c83b64b6c59da54e8960b66dbe06d6bae8f8/tools/song-bridge/PHYSICAL.md#what-survived-phone-lock)
+- **Song cue.** On December 29 a [physical Watch probe](../tools/song-bridge/PHYSICAL.md#what-survived-phone-lock)
   at `ed2950f` obtained Apple Music estimates with the iPhone already locked.
   The Watch showed amber 10 through 2, then Ended. The next estimate took
-  about six seconds to appear. The [other trials](https://github.com/qayshp/TeachingTimer/blob/4b08c83b64b6c59da54e8960b66dbe06d6bae8f8/tools/song-bridge/PHYSICAL.md#what-the-watch-could-show)
+  about six seconds to appear. The [other trials](../tools/song-bridge/PHYSICAL.md#what-the-watch-could-show)
   include a gap during the final ten seconds and suppressed estimates during
-  Amazon Music playback. The [teaching layout](https://github.com/qayshp/TeachingTimer/blob/4b08c83b64b6c59da54e8960b66dbe06d6bae8f8/tools/song-bridge/README.md#teaching-face-layout-experiment)
+  Amazon Music playback. The [teaching layout](../tools/song-bridge/README.md#teaching-face-layout-experiment)
   has only seen synthetic input. The shipping app has no song countdown.
 - **Phone observations.** During two checks, all 38 passive volume readings
   reported speaker at zero. Adjacent Music screens indicated AirPlay. The
@@ -287,7 +289,7 @@ presented. This separates input data, time calculation and display failure.
   with a running, opted-in phone probe. After a cold launch, the probe
   deliberately withheld Music timing until the user opted in again.
   A phone can answer while reporting the Watch unreachable, and a second
-  send [did not guarantee recovery](https://github.com/qayshp/TeachingTimer/blob/4b08c83b64b6c59da54e8960b66dbe06d6bae8f8/tools/song-bridge/STARTUP.md).
+  send [did not guarantee recovery](../tools/song-bridge/STARTUP.md).
   Hide the estimate on stale or ambiguous data. Require two fresh readings
   before showing seconds again. Compare a
   short on-demand request after idle with continuous polling and the clock

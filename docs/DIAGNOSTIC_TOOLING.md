@@ -1,8 +1,8 @@
 # Reusable experiments
 
 Start with the [physical test plan](PHYSICAL_MEDIA_TEST_PLAN.md) and
-[volume recovery evidence](VOLUME_CONTROL_RECOVERY.md). The reports below
-describe November experiments. Later physical results take precedence over
+[volume recovery evidence](VOLUME_CONTROL_RECOVERY.md). The [December media experiments](../tools/media-lab/RESULTS.md)
+cover volume, progress, the Apple reproducer and optional Music estimates. Later physical results take precedence over
 earlier open questions. Never infer phone volume from focus or Crown sign.
 
 ## Offline first

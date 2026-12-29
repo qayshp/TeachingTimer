@@ -98,6 +98,10 @@ overrides, exact-source handoff and preview commands.
 | [Essential-action run](ESSENTIAL_ACTION_CHECKS.md) | Build 18 action sequence and historical results; use current status for later runs. |
 | [Form-factor validation](FORM_FACTOR_VALIDATION.md) | Dated multi-size visual checks, not hardware certification. |
 | [Phone audio fixture](../tools/phone-audio-probe/README.md) | Bounded native playback and remote-command evidence, independent of TeachingTimer. |
+| [Media experiment results](../tools/media-lab/RESULTS.md) | Findings, evidence limits and next checks for timing and volume. |
+| [Portable progress comparison](../tools/progress-reproducer/README.md) | Reproduce the stall and backward jump without a paired phone or account. |
+| [Reading Watch controls](../tools/media-lab/README.md) | Accessibility snapshots, matching screenshots and calibrated ring measurements. |
+| [Song Bridge](../tools/song-bridge/README.md) | Independent Watch and iPhone timing experiments and passive foreground volume readings. |
 | [Watch audio fixture](../tools/watch-audio-probe/README.md) | Bounded silent Watch-local playback with an independent elapsed-time journal. |
 | [Native volume probe](../tools/native-volume-probe/README.md) | Isolated companion-volume experiment. |
 | [Count label comparison](COUNT_LABEL_COMPARISON.md) | Matched 40 mm and 49 mm captures, accessible control labels and tap results. |
