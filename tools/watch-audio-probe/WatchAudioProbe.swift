@@ -97,12 +97,37 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
             configureRemoteCommands()
             record("ready")
             if ProcessInfo.processInfo.arguments.contains("--autoplay") {
+                #if targetEnvironment(simulator)
+                if ProcessInfo.processInfo.arguments.contains("--defer-play") {
+                    deferLaunchPlay()
+                    return
+                }
+                #endif
                 play("launch_play")
             }
         } catch {
             record("setup_error", ["error": error.localizedDescription])
         }
     }
+
+    #if targetEnvironment(simulator)
+    private func deferLaunchPlay() {
+        let start = ProcessInfo.processInfo.systemUptime
+        record("deferred_play_scheduled", ["delaySeconds": 8])
+        // Allow ordinary suspension. Never start late when the fixture is reopened.
+        Task { @MainActor [weak self] in
+            do { try await Task.sleep(for: .seconds(8)) } catch { return }
+            guard let self else { return }
+            let elapsed = ProcessInfo.processInfo.systemUptime - start
+            guard elapsed <= 10, self.publishCount == 0, !self.activationPending else {
+                self.record("deferred_play_skipped", ["delaySeconds": elapsed])
+                return
+            }
+            self.record("deferred_play_attempt", ["delaySeconds": elapsed])
+            self.play("launch_play")
+        }
+    }
+    #endif
 
     func play(_ source: String = "ui_play") {
         guard player != nil else { return }

@@ -159,7 +159,22 @@ def check_frames(frames, beats, cut_unix, round_trip=None, late_entry=False):
     return brackets
 
 
-def analyze(rows, arm, run_id, frames=None, explicit_state=None, round_trip=None, seek_target=None, late_entry=False):
+def check_preplay(rows, frame, play):
+    scheduled, = [row for row in rows if row["event"] == "deferred_play_scheduled"]
+    attempt, = [row for row in rows if row["event"] == "deferred_play_attempt"]
+    require(number(frame["startedUnix"]) and number(frame["endedUnix"]) and
+            scheduled["timestampUnix"] <= frame["startedUnix"] <= frame["endedUnix"]
+            < attempt["timestampUnix"] <= play["timestampUnix"] and frame["endedUnix"] - frame["startedUnix"] <= 3,
+            "Reference frame must finish before deferred playback is attempted")
+    delay = attempt["uptime"] - scheduled["uptime"]
+    require(7.9 <= delay <= 10 and abs(attempt["timestampUnix"] - scheduled["timestampUnix"] - delay) <= MAX_ERROR
+            and attempt["playing"] is False and scheduled["playing"] is False,
+            "Missing or late deferred playback attempt")
+    return delay
+
+
+def analyze(rows, arm, run_id, frames=None, explicit_state=None, round_trip=None, seek_target=None,
+            late_entry=False, before_play=None):
     result = {"playerGatePassed": False, "frameTimingPassed": None if frames is None else False,
               "errors": [], "nativeProgressVerified": False}
     try:
@@ -187,6 +202,9 @@ def analyze(rows, arm, run_id, frames=None, explicit_state=None, round_trip=None
                       maximumHeartbeatErrorMs=1000 * error, boundaryUnix=cut_unix,
                       boundaryUptime=cut, publications=[{k: r[k] for k in ANCHOR} for r in publications])
         if frames is not None:
+            if before_play is not None or any(row["event"] == "deferred_play_scheduled" for row in rows):
+                require(before_play is not None, "Missing pre-playback reference frame")
+                result["deferredSeconds"] = check_preplay(rows, before_play, window[0])
             require(not round_trip or arm == "baseline", "Round trip requires one uninterrupted baseline")
             require(type(late_entry) is bool and (not late_entry or arm == "seek"),
                     "Late entry requires a scheduled seek")
@@ -212,7 +230,8 @@ def main(argv=None):
             plan = json.loads(args.manifest.read_text())
             result = analyze(rows, plan["arm"], plan["sourceRunID"], plan["frames"],
                              explicit_state=plan.get("explicitPlaybackState"), round_trip=plan.get("roundTrip"),
-                             seek_target=plan.get("seekTargetSeconds"), late_entry=plan.get("lateEntry", False))
+                             seek_target=plan.get("seekTargetSeconds"), late_entry=plan.get("lateEntry", False),
+                             before_play=plan.get("beforePlay"))
         else:
             require(args.run_id and args.arm, "Provide a manifest or both --run-id and --arm")
             indices = [i for i, r in enumerate(rows) if r.get("runID") == args.run_id]

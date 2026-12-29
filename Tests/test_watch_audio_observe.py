@@ -281,6 +281,28 @@ class ObserverTests(unittest.TestCase):
         for invalid in (shots[:-1], shots[1:], [frames()[1], *shots[1:]]):
             self.assertFalse(analysis.analyze(rows, "seek", "one", invalid, late_entry=True)["frameTimingPassed"])
 
+    def test_deferred_play_requires_pre_play_frame_and_an_on_time_attempt(self):
+        self.assertEqual(self.invoke("--defer-play", "--explicit-playback-state"), 0)
+        plan = json.loads((self.output / "manifest.json").read_text())
+        self.assertIn("--defer-play", plan["sourceFlags"])
+        self.assertIn("--explicit-playback-state", plan["sourceFlags"])
+        self.assertNotIn("--defer-play", plan["hostFlags"])
+        rows = journal()
+        for row in rows:
+            row["eventSequence"] += 2
+        before = dict(rows[0], eventSequence=1, event="deferred_play_scheduled", timestampUnix=991,
+                      uptime=91, metadataPublishCount=0, playing=False)
+        attempt = dict(before, eventSequence=2, event="deferred_play_attempt", timestampUnix=999, uptime=99)
+        rows = [before, attempt, *rows]
+        reference = dict(startedUnix=994, endedUnix=995)
+        result = analysis.analyze(rows, "baseline", "one", frames(), before_play=reference)
+        self.assertEqual(result["deferredSeconds"], 8)
+        self.assertTrue(result["frameTimingPassed"])
+        for bad in (None, dict(startedUnix=998, endedUnix=999), dict(startedUnix=993, endedUnix=998)):
+            self.assertFalse(analysis.analyze(rows, "baseline", "one", frames(), before_play=bad)["frameTimingPassed"])
+        attempt["uptime"] = 103
+        self.assertFalse(analysis.analyze(rows, "baseline", "one", frames(), before_play=reference)["frameTimingPassed"])
+
     def test_reject_output_reuse_outside_work_and_symlinks(self):
         self.output.mkdir()
         link = self.root / "work/alias"

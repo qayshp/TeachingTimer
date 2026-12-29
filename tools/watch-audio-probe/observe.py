@@ -68,11 +68,13 @@ def preflight(device, plan):
                 source=app_details(device, BUNDLE), host=app_details(device, plan["hostBundle"]))
     if plan["roundTrip"]:
         plan["otherHost"] = app_details(device, plan["roundTrip"][1])
-    builds = {"5", "6"} if plan["arm"] == "queue" else {"4", "5", "6"}
+    minimum_build = 5 if plan["arm"] == "queue" else 4
     if "--seek-target-seconds" in plan["sourceFlags"]:
-        builds = {"6"}
-    if plan["source"]["build"] not in builds:
-        raise ValueError("Install silent fixture build 6 for all Simulator comparisons")
+        minimum_build = 6
+    if plan["deferPlay"]:
+        minimum_build = 7
+    if not minimum_build <= int(plan["source"]["build"]) <= 7:
+        raise ValueError("Install silent fixture build 7 for all Simulator comparisons")
     data = Path(simctl("get_app_container", device, BUNDLE, "data"))
     return data / "Documents/WatchAudioProbe.jsonl"
 
@@ -96,6 +98,21 @@ def wait_for(journal, offset, predicate, timeout):
     raise RuntimeError("No timely matching player journal sample")
 
 
+def launch_host(device, plan, bundle, returning=False):
+    options = ["--terminate-running-process"] if bundle == HOSTS["bare"] and not returning else []
+    flags = plan["hostFlags"] if bundle == HOSTS["bare"] else []
+    launched = simctl("launch", *options, device, bundle, *flags)
+    plan["hostLaunches"].append({"hostBundle": bundle, "result": launched, "endedUnix": time.time()})
+
+
+def screenshot(device, out, name, bundle):
+    before = time.time()
+    simctl("io", device, "screenshot", out / name)
+    after = time.time()
+    (out / name).chmod(0o600)
+    return {"file": name, "hostBundle": bundle, "startedUnix": before, "endedUnix": after}
+
+
 def capture(device, out, plan, save):
     journal = preflight(device, plan)
     offset = journal.stat().st_size if journal.exists() else 0
@@ -103,9 +120,20 @@ def capture(device, out, plan, save):
     try:
         # Even a launch that times out can leave this fixture running.
         plan["sourceLaunch"] = simctl("launch", "--terminate-running-process", device, BUNDLE, *plan["sourceFlags"])
+        plan["hostLaunches"] = []
+        bundle = plan["hostBundle"]
+        if plan["deferPlay"]:
+            rows = wait_for(journal, offset, lambda rs: any(r["event"] == "deferred_play_scheduled" for r in rs), 5)
+            scheduled = next(r for r in rows if r["event"] == "deferred_play_scheduled")
+            plan["sourceRunID"] = scheduled["runID"]
+            launch_host(device, plan, bundle)
+            time.sleep(max(0, scheduled["timestampUnix"] + 3 - time.time()))
+            plan["beforePlay"] = screenshot(device, out, "before-play.png", bundle)
+            save()
         rows = wait_for(journal, offset, lambda rs: any(r["event"] == "launch_play" for r in rs), 12)
         first = next(r for r in rows if r["event"] == "launch_play")
         if (first["timestampUnix"] < plan["launchUnix"] or first["playing"] is not True
+                or first["runID"] != plan.get("sourceRunID", first["runID"])
                 or first["progressArm"] != plan["arm"]
                 or first.get("seekTargetSeconds", plan["seekTargetSeconds"]) != plan["seekTargetSeconds"]
                 or first["explicitPlaybackState"] is not plan["explicitPlaybackState"]):
@@ -114,24 +142,15 @@ def capture(device, out, plan, save):
         start = time.monotonic() - (time.time() - first["lastMetadataTimestampUnix"])
         if plan["lateEntry"]:
             time.sleep(max(0, start + 24 - time.monotonic()))
-        plan["hostLaunches"] = []
         for index, target in enumerate(plan["targets"]):
-            if index == 0 or (plan["roundTrip"] and index in (3, 6)):
+            if not plan["deferPlay"] and (index == 0 or (plan["roundTrip"] and index in (3, 6))):
                 bundle = plan["roundTrip"][index // 3] if plan["roundTrip"] else plan["hostBundle"]
-                # First bare launch starts fresh. A return simply foregrounds that host.
-                options = ["--terminate-running-process"] if bundle == HOSTS["bare"] and index != 6 else []
-                flags = plan["hostFlags"] if bundle == HOSTS["bare"] else []
-                launched = simctl("launch", *options, device, bundle, *flags)
-                plan["hostLaunches"].append({"hostBundle": bundle, "result": launched, "endedUnix": time.time()})
+                launch_host(device, plan, bundle, returning=index == 6)
             time.sleep(max(0, start + target - time.monotonic()))
-            name = f"frame-{index:03}.png"
-            before = time.time()
-            simctl("io", device, "screenshot", out / name)
-            after = time.time()
-            (out / name).chmod(0o600)
-            plan["frames"].append({"file": name, "targetSeconds": target, "hostBundle": bundle,
-                                   "startedUnix": before, "endedUnix": after})
+            frame = screenshot(device, out, f"frame-{index:03}.png", bundle)
+            plan["frames"].append(dict(frame, targetSeconds=target))
             save()
+        after = plan["frames"][-1]["endedUnix"]
         wait_for(journal, offset, lambda rs: any(
             row["event"] == "heartbeat" and row["timestampUnix"] >= after for row in rs
         ), 4)
@@ -148,7 +167,8 @@ def capture(device, out, plan, save):
     rows = [json.loads(line) for line in (out / "journal.jsonl").read_bytes().splitlines()]
     plan["analysis"] = analyze(rows, plan["arm"], plan["sourceRunID"], plan["frames"],
                                explicit_state=plan["explicitPlaybackState"], round_trip=plan["roundTrip"],
-                               seek_target=plan["seekTargetSeconds"], late_entry=plan["lateEntry"])
+                               seek_target=plan["seekTargetSeconds"], late_entry=plan["lateEntry"],
+                               before_play=plan.get("beforePlay"))
     try:
         plan["serviceObservations"] = collect(simctl, device, plan)
     except (OSError, ValueError, IndexError, TypeError, KeyError, subprocess.SubprocessError) as error:
@@ -174,6 +194,8 @@ def main(argv=None):
                           help="Open the other host and return during one uninterrupted baseline")
     schedule.add_argument("--late-entry", action="store_true",
                           help="For seek only, open at +24 seconds and get just one pre-event reference")
+    schedule.add_argument("--defer-play", action="store_true",
+                          help="Request playback after eight seconds with the comparison host already open")
     parser.add_argument("--execute", action="store_true")
     args = parser.parse_args(argv)
     if args.round_trip and args.arm != "baseline":
@@ -182,17 +204,20 @@ def main(argv=None):
         parser.error("--seek-target-seconds requires --arm seek")
     if args.late_entry and args.arm != "seek":
         parser.error("--late-entry requires --arm seek")
+    if args.defer_play and args.arm != "baseline":
+        parser.error("--defer-play requires --arm baseline")
     os.umask(0o077)
     try:
         out = new_output(args.output)
     except (OSError, ValueError) as error:
         parser.error(str(error))
     trace = ["--trace-progress"] if args.trace_progress else []
+    deferred = ["--defer-play"] if args.defer_play else []
     state = ["--explicit-playback-state"] if args.explicit_playback_state else []
     seek = ["--seek-target-seconds", str(args.seek_target_seconds)] if args.seek_target_seconds else []
     primary = HOSTS[args.host]
     other = HOSTS["system" if args.host == "bare" else "bare"]
-    targets = SPARSE_TIMES if args.sparse_frames else TIMES
+    targets = SPARSE_TIMES if args.sparse_frames or args.defer_play else TIMES
     if args.late_entry:
         targets = LATE_ENTRY_TIMES
     limit = "96" if args.round_trip else "65"
@@ -202,7 +227,9 @@ def main(argv=None):
         "explicitPlaybackState": args.explicit_playback_state,
         "seekTargetSeconds": (args.seek_target_seconds or 120) if args.arm == "seek" else None,
         "lateEntry": args.late_entry,
-        "sourceFlags": ["--autoplay", "--progress-arm", args.arm, "--playback-limit-seconds", limit, *trace, *state, *seek],
+        "deferPlay": args.defer_play,
+        "sourceFlags": ["--autoplay", "--progress-arm", args.arm, "--playback-limit-seconds", limit,
+                        *trace, *state, *seek, *deferred],
         "hostFlags": trace if args.host == "bare" or args.round_trip else [],
         "roundTrip": [primary, other, primary] if args.round_trip else None,
         "targets": ROUND_TRIP_TIMES if args.round_trip else targets, "frames": [],

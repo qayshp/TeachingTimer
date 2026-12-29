@@ -7,7 +7,7 @@ Now Playing with the separate [bare Now Playing view](../now-playing-progress-pr
 while both observe the same uninterrupted, Watch-local playback.
 
 The December 2, 2026 physical measurements used an earlier build-2 prototype
-of this fixture in its legacy, transitions-only mode. Builds 3 and 4 preserve
+of this fixture in its legacy, transitions-only mode. Builds 3 through 7 preserve
 that default playback and publication path. It prepares the player after
 activation and publishes on transitions and seeks. The one-second heartbeat
 records actual player time separately from metadata. The fixture has no
@@ -227,3 +227,26 @@ and captures at +27, +33, +43 and +58 seconds. It tests the first position
 after attaching to existing playback. Its single pre-event reference
 cannot establish a prior stall. It has a separate label in the report
 and retains the full 20-second post-event timing requirement.
+
+### Start playback with the host already open
+
+Build 7 adds `--defer-play` for a separate Simulator baseline. Check the
+selected host in `before-play.png` and again after playback begins. The
+runner opens the host once, before Play, with no relaunch at the transition.
+It requests a screenshot three seconds after scheduling and then uses the
+six-frame schedule relative to actual playback. The source waits eight
+seconds before requesting its normal audio activation. It skips a late
+start after ten seconds. There is no extra background runtime.
+
+```sh
+python3 tools/watch-audio-probe/observe.py --simulator "$WATCH_SIMULATOR_UUID" \
+    --host bare --defer-play --explicit-playback-state \
+    --output work/ring-before-play-new --execute
+```
+
+Compare with `--host system` in a different directory. Require the
+pre-playback image to finish before `deferred_play_attempt`, then check
+the source, service observations and visible controls independently.
+If the journal stops after `deferred_play_scheduled`, check the scene and
+Simulator process logs for suspension. A missing attempt or rejected audio
+activation cannot establish anything about native progress.
