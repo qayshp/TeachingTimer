@@ -183,7 +183,7 @@ struct WatchScreen: View {
                         .foregroundStyle(estimate.lastTen ? .orange : .secondary)
                 } else {
                     Text(bridge.link).font(.headline).foregroundStyle(.secondary)
-                    Text(bridge.connected ? face.model.reason.rawValue.capitalized : "No estimate")
+                    Text(bridge.connected ? face.model.connectedMessage : "No estimate")
                         .font(.caption)
                 }
                 if !bridge.logging { Text("Log stopped").font(.caption2).foregroundStyle(.red) }

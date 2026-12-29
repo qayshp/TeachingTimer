@@ -435,6 +435,17 @@ showed **Timeout** with no seconds, **Waiting** with no seconds, then amber
 at 2.051 s could not restore the estimate. The sixth request supplied the
 second fresh reading. This controlled delay does not use Watch Connectivity.
 
+The original **Timeout** label above also applies to the physical build
+`ed2950f`. The revised probe can show **Waiting for reply** (a retired request
+still awaits a callback), **Link test pending** (one diagnostic message)
+and **Waiting** (reachable, insufficient evidence). The journal still records
+the deadline as a timeout. On the unpaired 40 mm Simulator the revised preview
+showed the first and third states, amber seconds, then **Ended**. The iPhone
+Simulator's silent stopwatch showed **Playing** with a Pause button and then
+**Ended** at zero without that button. This changes no timing or transport.
+The clock checks also replay the [794 ms reply](PHYSICAL.md#what-survived-phone-lock)
+that was individually on time but too late to keep the previous sample fresh.
+
 The [supervised hardware runs](PHYSICAL.md) subsequently checked the silent
 stopwatch, Apple Music, a second player, process restart and phone lock.
 Require fresh estimates after an interruption. Long idle intervals, a dimmed

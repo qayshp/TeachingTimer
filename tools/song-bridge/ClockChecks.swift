@@ -31,10 +31,12 @@ private enum ClockChecks {
             let first = clock.begin(at: 1)!
             assert(clock.beginLinkTest(at: 6) == nil) // No UI timeout yet.
             clock.expire(at: 1.81)
+            assert(clock.connectedMessage == "Waiting for reply")
             assert(clock.beginLinkTest(at: 5.999) == nil)
             assert(clock.beginLinkTest(at: .infinity) == nil)
             let test = clock.beginLinkTest(at: 6)!
             assert(test.request.sequence == 2 && test.age == 5 && test.request.launch == first.launch)
+            assert(clock.connectedMessage == "Link test pending")
             assert(clock.beginLinkTest(at: 12) == nil && clock.begin(at: 12) == nil)
             assert(clock.finishLinkTest(first) == nil && clock.estimate(at: 12) == nil)
             if originalFirst {
@@ -57,7 +59,24 @@ private enum ClockChecks {
         _ = interrupted.begin(at: 0)
         interrupted.expire(at: 1)
         interrupted.clear(.offline)
+        assert(interrupted.connectedMessage == "Waiting for reply")
         assert(interrupted.beginLinkTest(at: 5) == nil)
+    }
+
+    static func checkLatePair() {
+        // A 794 ms reply is timely on its own, but 1.057 s + 0.794 s
+        // exceeds the age limit for the preceding reading in the locked run.
+        for delay in [0.72, 0.794] {
+            var state = SongClock()
+            send(&state, 0, 1, source: .music)
+            send(&state, 1, 2, source: .music)
+            send(&state, 2.057, 3.057, delay: delay, source: .music)
+            let arrival = 2.057 + delay
+            assert((state.estimate(at: arrival) != nil) == (delay == 0.72))
+            assert(state.reason == (delay == 0.72 ? .steady : .waiting))
+            send(&state, 3.12, 4.12, source: .music)
+            assert(state.estimate(at: 3.23) != nil)
+        }
     }
 
     static func checkEndBounds() {
@@ -196,6 +215,7 @@ private enum ClockChecks {
         }
         checkEndBounds()
         checkLinkTest()
+        checkLatePair()
         checkPhoneReads()
         var state = confirmed()
         send(&state, 2, 14.05)
@@ -370,6 +390,7 @@ private enum ClockChecks {
         assert(state.reason == .invalid)
 
         var fixture = Fixture(start: 5)
+        assert(fixture.display(at: 7) == ("Playing", 43))
         assert(fixture.read(at: 7).1?.position == 2)
         fixture.set(.paused, at: 8)
         assert(fixture.read(at: 9).0 == .paused && fixture.position(at: 10) == 3)
@@ -379,6 +400,7 @@ private enum ClockChecks {
         assert(fixture.read(at: 14).0 == .changed)
         assert(fixture.read(at: 15).1?.position == 36)
         assert(fixture.read(at: 24).0 == .ended)
+        assert(fixture.display(at: 24) == ("Ended", 0))
         fixture.set(.playing, at: 24, position: 0)
         assert(fixture.read(at: 24).0 == .changed)
 

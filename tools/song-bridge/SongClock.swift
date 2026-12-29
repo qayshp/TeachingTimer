@@ -140,6 +140,13 @@ struct SongClock {
     private var accepting = false
     var pending: (request: Request, sent: Double)? { accepting ? outstanding : nil }
 
+    /// Reachability and an outstanding native reply are independent observations.
+    var connectedMessage: String {
+        if linkTest != nil { return "Link test pending" }
+        if outstanding != nil && !accepting { return "Waiting for reply" }
+        return reason == .offline ? "Waiting" : reason.rawValue.capitalized
+    }
+
     var deadline: Double? {
         let reply = pending.map { $0.sent + Self.replyLimit }
         guard let last else { return reply }
@@ -288,6 +295,11 @@ struct Fixture {
 
     func position(at now: Double) -> Double {
         min(duration, offset + (mode == .playing ? max(0, now - start) : 0))
+    }
+
+    func display(at now: Double) -> (title: String, remaining: Int) {
+        let remaining = Int(ceil(duration - position(at: now)))
+        return (remaining == 0 ? "Ended" : mode.rawValue.capitalized, remaining)
     }
 
     mutating func set(_ mode: Mode, at now: Double, position: Double? = nil) {

@@ -147,17 +147,22 @@ struct PhoneScreen: View {
                     Button("New 45 s test") { phone.useFixture(on: bridge) }
                     if phone.source == .silent {
                         TimelineView(.periodic(from: .now, by: 1)) { _ in
-                            let remaining = phone.clock.fixture.duration - phone.clock.fixture.position(at: bridge.clock.now)
-                            LabeledContent(phone.clock.fixture.mode.rawValue.capitalized,
-                                           value: "\(Int(ceil(remaining))) s left")
-                                .monospacedDigit()
+                            let fixture = phone.clock.fixture
+                            let display = fixture.display(at: bridge.clock.now)
+                            VStack(alignment: .leading, spacing: 12) {
+                                LabeledContent(display.title, value: "\(display.remaining) s left")
+                                    .monospacedDigit()
+                                if display.remaining > 0 {
+                                    Button(fixture.mode == .playing ? "Pause" : "Resume") {
+                                        phone.clock.fixture.set(fixture.mode == .playing ? .paused : .playing,
+                                                                at: bridge.clock.now)
+                                    }
+                                    .buttonStyle(.borderless)
+                                }
+                            }
                         }
                         Button("Seek to final 12 s") {
                             phone.clock.fixture.set(.playing, at: bridge.clock.now, position: 33)
-                        }
-                        Button(phone.clock.fixture.mode == .playing ? "Pause" : "Resume") {
-                            phone.clock.fixture.set(phone.clock.fixture.mode == .playing ? .paused : .playing,
-                                              at: bridge.clock.now)
                         }
                         Button("Simulate unknown player") {
                             phone.clock.fixture.set(.unknown, at: bridge.clock.now)
