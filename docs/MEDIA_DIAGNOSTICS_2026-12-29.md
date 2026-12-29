@@ -1,8 +1,9 @@
 # Diagnosing volume jumps and stalled song progress
 
 December 29, 2026 · Session Clock source `7e00d40` · Xcode 27.3 (27C47).
-This review used retained physical evidence and SDK type checks. No new device
-trial, production change or submission. Times below are Pacific. Keep the raw
+The original review used retained physical evidence and SDK type checks.
+The [follow-up](#follow-up-experiments) adds new trials in separate probes.
+No production change or submission. Times below are Pacific. Keep the raw
 captures, trace exports, exact hardware and app identifiers [private](LOCAL_ARTIFACTS.md#when-evidence-is-missing).
 
 Two questions are worth testing before changing the teaching UI.
@@ -13,6 +14,36 @@ Two questions are worth testing before changing the teaching UI.
 - **Progress.** Does one accurate timing update move the ring once or restart
   continuous movement? Try a [single update](#one-update-during-steady-playback)
   in the silent Watch fixture. Keep an independent player clock and visible reference.
+
+## Follow-up experiments
+
+December 29, 2026 · [results and reproduction steps](https://github.com/qayshp/TeachingTimer/blob/a03e33f42b612f63251696061bceb805588fd6b0/tools/media-lab/RESULTS.md)
+at `a03e33f` on `research/media-reliability`, based on `4cfaa94`.
+The proposals below describe the starting questions. The independent
+fixtures, analyzers and tests stay on the research branch.
+
+- **Progress.** The [source-only comparison](https://github.com/qayshp/TeachingTimer/blob/a03e33f42b612f63251696061bceb805588fd6b0/tools/progress-reproducer/README.md)
+  runs in a Watch Simulator without a phone or account. Publishing Playing
+  once in the silent fixture gave a moving standalone reference. In one
+  playback the standalone ring advanced, the embedded ring held at 58° for
+  23 seconds, and standalone advanced again. Increasing the actual rate
+  from 1× to 1.5× without seeking moved the embedded ring **backward** on
+  both sizes. The results fit extrapolating from an earlier fixed time.
+  They cannot locate the fault inside watchOS. Repeat on a new runtime.
+- **Volume.** In a [controlled Simulator experiment](https://github.com/qayshp/TeachingTimer/blob/a03e33f42b612f63251696061bceb805588fd6b0/tools/native-volume-probe/SELECTION.md#which-callbacks-synchronized-the-stale-values),
+  changing a fake source to 62.5% left the native values at zero or 25%
+  in all 32 trials without a volume callback. All 32 including it synchronized.
+  Neither refocus nor replacement reliably repaired the withheld update.
+  This does not show a lost notification on hardware. Compare first physical
+  requests with [pre-recorded levels](#one-output-three-starting-levels).
+  Vary whether the class or the audio output is set up first.
+- **Song cue.** A [physical stopwatch test](https://github.com/qayshp/TeachingTimer/blob/a03e33f42b612f63251696061bceb805588fd6b0/tools/song-bridge/README.md#physical-silent-comparison)
+  displayed estimated seconds on the Watch while the iPhone probe was in
+  the background. A [separate Simulator replay](https://github.com/qayshp/TeachingTimer/blob/a03e33f42b612f63251696061bceb805588fd6b0/tools/song-bridge/README.md#teaching-face-layout-experiment)
+  tested the teaching layout and late replies. Actual Apple Music timing,
+  phone lock, other players and battery cost remain open. The passive phone
+  volume sample disagreed with the paused player's route in one test.
+  Keep it out of the estimate and never use it for automatic volume recovery.
 
 ## Volume evidence
 
