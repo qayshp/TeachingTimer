@@ -5,6 +5,31 @@ The published bundle IDs are preserved. TestFlight packaging now embeds the Watc
 in a real iOS support app; the Watch declares independent execution and its existing
 parent identity. Local Debug/Release retain watch-only packaging.
 
+## Optional song countdown on the prototype branch
+
+In **Song Dial** on iPhone, open **Song countdown → Show on Watch** and
+allow Apple Music access. Off is the default. Music permission alone never
+switches this on. Select **On demand** for a 15-second window whenever the
+bright teaching dial opens or returns, or **Continuous** to keep checking
+while the dial is bright and active. Neither mode starts a class, begins
+playback or changes the Crown's purpose. A class can start before music.
+A reconnect within a glance uses the remaining time. It does not start
+another 15 seconds. A late message can keep a new request waiting.
+
+Play a normal-speed song in Music on the paired iPhone. Look for the music
+note and estimated minutes and seconds on the dial. The final ten seconds
+turn amber. Allow at least two advancing readings. A missing number means
+the estimate is unavailable or its window ended. Pause, switching players,
+a delayed response or a lost connection can all clear it. Return to the
+dial for another on-demand window. Turning off **Show on Watch** blocks
+timing on the phone immediately. An in-flight reading can take up to 1.8
+seconds to age out. This does not repair the native song progress ring.
+
+The distribution checks require a nonempty Music permission explanation
+in the phone package only. Verify that explanation when testing the first
+opt-in on hardware. See the [comparison procedure](../tools/song-bridge/DIAL_COMPARISON.md)
+and [privacy details](PRIVACY.md#optional-song-countdown).
+
 ## Teaching guides
 
 The [iPhone home screen](../PhoneSupport/SupportApp.swift) opens four
@@ -65,6 +90,7 @@ and removes the phone on exit. The [three tests](../tools/companion-checks/Compa
 run in English. Each result bundle must record one passing test on that phone.
 
 1. Open all four guides, follow the nested first-class link and return twice.
+   Check that Song countdown is off and unavailable on Simulator.
    Check that the report request is disabled, open connection details and
    privacy, then verify the Contact support fallback without Mail.
 2. Seed a synthetic report. Verify Home and the summary, the report-specific
@@ -72,8 +98,8 @@ run in English. Each result bundle must record one passing test on that phone.
    export action is available. Confirm deletion and verify that Home and the
    inbox file both clear.
 3. Switch to dark appearance and the largest accessibility text. Open the
-   face instructions and Diagnostics. Review screenshots in the result bundles
-   for wrapping, spacing and scroll position.
+   face instructions, Song countdown privacy text and Diagnostics. Review
+   screenshots in the result bundles for wrapping, spacing and scroll position.
 
 Watch checks run this separately from the archive verification on
 [companion-related changes](AUTOMATION.md#maintainer-testflight-release).
@@ -82,6 +108,15 @@ The [first hosted run](https://github.com/qayshp/TeachingTimer/actions/runs/5190
 timed out at 90 seconds during installation and again during cleanup, before
 XCTest started. Boot and install each have a four-minute limit now. Check
 each test's JSON summary and result bundle for actual test results.
+
+On [December 29](https://github.com/qayshp/TeachingTimer/actions/runs/52620100635),
+XCTest failed in `app.launch()` before the large-text assertions ran.
+SpringBoard recorded the prior app exiting 138 ms after the termination
+request. XCTest timed out waiting for it after 60 seconds. The first
+two tests now stop the app and check for exit before the runner changes
+the inbox or display settings. For a recurrence, compare the runner and
+Simulator logs in the result bundle for the same process before changing
+layout assertions or time limits.
 
 A local build number of 41 is the project default. Check actual transfer,
 email composition and both face launches on an authorized pair. These tests

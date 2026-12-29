@@ -11,6 +11,11 @@ Teaching works on the Watch without an app account. Newer builds include an
 optional iPhone app for guides and diagnostic reports. There is no workout
 tracking, heart-rate collection, advertising, or analytics.
 
+**Prototype on this branch.** [Song countdown](docs/OPTIONAL_COMPANION.md#optional-song-countdown-on-the-prototype-branch)
+can show estimated time left in an Apple Music song on the dial. It starts
+off and needs permission on the paired iPhone. The number can disappear
+during playback. [Physical comparison](tools/song-bridge/DIAL_COMPARISON.md#physical-comparison-on-december-29-2026).
+
 <img src="docs/images/polish-2026-11-05/se3-count.png" alt="SE 3 Simulator showing the outer class perimeter, foreground clock hands and active count" width="240">
 
 *November 5 SE 3 40 mm Simulator capture. The red icon indicates the simulator's

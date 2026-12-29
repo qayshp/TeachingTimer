@@ -29,6 +29,6 @@
 	<key>WKRunsIndependentlyOfCompanionApp</key>
 	<true/>
 	<key>WKCompanionAppBundleIdentifier</key>
-	<string>net.qays.TeachingTimer</string>
+	<string>$(TEACHING_PHONE_BUNDLE_ID)</string>
 </dict>
 </plist>

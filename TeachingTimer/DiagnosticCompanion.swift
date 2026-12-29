@@ -7,7 +7,7 @@ import SwiftUI
 import WatchConnectivity
 import OSLog
 
-/// Optional support transport. Never owns teaching state or sends to a server.
+/// One transport for diagnostics and optional song timing. It never owns teaching state.
 @MainActor
 final class DiagnosticCompanion: NSObject, ObservableObject, WCSessionDelegate {
     static let shared = DiagnosticCompanion()
@@ -55,6 +55,7 @@ final class DiagnosticCompanion: NSObject, ObservableObject, WCSessionDelegate {
         super.init()
 #if os(iOS)
         received = inbox?.current
+        SongCountdownSettings.shared.publish = { [weak self] in self?.publishSongMode($0) }
 #endif
         guard WCSession.isSupported() else { status = "Companion connection unavailable."; return }
         let session = WCSession.default
@@ -78,6 +79,7 @@ final class DiagnosticCompanion: NSObject, ObservableObject, WCSessionDelegate {
         guard let transport, transport.activationState == .activated else { return }
 #if os(watchOS)
         installed = transport.isCompanionAppInstalled
+        SongCountdown.shared.update(transport)
         if !requesting { status = installed == true ? "Ready to send to iPhone." : "Install \(AppIdentity.displayName) on your iPhone to email reports. The phone app is optional for teaching." }
 #else
         guard transport.isPaired else {
@@ -86,9 +88,44 @@ final class DiagnosticCompanion: NSObject, ObservableObject, WCSessionDelegate {
             return
         }
         installed = transport.isWatchAppInstalled
+        publishSongMode(SongCountdownSettings.shared.mode)
         if !requesting { status = installed == true ? "Ready to request a report." : "Install \(AppIdentity.displayName) on your paired Watch." }
 #endif
     }
+
+#if os(iOS)
+    private func publishSongMode(_ mode: SongMode) {
+        guard let transport, transport.activationState == .activated,
+              transport.isPaired, transport.isWatchAppInstalled else { return }
+        var context = transport.applicationContext
+        if context[SongMode.contextKey] as? String == mode.rawValue { return }
+        context[SongMode.contextKey] = mode.rawValue
+        // Only a mode is queued. A stale Watch setting cannot grant phone
+        // access. The phone checks the live opt-in on every timing request.
+        do { try transport.updateApplicationContext(context) }
+        catch { record("Couldn’t sync song setting. Check connection to retry.") }
+    }
+
+    nonisolated func session(_ session: WCSession, didReceiveMessageData data: Data,
+                             replyHandler: @escaping (Data) -> Void) {
+        guard let request = Request.decode(data) else { replyHandler(Data()); return }
+        let reply = CompanionReply(replyHandler)
+        Task { @MainActor in
+            let settings = SongCountdownSettings.shared
+            let sample = settings.read(request)
+            let answer = SongAnswer(mode: settings.mode, sample: sample)
+            reply.send((try? JSONEncoder().encode(answer)) ?? Data())
+        }
+    }
+#else
+    nonisolated func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) {
+        Task { @MainActor in self.refreshSongLink() }
+    }
+
+    private func refreshSongLink() {
+        if let transport { SongCountdown.shared.update(transport) }
+    }
+#endif
 
     func requestReport(window: DiagnosticReportFormat.Window) {
         guard !requesting else { return }
@@ -195,7 +232,12 @@ final class DiagnosticCompanion: NSObject, ObservableObject, WCSessionDelegate {
     }
 
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
-        Task { @MainActor in self.record("Reachability changed") }
+        Task { @MainActor in
+            self.record("Reachability changed")
+#if os(watchOS)
+            self.refreshSongLink()
+#endif
+        }
     }
 
     nonisolated func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
@@ -239,15 +281,20 @@ final class DiagnosticCompanion: NSObject, ObservableObject, WCSessionDelegate {
 
 /// WCSession owns the callback until handed to this box. A lock consumes it once;
 /// no caller can invoke or access it concurrently across the delegate/actor hop.
-private final class CompanionReply: @unchecked Sendable {
+private final class CompanionReply<Payload>: @unchecked Sendable {
     private let lock = NSLock()
-    private var callback: (([String: Any]) -> Void)?
-    init(_ callback: @escaping ([String: Any]) -> Void) { self.callback = callback }
-    func finish(accepted: Bool, reason: String, build: String) {
+    private var callback: ((Payload) -> Void)?
+    init(_ callback: @escaping (Payload) -> Void) { self.callback = callback }
+
+    func send(_ payload: Payload) {
         lock.lock()
         let reply = callback
         callback = nil
         lock.unlock()
-        reply?(["received": accepted, "reason": reason, "build": build])
+        reply?(payload)
+    }
+
+    func finish(accepted: Bool, reason: String, build: String) where Payload == [String: Any] {
+        send(["received": accepted, "reason": reason, "build": build])
     }
 }
