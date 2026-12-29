@@ -13,6 +13,8 @@ switches this on. Select **On demand** for a 15-second window whenever the
 bright teaching dial opens or returns, or **Continuous** to keep checking
 while the dial is bright and active. Neither mode starts a class, begins
 playback or changes the Crown's purpose. A class can start before music.
+A reconnect within a glance uses the remaining time. It does not start
+another 15 seconds. A late message can keep a new request waiting.
 
 Play a normal-speed song in Music on the paired iPhone. Look for the music
 note and estimated minutes and seconds on the dial. The final ten seconds
@@ -86,6 +88,7 @@ and removes the phone on exit. The [three tests](../tools/companion-checks/Compa
 run in English. Each result bundle must record one passing test on that phone.
 
 1. Open all four guides, follow the nested first-class link and return twice.
+   Check that Song countdown is off and unavailable on Simulator.
    Check that the report request is disabled, open connection details and
    privacy, then verify the Contact support fallback without Mail.
 2. Seed a synthetic report. Verify Home and the summary, the report-specific
@@ -93,7 +96,7 @@ run in English. Each result bundle must record one passing test on that phone.
    export action is available. Confirm deletion and verify that Home and the
    inbox file both clear.
 3. Switch to dark appearance and the largest accessibility text. Open the
-   face instructions and Diagnostics. Review screenshots in the result bundles
+   face instructions, Song countdown privacy text and Diagnostics. Review screenshots in the result bundles
    for wrapping, spacing and scroll position.
 
 Watch checks run this separately from the archive verification on

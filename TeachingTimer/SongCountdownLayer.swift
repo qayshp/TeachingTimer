@@ -60,31 +60,15 @@ final class SongCountdown: ObservableObject {
     }
 
     private func reconcile() {
-        let wanted: SongMode? = !visible ? nil : mode == .off ? .off : session?.isReachable == true ? mode : nil
-        guard wanted != dial.trial?.mode else { return }
-        dial.show(wanted, at: elapsed.now)
-        drive()
+        if dial.show(visible ? mode : nil, reachable: session?.isReachable == true, at: elapsed.now) {
+            drive()
+        }
     }
 
     private func drive() {
         timer?.cancel()
         timer = nil
-        if let request = dial.poll(at: elapsed.now) {
-            guard let session, session.activationState == .activated, session.isReachable,
-                  session.isCompanionAppInstalled, let data = try? JSONEncoder().encode(request) else {
-                _ = dial.finish(request, answer: nil, at: elapsed.now)
-                dial.show(nil, at: elapsed.now)
-                objectWillChange.send()
-                return
-            }
-            // Never enqueue playback reads for later delivery.
-            session.sendMessageData(data, replyHandler: { [weak self] response in
-                let answer = SongAnswer.decode(response, for: request)
-                Task { @MainActor in self?.receive(request, answer: answer) }
-            }, errorHandler: { [weak self] _ in
-                Task { @MainActor in self?.receive(request, answer: nil) }
-            })
-        }
+        if let request = dial.poll(at: elapsed.now) { send(request) }
         objectWillChange.send()
         guard let wake = dial.nextWake else { return }
         timer = Task { [weak self, elapsed] in
@@ -92,6 +76,22 @@ final class SongCountdown: ObservableObject {
             catch { return }
             if !Task.isCancelled { self?.drive() }
         }
+    }
+
+    private func send(_ request: Request) {
+        guard let session, session.activationState == .activated, session.isReachable,
+              session.isCompanionAppInstalled, let data = try? JSONEncoder().encode(request) else {
+            _ = dial.finish(request, answer: nil, at: elapsed.now)
+            dial.show(mode, reachable: false, at: elapsed.now)
+            return
+        }
+        // Never enqueue playback reads for later delivery.
+        session.sendMessageData(data, replyHandler: { [weak self] response in
+            let answer = SongAnswer.decode(response, for: request)
+            Task { @MainActor in self?.receive(request, answer: answer) }
+        }, errorHandler: { [weak self] _ in
+            Task { @MainActor in self?.receive(request, answer: nil) }
+        })
     }
 
     private func receive(_ request: Request, answer: SongAnswer?) {

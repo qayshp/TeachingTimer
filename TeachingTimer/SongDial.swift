@@ -33,6 +33,7 @@ struct SongDial {
     private var number = 0
     private(set) var trial: Trial?
     private var nextSend: Double?
+    private var reachable = false
     private var outstandingOwner: Trial?
 
     private func log(_ event: Event, _ trial: Trial, _ now: Double,
@@ -41,25 +42,36 @@ struct SongDial {
                       sequence: sequence, reason: reason))
     }
 
-    mutating func show(_ mode: SongMode?, at now: Double) {
-        guard mode != trial?.mode else { return }
+    /// Keep the budget on the visible dial, even when the radio link flaps.
+    /// A reachability notification can resume a window but cannot renew it.
+    @discardableResult
+    mutating func show(_ mode: SongMode?, reachable link: Bool = true, at now: Double) -> Bool {
+        let ready = link && mode != nil && mode != .off
+        guard mode != trial?.mode || ready != reachable else { return false }
+        reachable = ready
+        if mode == trial?.mode {
+            advance(to: now)
+            if !ready { clock.clear(.offline) }
+            return true
+        }
         if let trial { log(.stop, trial, now) }
         clock.clear(.offline)
         nextSend = nil
         trial = nil
-        guard let mode else { return }
+        guard let mode else { return true }
         number += 1
         let start = Trial(number: number, mode: mode, start: now)
         trial = start
         log(.start, start, now)
         if mode != .off { nextSend = now }
+        return true
     }
 
     var nextWake: Double? {
         guard let nextSend, let trial else { return nil }
         // A timed-out native message still occupies the slot. Its callback
         // will rearm us. Do not spin or keep waking the phone while waiting.
-        let poll = clock.outstanding == nil ? nextSend : .infinity
+        let poll = reachable && clock.outstanding == nil ? nextSend : .infinity
         let wake = min(poll, clock.deadline ?? .infinity, trial.end ?? .infinity)
         return wake.isFinite ? wake : nil
     }
@@ -84,7 +96,7 @@ struct SongDial {
 
     mutating func poll(at now: Double) -> Request? {
         advance(to: now)
-        guard let trial, let due = nextSend, now >= due,
+        guard reachable, let trial, let due = nextSend, now >= due,
               let request = clock.begin(at: now) else { return nil }
         nextSend = now + 1
         outstandingOwner = trial

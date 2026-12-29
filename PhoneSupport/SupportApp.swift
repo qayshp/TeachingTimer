@@ -217,7 +217,7 @@ private struct PhoneInformationView: View {
             Section {
                 Text(AppIdentity.displayName).font(.headline)
                 Text("Version \(DiagnosticCompanion.build)").textSelection(.enabled)
-                Text("The iPhone app is optional. All teaching features work independently on your Watch.")
+                Text("The Watch can teach a full class on its own. Optional song timing and report delivery use this iPhone.")
             }
             Section("Privacy") {
                 Text("No account, ads, tracking or automatic uploads. Reports move between your paired devices only after a request. They can reveal when you used the app.")

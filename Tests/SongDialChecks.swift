@@ -79,6 +79,36 @@ struct SongDialChecks {
         precondition(dial.finish(afterReturn, answer: answer(afterReturn, .off, 6), at: 5017.1))
         dial.show(.off, at: 5017.1)
         precondition(dial.nextWake == nil && dial.estimate(at: 5017.1) == nil)
+        // An unavailable phone doesn't keep the Watch awake. The time limit
+        // belongs to the original glance, even across link changes and a late callback.
+        dial.show(.onDemand, reachable: false, at: 6000)
+        let glance = dial.trial
+        precondition(dial.poll(at: 6003) == nil && dial.nextWake == 6015)
+        precondition(dial.show(.onDemand, reachable: true, at: 6004))
+        let beforeLoss = dial.poll(at: 6004)!
+        dial.show(.onDemand, reachable: false, at: 6004.1)
+        precondition(!dial.finish(beforeLoss, answer: answer(beforeLoss, .onDemand, 4), at: 6004.2))
+        precondition(events.last?.event == .retired)
+        dial.show(.onDemand, reachable: true, at: 6004.3)
+        precondition(dial.poll(at: 6004.4) == nil)
+        for tick in 5...6 {
+            let t = 6000 + Double(tick)
+            let sample = dial.poll(at: t)!
+            precondition(!dial.finish(sample, answer: answer(sample, .onDemand, Double(tick)), at: t + 0.1))
+        }
+        precondition(dial.estimate(at: 6006.2) != nil)
+        dial.show(.onDemand, reachable: false, at: 6006.3)
+        precondition(dial.estimate(at: 6006.3) == nil && dial.nextWake == 6015)
+        dial.show(.onDemand, reachable: true, at: 6016)
+        precondition(dial.trial == glance && events.last?.event == .idle)
+        precondition(dial.poll(at: 6016) == nil && dial.nextWake == nil)
+        dial.show(.onDemand, reachable: false, at: 6017)
+        dial.show(.onDemand, reachable: true, at: 6018)
+        precondition(dial.trial == glance && dial.poll(at: 6018) == nil)
+        dial.show(.continuous, reachable: false, at: 6020)
+        precondition(dial.nextWake == nil && dial.poll(at: 6040) == nil)
+        dial.show(.continuous, at: 6041)
+        precondition(dial.poll(at: 6041) != nil)
         print("Song dial consent, request routing, freshness and polling budgets passed.")
     }
 }
