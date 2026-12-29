@@ -9,7 +9,7 @@ import subprocess
 
 from snapshots import APPS, grade_source, summarize
 from observe import HOSTS
-from progress_analysis import analyze, require
+from progress_analysis import SPEEDS, analyze, require
 from progress_log import BUNDLE
 
 
@@ -102,7 +102,7 @@ def segment(group, host, *, speed=1):
     consistent = (fits and all(a < b for a, b in zip(degrees, degrees[1:]))
                   and 2 * lo - 8 <= degrees[-1] - degrees[0] <= 2 * hi + 8)
     static = visible and max(degrees) - min(degrees) <= 2
-    # Keep the same observation duration at 0.5x. The source validates the speed separately.
+    # Keep the same observation duration at 0.5x and 1.5x. The source validates the speed separately.
     if len(group) < 2 or lo < 17 * speed:
         motion = "offset_only"
     elif all(a is None for a in degrees):
@@ -145,18 +145,28 @@ def rate_test(groups, pubs):
     if (len(pre) < 2 or any(f["angle"] is None for f in pre)
             or max(f["angle"] for f in pre) - min(f["angle"] for f in pre) > 2):
         return dict(unscored="no_stable_pre_change_arc")
-    if "percent" not in pre[0] or "percent" not in post[0]:
+    if any("percent" not in f for f in pre + post):
         return dict(unscored="missing_accessible_position")
+    if len({f["percent"] for f in pre}) != 1:
+        return dict(unscored="no_stable_pre_change_reading")
     previous, update = pubs
     seconds = pre[-1]["percent"] * 1.8
     offset = (seconds - previous["lastMetadataPosition"]) / previous["lastMetadataRate"]
     fixed_time = previous["lastMetadataUptime"] + offset
     predicted = update["lastMetadataPosition"] + update["lastMetadataRate"] * (fixed_time - update["lastMetadataUptime"])
-    observed = post[0]["percent"] * 1.8
-    return dict(fixedTimePredictionPercent=round(predicted / 1.8, 2), observedPercent=post[0]["percent"],
-                fitsFixedTime=abs(observed - predicted) <= 2.7, fitsUnchanged=abs(observed - seconds) <= 2.7,
-                fitsNewAnchor=abs(observed - update["lastMetadataPosition"]) <= 2.7,
-                fitsLivePosition=post[0]["lower"] - 2.7 <= observed <= post[0]["upper"] + 2.7)
+    halfway = (seconds + update["lastMetadataPosition"]) / 2
+    observed = [f["percent"] for f in post]
+    stable = (len(post) >= 2 and len(set(observed)) == 1 and all(f["angle"] is not None for f in post)
+              and max(f["angle"] for f in post) - min(f["angle"] for f in post) <= 2)
+    # The first post-change sample alone cannot establish a stationary response.
+    def stationary_fit(value):
+        return stable and abs(observed[0] * 1.8 - value) <= 2.7
+
+    return dict(fixedTimePredictionPercent=round(predicted / 1.8, 2), observedPercent=observed,
+                halfwayPredictionPercent=round(halfway / 1.8, 2), stableAfter=stable,
+                fitsFixedTime=stationary_fit(predicted), fitsUnchanged=stationary_fit(seconds),
+                fitsHalfway=stationary_fit(halfway), fitsNewAnchor=stationary_fit(update["lastMetadataPosition"]),
+                fitsLivePosition=all(f["lower"] - 2.7 <= f["percent"] * 1.8 <= f["upper"] + 2.7 for f in post))
 
 
 def pause_test(groups, report, hold):
@@ -201,10 +211,10 @@ def review(folder, profile, ring, text):
     result = dict(experiment=name, profile=profile, source=report["arm"], frames=len(paths),
                   maximumHeartbeatErrorMs=round(report["maximumHeartbeatErrorMs"], 2),
                   segments=[segment(g, hosts[i] if len(hosts) > 1 else hosts[0],
-                                    speed=0.5 if report["arm"] == "half" and i == 1 else 1)
+                                    speed=SPEEDS.get(report["arm"], 1) if i == 1 else 1)
                             for i, g in enumerate(groups)])
-    if report["arm"] == "half":
-        result["half"] = rate_test(groups, report["publications"])
+    if report["arm"] in SPEEDS:
+        result["rate"] = rate_test(groups, report["publications"])
     for key in ("seekTargetSeconds", "lateEntrySingleReference", "deferredSeconds"):
         if key in report:
             result[key] = report[key]

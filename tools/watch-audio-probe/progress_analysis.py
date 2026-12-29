@@ -7,7 +7,8 @@ import math
 from pathlib import Path
 
 ACTIONS = {"baseline": None, "single": "scheduled_republish", "seek": "scheduled_seek",
-           "queue": "scheduled_queue", "half": "scheduled_half"}
+           "queue": "scheduled_queue", "half": "scheduled_half", "fast": "scheduled_fast"}
+SPEEDS = {"half": 0.5, "fast": 1.5}
 ANCHOR = ("lastMetadataUptime", "lastMetadataTimestampUnix", "lastMetadataPosition",
           "lastMetadataRate", "lastMetadataEvent")
 TRACK = "watch-local-silent-pcm-180"
@@ -62,8 +63,8 @@ def check_publications(rows, arm, seek_target):
                                               "lastMetadataPosition", "lastMetadataUptime",
                                               "lastMetadataTimestampUnix", "lastMetadataRate")),
                 "Invalid player or metadata sample")
-        rate = 0.5 if arm == "half" and row["lastMetadataEvent"] == "scheduled_half" else 1
-        if arm == "half":
+        rate = SPEEDS.get(arm, 1) if row["lastMetadataEvent"] == ACTIONS[arm] else 1
+        if arm in SPEEDS:
             require(number(row.get("playerRate")) and row["playerRate"] == rate,
                     "Player did not report the intended speed")
         require(row["duration"] == 180 and row["trackID"] == TRACK and row["lastMetadataRate"] == rate,

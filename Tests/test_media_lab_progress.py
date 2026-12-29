@@ -162,16 +162,32 @@ class PixelReviewTests(unittest.TestCase):
         pubs = [dict(lastMetadataPosition=0, lastMetadataRate=1, lastMetadataUptime=40),
                 dict(lastMetadataPosition=30, lastMetadataRate=0.5, lastMetadataUptime=70)]
         pre = [dict(percent=1, angle=9) for _ in range(3)]
-        post = [dict(percent=9, angle=37, lower=32, upper=33)]
+        post = [dict(percent=9, angle=37, lower=32, upper=33) for _ in range(3)]
         result = progress.rate_test([pre, post], pubs)
         self.assertTrue(result["fitsFixedTime"])
         self.assertFalse(result["fitsNewAnchor"] or result["fitsLivePosition"] or result["fitsUnchanged"])
-        post[0]["percent"] = 18
+        self.assertTrue(result["fitsHalfway"])
+        post[1].update(percent=21, angle=80)
+        self.assertFalse(progress.rate_test([pre, post], pubs)["fitsFixedTime"])
+        pre[0]["percent"] = 4
+        self.assertIn("unscored", progress.rate_test([pre, post], pubs))
+        pre[0]["percent"] = 1
+        for sample in post:
+            sample.update(percent=18, angle=67)
         result = progress.rate_test([pre, post], pubs)
         self.assertFalse(result["fitsFixedTime"])
         self.assertTrue(result["fitsLivePosition"])
         pre[-1]["angle"] = 54
         self.assertIn("unscored", progress.rate_test([pre, post], pubs))
+
+    def test_faster_player_discriminates_backward_jump_from_moving_toward_new_anchor(self):
+        pubs = [dict(lastMetadataPosition=0, lastMetadataRate=1, lastMetadataUptime=40),
+                dict(lastMetadataPosition=30, lastMetadataRate=1.5, lastMetadataUptime=70)]
+        pre = [dict(percent=9, angle=38) for _ in range(3)]
+        post = [dict(percent=5, angle=22, lower=37 + i, upper=39 + i) for i in (0, 16, 33)]
+        result = progress.rate_test([pre, post], pubs)
+        self.assertTrue(result["fitsFixedTime"])
+        self.assertFalse(result["fitsHalfway"] or result["fitsNewAnchor"] or result["fitsLivePosition"])
 
     def test_multiple_models_may_match_or_clip(self):
         def control(length, angle, percent):

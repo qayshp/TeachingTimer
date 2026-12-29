@@ -115,22 +115,24 @@ done
 
 ## Change the playback speed
 
-With Silent Audio build 8 on a disposable Watch Simulator, run the following
+With Silent Audio build 9 on a disposable Watch Simulator, run the following
 after the baseline. This changes the speed of silent PCM only. It issues no
 seek, Pause, track change or extra playback-state write.
 
 ```sh
-for arm in half system-half late-half
+for arm in half system-half late-half late-fast system-late-fast
 do
     python3 tools/media-lab/snapshots.py --simulator "$WATCH" --arm "$arm" \
         --output "work/samples/run-$arm" || break
 done
 ```
 
-At about 30 seconds of 1× playback the source slows to 0.5×. Check elapsed
+At about 30 seconds of 1× playback the source changes to 0.5× or 1.5×. Check elapsed
 positions against the actual player and speed on both sides. Use the same
-20-second observation span after the change. Expect half as much arc motion.
-The late arm shortens only the first interval, just like `late-seek`.
+20-second observation span after the change. Expect half or one and a half
+times the original arc motion. Late arms shorten only the first interval,
+just like `late-seek`. The optional `teaching-late-fast` arm also requires
+the [Debug teaching app](#host-comparisons) on a disposable Simulator.
 
 The fixed-time prediction uses only the **preceding** stationary percentage
 and the two player publications. Infer the time that would yield that first
@@ -138,8 +140,11 @@ percentage, then evaluate the second publication at the same time. At 1×
 followed by 0.5× this is roughly halfway from the old visible percentage to
 the new anchor. For a 180-second track and an initial reading of 1%, predict
 about 9% after the speed change. Starting from 9%, predict about 13%.
-Check the later reading independently against that prediction, no change,
-the new anchor and the live position. A tolerance of 1.5 percentage points
+The same predictions follow from simply moving halfway toward the new
+anchor. Test **1.5×** from a later entry to tell them apart. At 9%, a
+fixed time predicts a backward jump to about 5%, halfway gives about 13%,
+and the new anchor is close to 17%. Compare all later readings and the
+live position. A tolerance of 1.5 percentage points
 covers whole-percent readings and timing. A match cannot identify Apple's
 internal implementation.
 
@@ -200,10 +205,10 @@ reports an exact measurement separately. Short intervals count only for
 position. Check the pictures as well. Samples cannot rule out motion between
 frames or determine the internal cause.
 
-The seek check compares a jump against three predictions. These are the
+The seek check compares the first jump against three predictions. These are the
 new published position, the actual position at the first later capture,
 and the old displayed position plus the source correction. The transport
-check compares the jump with zero change, the earlier position minus pause
+check compares the first jump with zero change, the earlier position minus pause
 length and current source time. Multiple fits are inconclusive. An endpoint
 clipped to zero cannot distinguish subtraction from resetting. Delayed trials
 require the first measured source bracket to start between 14 and 23 seconds.

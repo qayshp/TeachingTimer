@@ -14,7 +14,9 @@ private let trackID = "watch-local-silent-pcm-180"
 private enum ProgressArm: String {
     case baseline, single, seek
     #if targetEnvironment(simulator)
-    case queue, half
+    case queue, half, fast
+
+    var changesSpeed: Bool { self == .half || self == .fast }
     #endif
 
     static func selected(from arguments: [String]) -> ProgressArm? {
@@ -94,7 +96,7 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
             audio.delegate = self
             audio.numberOfLoops = 0
             #if targetEnvironment(simulator)
-            if arm == .half { audio.enableRate = true }
+            if arm?.changesSpeed == true { audio.enableRate = true }
             #endif
             player = audio
             configureRemoteCommands()
@@ -222,10 +224,10 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
             case .seek:
                 if let seekTarget { seek(to: seekTarget, source: "scheduled_seek") }
             #if targetEnvironment(simulator)
-            case .half:
+            case .half, .fast:
                 // Change the actual player's speed without a seek, pause or item change.
-                player?.rate = 0.5
-                publishTransition("scheduled_half")
+                player?.rate = arm == .half ? 0.5 : 1.5
+                publishTransition(arm == .half ? "scheduled_half" : "scheduled_fast")
             case .queue:
                 publishTransition("scheduled_queue")
             #endif
@@ -240,7 +242,7 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
         // Preserve the actual values submitted, separately from later player samples.
         let elapsed = player.currentTime
         #if targetEnvironment(simulator)
-        let speed = arm == .half ? Double(player.rate) : 1.0
+        let speed = arm?.changesSpeed == true ? Double(player.rate) : 1.0
         #else
         let speed = 1.0
         #endif
@@ -391,7 +393,7 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
         #if targetEnvironment(simulator)
         row["explicitPlaybackState"] = explicitState
         row["playbackStateWriteCount"] = stateWriteCount
-        if arm == .half { row["playerRate"] = player?.rate }
+        if arm?.changesSpeed == true { row["playerRate"] = player?.rate }
         if arm == .seek { row["seekTargetSeconds"] = seekTarget }
         if explicitState, stateWriteCount > 0 {
             row["reportedPlayingState"] = MPNowPlayingInfoCenter.default().playbackState == .playing

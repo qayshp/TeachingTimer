@@ -39,12 +39,12 @@ def journal(arm="baseline", seconds=60, target=120):
         append("heartbeat", t, t + target - 30 if arm == "seek" and t > 30 else t)
         if t == 30 and arm != "baseline":
             append(analysis.ACTIONS[arm], 30.01, target if arm == "seek" else 30)
-    if arm == "half":
+    if arm in analysis.SPEEDS:
         for row in rows:
-            slow = row["lastMetadataEvent"] == "scheduled_half"
-            row["lastMetadataRate"] = row["playerRate"] = 0.5 if slow else 1
-            if slow:
-                row["playerCurrentTime"] = 30 + (row["playerCurrentTime"] - 30) / 2
+            changed = row["lastMetadataEvent"] == analysis.ACTIONS[arm]
+            row["lastMetadataRate"] = row["playerRate"] = analysis.SPEEDS[arm] if changed else 1
+            if changed:
+                row["playerCurrentTime"] = 30 + (row["playerCurrentTime"] - 30) * row["playerRate"]
     if arm == "seek" and target != 120:
         for row in rows:
             row["seekTargetSeconds"] = target
@@ -71,9 +71,10 @@ class SourceTests(unittest.TestCase):
                 self.assertEqual(result["brackets"][6]["firstPosition"], 122 if arm == "seek" else 32)
 
     def test_rate_probe_requires_matching_elapsed_publication_player_and_metadata(self):
-        result = analysis.analyze(journal("half"), "half", "one", frames())
-        self.assertEqual(result["errors"], [])
-        self.assertEqual(result["lastPosition"], 45)
+        for arm, seconds in (("half", 45), ("fast", 75)):
+            result = analysis.analyze(journal(arm), arm, "one", frames())
+            self.assertEqual(result["errors"], [])
+            self.assertEqual(result["lastPosition"], seconds)
         for index, key, value in ((4, "playerRate", 0.5), (45, "playerRate", 1),
                                   (50, "lastMetadataRate", 1), (43, "playerCurrentTime", 42)):
             with self.subTest(index=index, key=key):

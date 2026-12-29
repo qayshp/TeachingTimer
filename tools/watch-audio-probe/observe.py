@@ -75,8 +75,10 @@ def preflight(device, plan):
         minimum_build = 7
     if plan["arm"] == "half":
         minimum_build = 8
-    if not minimum_build <= int(plan["source"]["build"]) <= 8:
-        raise ValueError("Install silent fixture build 8 for all Simulator comparisons")
+    if plan["arm"] == "fast":
+        minimum_build = 9
+    if not minimum_build <= int(plan["source"]["build"]) <= 9:
+        raise ValueError("Install silent fixture build 9 for all Simulator comparisons")
     data = Path(simctl("get_app_container", device, BUNDLE, "data"))
     return data / "Documents/WatchAudioProbe.jsonl"
 

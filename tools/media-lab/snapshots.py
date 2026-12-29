@@ -37,6 +37,9 @@ APPS = {
     "half": ("BareHalf", PLAYER, 6, "half"),
     "system-half": ("SystemHalf", ["WatchAudioProbe", "NanoNowPlaying"], 6, "half"),
     "late-half": ("BareLateHalf", PLAYER, 6, "half"),
+    "late-fast": ("BareLateFast", PLAYER, 6, "fast"),
+    "system-late-fast": ("SystemLateFast", ["WatchAudioProbe", "NanoNowPlaying"], 6, "fast"),
+    "teaching-late-fast": ("TeachingLateFast", ["WatchAudioProbe", "com.qayshp.TeachingTimer"], 6, "fast"),
     "late-seek": ("BareLateSeek", PLAYER, 6, "seek"),
     "system-late-seek": ("SystemLateSeek", ["WatchAudioProbe", "NanoNowPlaying"], 6, "seek"),
     "system": ("SystemPlaying", ["WatchAudioProbe", "NanoNowPlaying"], 6, "baseline"),
@@ -153,7 +156,7 @@ def grade_source(arm, samples, rows, run_id):
         hold = report["pauseSeconds"]
         require((10 <= hold <= 14) if "longer" in arm else (3 <= hold <= 7), "Wrong pause length")
     else:
-        late = arm.endswith(("late-seek", "late-half"))
+        late = arm.endswith(("late-seek", "late-half", "late-fast"))
         report = analyze(rows, action, run_id, None if late else frames, arm != "seek",
                          seek_target=120 if action == "seek" else None)
         if late and not report["errors"]:
@@ -176,8 +179,10 @@ def run(arm, device, out):
         prefix = "com.apple." if suffix == "NanoNowPlaying" else "net.qays.TeachingTimer."
         bundle = suffix if suffix.startswith("com.") else prefix + suffix
         installed[bundle] = app_details(device, bundle)
-    if action == "half" and installed["net.qays.TeachingTimer.WatchAudioProbe"]["build"] != "8":
-        raise ValueError("Half speed requires silent fixture build 8")
+    if action in ("half", "fast"):
+        minimum = 8 if action == "half" else 9
+        if not minimum <= int(installed["net.qays.TeachingTimer.WatchAudioProbe"]["build"]) <= 9:
+            raise ValueError("Use silent fixture build 9 for both speed changes")
     if arm in ("remount", "tick") and installed[bundle]["build"] != "3":
         raise ValueError("Host interventions require the build 3 Simulator probe")
     runtime = next(key for key, group in inventory["devices"].items() if watch in group)
