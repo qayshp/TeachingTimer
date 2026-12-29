@@ -10,7 +10,7 @@ See the [40 mm Simulator results](RESULTS.md) for the matched host
 comparison, timing update, delivery control and seek measurements.
 
 The December 2, 2026 physical measurements used an earlier build-2 prototype
-of this fixture in its legacy, transitions-only mode. Builds 3 through 7 preserve
+of this fixture in its legacy, transitions-only mode. Builds 3 through 8 preserve
 that default playback and publication path. It prepares the player after
 activation and publishes on transitions and seeks. The one-second heartbeat
 records actual player time separately from metadata. The fixture has no
@@ -56,13 +56,17 @@ long and the limit uses elapsed time since Play, including in the seek arm.
 | `single` | Republish the actual player position and rate once, without a seek. |
 | `seek` | Set the player to 120 seconds by default and publish its actual resulting position once. |
 | `queue` (Simulator build 5+) | Republish the actual position and rate once, adding queue index 0 and count 1. |
+| `half` (Simulator build 8) | Slow the player to 0.5× once. Publish the actual position and speed without seeking or pausing. |
 
 The first heartbeat at or after 30 seconds triggers the selected action.
 After a pause, other publication, sampled endpoint change, lost playback,
 large delay or implausible position the action is cancelled or skipped. Start
 a new process for another attempt. Invalid or repeated arm selections block
-setup. Judge timing from `scheduled_republish`, `scheduled_seek` or
-`scheduled_queue` in the journal.
+setup. Judge timing from `scheduled_republish`, `scheduled_seek`,
+`scheduled_queue` or `scheduled_half` in the journal. The last arm enables
+rate control before preparation. Check the recorded player rate and
+actual position against each submitted timing anchor. See the
+[matched speed comparison](../media-lab/README.md#change-the-playback-speed).
 
 Each publication and subsequent sample carries its exact submitted
 `lastMetadataPosition`, `lastMetadataRate`, `duration`, `trackID`, the anchor

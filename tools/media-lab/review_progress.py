@@ -91,7 +91,7 @@ def inspect_readings(pixels, brackets, snapshots=None):
     return out
 
 
-def segment(group, host):
+def segment(group, host, *, speed=1):
     """Track source agreement and exact pixel changes separately from the amount of motion."""
     lo = group[-1]["lower"] - group[0]["upper"]
     hi = group[-1]["upper"] - group[0]["lower"]
@@ -102,7 +102,8 @@ def segment(group, host):
     consistent = (fits and all(a < b for a, b in zip(degrees, degrees[1:]))
                   and 2 * lo - 8 <= degrees[-1] - degrees[0] <= 2 * hi + 8)
     static = visible and max(degrees) - min(degrees) <= 2
-    if len(group) < 2 or lo < 17:
+    # Keep the same observation duration at 0.5x. The source validates the speed separately.
+    if len(group) < 2 or lo < 17 * speed:
         motion = "offset_only"
     elif all(a is None for a in degrees):
         motion = "accessible_zero_no_arc"
@@ -136,6 +137,26 @@ def seek_test(groups, pubs):
                 fitsPriorPlusCorrection=abs(observed - 2 * jump) <= 8,
                 fitsPublishedPosition=abs(post["angle"] - 2 * update["lastMetadataPosition"]) <= 8,
                 fitsCurrentPosition=2 * post["lower"] - 8 <= post["angle"] <= 2 * post["upper"] + 8)
+
+
+def rate_test(groups, pubs):
+    """Predict a new reading before using the post-change screen. Only for a stationary pre-change arc."""
+    pre, post = groups
+    if (len(pre) < 2 or any(f["angle"] is None for f in pre)
+            or max(f["angle"] for f in pre) - min(f["angle"] for f in pre) > 2):
+        return dict(unscored="no_stable_pre_change_arc")
+    if "percent" not in pre[0] or "percent" not in post[0]:
+        return dict(unscored="missing_accessible_position")
+    previous, update = pubs
+    seconds = pre[-1]["percent"] * 1.8
+    offset = (seconds - previous["lastMetadataPosition"]) / previous["lastMetadataRate"]
+    fixed_time = previous["lastMetadataUptime"] + offset
+    predicted = update["lastMetadataPosition"] + update["lastMetadataRate"] * (fixed_time - update["lastMetadataUptime"])
+    observed = post[0]["percent"] * 1.8
+    return dict(fixedTimePredictionPercent=round(predicted / 1.8, 2), observedPercent=post[0]["percent"],
+                fitsFixedTime=abs(observed - predicted) <= 2.7, fitsUnchanged=abs(observed - seconds) <= 2.7,
+                fitsNewAnchor=abs(observed - update["lastMetadataPosition"]) <= 2.7,
+                fitsLivePosition=post[0]["lower"] - 2.7 <= observed <= post[0]["upper"] + 2.7)
 
 
 def pause_test(groups, report, hold):
@@ -179,7 +200,11 @@ def review(folder, profile, ring, text):
     groups = [[p for p in readings if p["window"] == key] for key in windows]
     result = dict(experiment=name, profile=profile, source=report["arm"], frames=len(paths),
                   maximumHeartbeatErrorMs=round(report["maximumHeartbeatErrorMs"], 2),
-                  segments=[segment(g, hosts[i] if len(hosts) > 1 else hosts[0]) for i, g in enumerate(groups)])
+                  segments=[segment(g, hosts[i] if len(hosts) > 1 else hosts[0],
+                                    speed=0.5 if report["arm"] == "half" and i == 1 else 1)
+                            for i, g in enumerate(groups)])
+    if report["arm"] == "half":
+        result["half"] = rate_test(groups, report["publications"])
     for key in ("seekTargetSeconds", "lateEntrySingleReference", "deferredSeconds"):
         if key in report:
             result[key] = report[key]

@@ -136,6 +136,9 @@ final class MediaSnapshots: XCTestCase {
     func testTeaching() async throws {
         try await playback("baseline", teaching: true, arguments: ["--show-now-playing"])
     }
+    func testBareHalf() async throws { try await playback("half") }
+    func testSystemHalf() async throws { try await playback("half", system: true) }
+    func testBareLateHalf() async throws { try await playback("half", delay: 14) }
     func testBareLateSeek() async throws { try await playback("seek", delay: 14) }
     func testSystemLateSeek() async throws { try await playback("seek", system: true, delay: 14) }
     func testSystemPlaying() async throws { try await playback("baseline", system: true) }

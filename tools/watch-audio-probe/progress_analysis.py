@@ -6,7 +6,8 @@ import json
 import math
 from pathlib import Path
 
-ACTIONS = {"baseline": None, "single": "scheduled_republish", "seek": "scheduled_seek", "queue": "scheduled_queue"}
+ACTIONS = {"baseline": None, "single": "scheduled_republish", "seek": "scheduled_seek",
+           "queue": "scheduled_queue", "half": "scheduled_half"}
 ANCHOR = ("lastMetadataUptime", "lastMetadataTimestampUnix", "lastMetadataPosition",
           "lastMetadataRate", "lastMetadataEvent")
 TRACK = "watch-local-silent-pcm-180"
@@ -61,7 +62,11 @@ def check_publications(rows, arm, seek_target):
                                               "lastMetadataPosition", "lastMetadataUptime",
                                               "lastMetadataTimestampUnix", "lastMetadataRate")),
                 "Invalid player or metadata sample")
-        require(row["duration"] == 180 and row["trackID"] == TRACK and row["lastMetadataRate"] == 1,
+        rate = 0.5 if arm == "half" and row["lastMetadataEvent"] == "scheduled_half" else 1
+        if arm == "half":
+            require(number(row.get("playerRate")) and row["playerRate"] == rate,
+                    "Player did not report the intended speed")
+        require(row["duration"] == 180 and row["trackID"] == TRACK and row["lastMetadataRate"] == rate,
                 "Unexpected track, duration or rate")
         require(max(row["lastMetadataPosition"], row["playerCurrentTime"]) < 180, "Invalid position")
         if i:

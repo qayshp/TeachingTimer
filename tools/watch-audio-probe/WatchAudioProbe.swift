@@ -14,7 +14,7 @@ private let trackID = "watch-local-silent-pcm-180"
 private enum ProgressArm: String {
     case baseline, single, seek
     #if targetEnvironment(simulator)
-    case queue
+    case queue, half
     #endif
 
     static func selected(from arguments: [String]) -> ProgressArm? {
@@ -93,6 +93,9 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
             let audio = try AVAudioPlayer(contentsOf: url)
             audio.delegate = self
             audio.numberOfLoops = 0
+            #if targetEnvironment(simulator)
+            if arm == .half { audio.enableRate = true }
+            #endif
             player = audio
             configureRemoteCommands()
             record("ready")
@@ -219,6 +222,10 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
             case .seek:
                 if let seekTarget { seek(to: seekTarget, source: "scheduled_seek") }
             #if targetEnvironment(simulator)
+            case .half:
+                // Change the actual player's speed without a seek, pause or item change.
+                player?.rate = 0.5
+                publishTransition("scheduled_half")
             case .queue:
                 publishTransition("scheduled_queue")
             #endif
@@ -232,7 +239,12 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
         guard let player else { return }
         // Preserve the actual values submitted, separately from later player samples.
         let elapsed = player.currentTime
-        let rate = player.isPlaying ? 1.0 : 0.0
+        #if targetEnvironment(simulator)
+        let speed = arm == .half ? Double(player.rate) : 1.0
+        #else
+        let speed = 1.0
+        #endif
+        let rate = player.isPlaying ? speed : 0.0
         let duration = player.duration
         let uptime = ProcessInfo.processInfo.systemUptime
         let timestamp = Date().timeIntervalSince1970
@@ -263,7 +275,7 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
         // comparison tests observed behavior and makes no hardware assumption.
         // Never add a state write to the single update or the positive control.
         if explicitState, !event.hasPrefix("scheduled_") {
-            let state: MPNowPlayingPlaybackState = rate == 1 ? .playing : .paused
+            let state: MPNowPlayingPlaybackState = rate > 0 ? .playing : .paused
             if lastWrittenState != state {
                 MPNowPlayingInfoCenter.default().playbackState = state
                 lastWrittenState = state
@@ -379,6 +391,7 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
         #if targetEnvironment(simulator)
         row["explicitPlaybackState"] = explicitState
         row["playbackStateWriteCount"] = stateWriteCount
+        if arm == .half { row["playerRate"] = player?.rate }
         if arm == .seek { row["seekTargetSeconds"] = seekTarget }
         if explicitState, stateWriteCount > 0 {
             row["reportedPlayingState"] = MPNowPlayingInfoCenter.default().playbackState == .playing

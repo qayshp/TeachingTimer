@@ -34,6 +34,9 @@ APPS = {
     "playing": ("BarePlaying", PLAYER, 6, "baseline"),
     "playing-seek": ("BarePlayingSeek", PLAYER, 6, "seek"),
     "playing-single": ("BarePlayingUpdate", PLAYER, 6, "single"),
+    "half": ("BareHalf", PLAYER, 6, "half"),
+    "system-half": ("SystemHalf", ["WatchAudioProbe", "NanoNowPlaying"], 6, "half"),
+    "late-half": ("BareLateHalf", PLAYER, 6, "half"),
     "late-seek": ("BareLateSeek", PLAYER, 6, "seek"),
     "system-late-seek": ("SystemLateSeek", ["WatchAudioProbe", "NanoNowPlaying"], 6, "seek"),
     "system": ("SystemPlaying", ["WatchAudioProbe", "NanoNowPlaying"], 6, "baseline"),
@@ -112,7 +115,7 @@ def summarize(attachments, device, count, *, verify=False):
 
 
 def offset_check(samples, rows, boundary):
-    # This short pre-seek observation tests positions only and does not qualify
+    # This short pre-intervention observation tests positions only and does not qualify
     # for the regular two-window, 20 s motion comparison.
     beats = [r for r in rows if r["event"] == "heartbeat"]
     result = []
@@ -127,7 +130,7 @@ def offset_check(samples, rows, boundary):
                 or right["timestampUnix"] - t1 > 2
                 or left["metadataPublishCount"] != right["metadataPublishCount"]
                 or (i < 3 and not t1 < boundary) or (i >= 3 and not t0 > boundary)):
-            raise ValueError("Missing source samples on the correct side of the seek")
+            raise ValueError("Missing source samples on the correct side of the intervention")
         result.append([left["playerCurrentTime"], right["playerCurrentTime"]])
     if not (14 <= result[0][0] <= 23 and samples[2]["started"] - samples[0]["ended"] >= 6
             and samples[5]["started"] - samples[3]["ended"] >= 20):
@@ -150,7 +153,7 @@ def grade_source(arm, samples, rows, run_id):
         hold = report["pauseSeconds"]
         require((10 <= hold <= 14) if "longer" in arm else (3 <= hold <= 7), "Wrong pause length")
     else:
-        late = arm.endswith("late-seek")
+        late = arm.endswith(("late-seek", "late-half"))
         report = analyze(rows, action, run_id, None if late else frames, arm != "seek",
                          seek_target=120 if action == "seek" else None)
         if late and not report["errors"]:
@@ -173,6 +176,8 @@ def run(arm, device, out):
         prefix = "com.apple." if suffix == "NanoNowPlaying" else "net.qays.TeachingTimer."
         bundle = suffix if suffix.startswith("com.") else prefix + suffix
         installed[bundle] = app_details(device, bundle)
+    if action == "half" and installed["net.qays.TeachingTimer.WatchAudioProbe"]["build"] != "8":
+        raise ValueError("Half speed requires silent fixture build 8")
     if arm in ("remount", "tick") and installed[bundle]["build"] != "3":
         raise ValueError("Host interventions require the build 3 Simulator probe")
     runtime = next(key for key, group in inventory["devices"].items() if watch in group)

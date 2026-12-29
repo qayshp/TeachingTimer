@@ -158,6 +158,21 @@ class PixelReviewTests(unittest.TestCase):
         self.assertTrue(current["fitsCurrentPosition"])
         self.assertFalse(current["fitsPriorPlusCorrection"])
 
+    def test_half_speed_requires_a_still_reference_and_compares_distinct_models(self):
+        pubs = [dict(lastMetadataPosition=0, lastMetadataRate=1, lastMetadataUptime=40),
+                dict(lastMetadataPosition=30, lastMetadataRate=0.5, lastMetadataUptime=70)]
+        pre = [dict(percent=1, angle=9) for _ in range(3)]
+        post = [dict(percent=9, angle=37, lower=32, upper=33)]
+        result = progress.rate_test([pre, post], pubs)
+        self.assertTrue(result["fitsFixedTime"])
+        self.assertFalse(result["fitsNewAnchor"] or result["fitsLivePosition"] or result["fitsUnchanged"])
+        post[0]["percent"] = 18
+        result = progress.rate_test([pre, post], pubs)
+        self.assertFalse(result["fitsFixedTime"])
+        self.assertTrue(result["fitsLivePosition"])
+        pre[-1]["angle"] = 54
+        self.assertIn("unscored", progress.rate_test([pre, post], pubs))
+
     def test_multiple_models_may_match_or_clip(self):
         def control(length, angle, percent):
             report = dict(pauseAt=43, pauseSeconds=length, preparePositions=[0])

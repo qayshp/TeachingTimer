@@ -113,6 +113,36 @@ do
 done
 ```
 
+## Change the playback speed
+
+With Silent Audio build 8 on a disposable Watch Simulator, run the following
+after the baseline. This changes the speed of silent PCM only. It issues no
+seek, Pause, track change or extra playback-state write.
+
+```sh
+for arm in half system-half late-half
+do
+    python3 tools/media-lab/snapshots.py --simulator "$WATCH" --arm "$arm" \
+        --output "work/samples/run-$arm" || break
+done
+```
+
+At about 30 seconds of 1× playback the source slows to 0.5×. Check elapsed
+positions against the actual player and speed on both sides. Use the same
+20-second observation span after the change. Expect half as much arc motion.
+The late arm shortens only the first interval, just like `late-seek`.
+
+The fixed-time prediction uses only the **preceding** stationary percentage
+and the two player publications. Infer the time that would yield that first
+percentage, then evaluate the second publication at the same time. At 1×
+followed by 0.5× this is roughly halfway from the old visible percentage to
+the new anchor. For a 180-second track and an initial reading of 1%, predict
+about 9% after the speed change. Starting from 9%, predict about 13%.
+Check the later reading independently against that prediction, no change,
+the new anchor and the live position. A tolerance of 1.5 percentage points
+covers whole-percent readings and timing. A match cannot identify Apple's
+internal implementation.
+
 ## Ring pixels
 
 Build the macOS reader from the repository root. Use only original-sized,
