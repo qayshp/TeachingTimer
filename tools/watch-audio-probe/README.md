@@ -123,8 +123,11 @@ done
 The runner verifies the installed 180-second zero PCM and booted Watch
 before launching a fresh silent source. It opens the bare probe or Apple’s
 standalone app, records 12 PNGs from +4 to +58 seconds, then terminates
-only the source. It never boots, installs or contacts hardware. Use the
-optional `--trace-progress` for a separate instrumented run. Check the frame
+only the source. It never boots, installs or contacts hardware. For a
+lower capture load use `--sparse-frames` to request six frames at +4,
++14, +27, +33, +43 and +58 seconds. Record this choice before the trial.
+Both schedules use the same timing requirements. Use the optional
+`--trace-progress` for a separate instrumented run. Check the frame
 contents even when both timing checks pass. The Simulator can show a Play
 triangle while the source advances.
 

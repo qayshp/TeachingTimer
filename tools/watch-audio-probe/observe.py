@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 HOSTS = {"bare": "net.qays.TeachingTimer.NowPlayingProgressProbe", "system": "com.apple.NanoNowPlaying"}
 # Skip the 30–32 s intervention window. Use 20+ seconds of viewing on both sides.
 TIMES = (4, 9, 14, 19, 24, 27, 33, 38, 43, 48, 53, 58)
+SPARSE_TIMES = (4, 14, 27, 33, 43, 58)
 
 
 def simctl(*args):
@@ -104,7 +105,7 @@ def capture(device, out, plan, save):
         start = time.monotonic() - (time.time() - first["lastMetadataTimestampUnix"])
         options = ["--terminate-running-process"] if plan["hostBundle"] == HOSTS["bare"] else []
         plan["hostLaunch"] = simctl("launch", *options, device, plan["hostBundle"], *plan["hostFlags"])
-        for index, target in enumerate(TIMES):
+        for index, target in enumerate(plan["targets"]):
             time.sleep(max(0, start + target - time.monotonic()))
             name = f"frame-{index:03}.png"
             before = time.time()
@@ -143,6 +144,7 @@ def main(argv=None):
     parser.add_argument("--host", choices=HOSTS, default="bare")
     parser.add_argument("--arm", choices=ACTIONS, default="baseline")
     parser.add_argument("--trace-progress", action="store_true")
+    parser.add_argument("--sparse-frames", action="store_true", help="Use three requested frames on each side")
     parser.add_argument("--execute", action="store_true")
     args = parser.parse_args(argv)
     os.umask(0o077)
@@ -155,7 +157,8 @@ def main(argv=None):
         "executeRequested": args.execute, "simulator": args.simulator, "sourceBundle": BUNDLE,
         "hostBundle": HOSTS[args.host], "arm": args.arm, "createdUTC": datetime.now(timezone.utc).isoformat(),
         "sourceFlags": ["--autoplay", "--progress-arm", args.arm, "--playback-limit-seconds", "65", *trace],
-        "hostFlags": trace if args.host == "bare" else [], "targets": TIMES, "frames": [],
+        "hostFlags": trace if args.host == "bare" else [],
+        "targets": SPARSE_TIMES if args.sparse_frames else TIMES, "frames": [],
         "nativeProgressResult": "requires_independent_title_transport_and_ring_review",
     }
 

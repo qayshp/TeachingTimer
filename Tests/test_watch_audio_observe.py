@@ -169,6 +169,17 @@ class ObserverTests(unittest.TestCase):
         self.assertNotIn("analysis", plan)
         self.assertEqual(self.output.stat().st_mode & 0o777, 0o700)
 
+    def test_sparse_plan_preserves_timing_requirements(self):
+        with patch.object(observe, "simctl") as simctl:
+            self.assertEqual(self.invoke("--arm", "seek", "--sparse-frames"), 0)
+            simctl.assert_not_called()
+        plan = json.loads((self.output / "manifest.json").read_text())
+        captures = [frame for frame, target in zip(frames(), observe.TIMES) if target in plan["targets"]]
+        self.assertEqual(len(captures), 6)
+        self.assertTrue(analysis.analyze(journal("seek"), "seek", "one", captures)["frameTimingPassed"])
+        captures[1]["endedUnix"] += 2
+        self.assertFalse(analysis.analyze(journal("seek"), "seek", "one", captures)["frameTimingPassed"])
+
     def test_reject_output_reuse_outside_work_and_symlinks(self):
         self.output.mkdir()
         link = self.root / "work/alias"
