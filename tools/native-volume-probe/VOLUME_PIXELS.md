@@ -27,6 +27,7 @@ xcrun swiftc -O -swift-version 5 -strict-concurrency=complete -warnings-as-error
     tools/native-volume-probe/VolumePixels.swift -o "$READER"
 "$READER" timer40 work/volume-offline/before.png work/volume-offline/after.png
 "$READER" hubProbe40 work/volume-offline/watch-crop.png
+"$READER" hubProbe40Compact work/volume-offline/compact-probe.png
 python3 -m unittest discover -s Tests -p 'test_native_volume_pixels.py' -v
 ```
 
@@ -46,7 +47,7 @@ profile. No exit code grants clearance for a turn.
 ## Calibrated frames and exclusions
 
 Use a single upright PNG of at most 8 MiB at its original scale. Positions
-below are pixels from the upper left. The two Hub layouts need their exact
+below are pixels from the upper left. The three Hub layouts need their exact
 window or crop including the bezel. A full desktop screenshot, another zoom
 level, a thumbnail or a display-only crop needs its own calibration.
 
@@ -55,8 +56,13 @@ level, a thumbnail or a display-only crop needs its own calibration.
 | `timer40` | 324 × 394 | 162, 134 | Original 40 mm Watch timer screenshot |
 | `hubTimer40` | 482 × 678 | 241, 280.7 | Complete Device Hub window with timer |
 | `hubProbe40` | 600 × 600 | 300, 298 | Square Device Hub Watch crop with class probe |
+| `hubProbe40Compact` | 482 × 678 | 241, 325 | Compact Device Hub Watch crop with Volume Probe |
 | `probe44` | 368 × 448 | 184, 219 | Archived 44 mm Simulator probe with Mark setup button |
 | `probe44Compact` | 368 × 448 | 184, 212 | Archived 44 mm Simulator probe with Start class button |
+
+Choose the profile from the captured screen. The compact probe and timer
+share the same image dimensions but have different centers. Only the timer
+has a refresh button over the ring.
 
 The reader checks the speaker silhouette, its dark surround and a narrow
 circular stroke with dark flanks. It samples three radii per three-degree
@@ -89,6 +95,7 @@ matched the three incoming files byte for byte.
 | [December 18](../../docs/APPLE_FEEDBACK.md#december-18-reversed-volume-recovery), 19:54:06 and :15 | Gray, obscured by hands with 55 and 72 visible bins. The embedded Now Playing frame at :10 failed the speaker check. |
 | Device Hub timer window | Gray, obscured with 81 visible bins. |
 | Device Hub class probe crop | Solid blue, gray speaker, 118 visible bins. The setup selector failed the speaker check. |
+| Compact Device Hub probe | All five frames showed a gray speaker and track only, 118 visible bins. The timer profile rejected all five at the speaker check. |
 | Archived 44 mm Simulator probes | Track only at both calibrated centers. |
 
 Of 347 archived December 2 Hub PNGs at 482 × 678, 311 had distinct file
@@ -96,7 +103,16 @@ contents. Scoring each distinct file once yielded 32 bounded, 57 obscured,
 37 track-only and 185 rejected. This includes other pages and repeated scenes.
 It gives neither an accuracy rate nor a count of independent volume changes.
 
-Synthetic tests distinguished 25% from 90% in all five layouts. A 5–95%
+The compact probe's dark track spanned x = 204–277 and y = 288–361
+(inclusive). The pixel centers place the ring at (241, 325), with a mean
+radius near 34.85 pixels, consistent with the existing Hub scale. Sampling
+one pixel higher left only 82 readable bins. The central 101 × 101 decoded
+pixels were identical across all five frames. This gives one observed ring
+appearance. It cannot establish mute, software volume, a frozen display or
+how a filled arc would look in this layout.
+
+Synthetic tests distinguished 25% from 90% in all six layouts. On the
+compact probe a 35% arc was readable until its endpoint was covered. A 5–95%
 sweep in five-point steps on both timer layouts withheld 30%, 35% and 40%
 behind the refresh sector. The remaining ranges included the constructed
 endpoints. The physical archive supplied low bounded fills and no independent

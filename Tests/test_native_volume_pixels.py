@@ -22,6 +22,7 @@ GEOMETRY = {
     "timer40": (324, 394, 162, 134, 1.0),
     "hubTimer40": (482, 678, 241, 280.7, 0.926),
     "hubProbe40": (600, 600, 300, 298, 0.926),
+    "hubProbe40Compact": (482, 678, 241, 325, 0.926),
     "probe44": (368, 448, 184, 219, 1.0),
     "probe44Compact": (368, 448, 184, 212, 1.0),
 }
@@ -122,7 +123,7 @@ class VolumePixelTests(unittest.TestCase):
                         self.assertGreaterEqual(row["arcUpperPercent"], expected)
 
     def test_enlarged_green_and_blue_arcs(self):
-        for profile in ("timer40", "hubTimer40", "hubProbe40"):
+        for profile in ("timer40", "hubTimer40", "hubProbe40", "hubProbe40Compact"):
             with self.subTest(profile=profile):
                 green, blue = self.read(profile, fixture(profile, 16, GREEN), fixture(profile, 90, BLUE), code=0)
                 self.assertEqual((green["color"], blue["color"]), ("green", "blue"))
@@ -131,10 +132,24 @@ class VolumePixelTests(unittest.TestCase):
                 self.assertGreaterEqual(blue["arcLowerPercent"], 85)
 
     def test_track_solid_and_near_boundary_are_distinct(self):
-        rows = self.read("hubProbe40", fixture("hubProbe40", 0, muted=True),
-                         fixture("hubProbe40", 100, BLUE), fixture("hubProbe40", 1))
-        self.assertEqual([(r["status"], r["color"]) for r in rows],
-                         [("trackOnly", "track"), ("solid", "blue"), ("obscured", "gray")])
+        for profile in ("hubProbe40", "hubProbe40Compact"):
+            with self.subTest(profile=profile):
+                rows = self.read(profile, fixture(profile, 0, muted=True),
+                                 fixture(profile, 100, BLUE), fixture(profile, 1))
+                self.assertEqual([(r["status"], r["color"]) for r in rows],
+                                 [("trackOnly", "track"), ("solid", "blue"), ("obscured", "gray")])
+                self.assertEqual((rows[0]["speakerColor"], rows[0]["visibleBins"]), ("gray", 118))
+
+    def test_compact_probe_has_no_timer_mask_and_needs_a_visible_endpoint(self):
+        profile = "hubProbe40Compact"
+        clear, hidden, unreadable = self.read(
+            profile, fixture(profile, 35), fixture(profile, 35, cover=(105, 148)),
+            fixture(profile, 0, muted=True, width=9))
+        self.assertEqual(clear["status"], "bounded")
+        self.assertLessEqual(clear["arcLowerPercent"], 35)
+        self.assertGreaterEqual(clear["arcUpperPercent"], 35)
+        self.assertEqual((hidden["status"], hidden["reason"]), ("obscured", "endpoint"))
+        self.assertEqual((unreadable["status"], unreadable["reason"]), ("rejected", "ring"))
 
     def test_hands_and_refresh_button_can_hide_endpoint(self):
         rows = self.read("timer40", fixture(level=34), fixture(level=50, cover=(147, 216)),
@@ -157,8 +172,11 @@ class VolumePixelTests(unittest.TestCase):
         self.assertEqual(rows[4]["reason"], "ring")
 
     def test_wrong_profile_at_same_dimensions(self):
-        row, = self.read("probe44", fixture("probe44Compact"))
-        self.assertEqual(row["status"], "rejected")
+        for profile, other in (("probe44", "probe44Compact"), ("hubTimer40", "hubProbe40Compact"),
+                               ("hubProbe40Compact", "hubTimer40")):
+            with self.subTest(profile=profile):
+                row, = self.read(profile, fixture(other))
+                self.assertEqual(row["status"], "rejected")
         proc = subprocess.run([self.tool, "unknown", "irrelevant.png"], capture_output=True, timeout=10)
         self.assertEqual(proc.returncode, 2)
         self.assertFalse(proc.stdout)

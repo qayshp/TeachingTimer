@@ -17,6 +17,7 @@ struct Profile {
         "timer40": Profile(width: 324, height: 394, x: 162, y: 134, scale: 1, timer: true),
         "hubTimer40": Profile(width: 482, height: 678, x: 241, y: 280.7, scale: 0.926, timer: true),
         "hubProbe40": Profile(width: 600, height: 600, x: 300, y: 298, scale: 0.926, timer: false),
+        "hubProbe40Compact": Profile(width: 482, height: 678, x: 241, y: 325, scale: 0.926, timer: false),
         "probe44": Profile(width: 368, height: 448, x: 184, y: 219, scale: 1, timer: false),
         "probe44Compact": Profile(width: 368, height: 448, x: 184, y: 212, scale: 1, timer: false),
     ]
