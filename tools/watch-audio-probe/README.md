@@ -6,6 +6,9 @@ publishes a single finite track, **Silent Watch PCM**, with
 Now Playing with the separate [bare Now Playing view](../now-playing-progress-probe/README.md)
 while both observe the same uninterrupted, Watch-local playback.
 
+See the [40 mm Simulator results](RESULTS.md) for the matched host
+comparison, timing update, delivery control and seek measurements.
+
 The December 2, 2026 physical measurements used an earlier build-2 prototype
 of this fixture in its legacy, transitions-only mode. Builds 3 through 7 preserve
 that default playback and publication path. It prepares the player after
