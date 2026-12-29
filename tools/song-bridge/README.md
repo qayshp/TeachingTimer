@@ -309,6 +309,17 @@ be followed by one retired callback. That callback closes the send slot and
 cannot count as a delivered reply. Retired callback latency is separate from
 accepted reply latency. The estimate counts describe readings at reply time,
 independent of subsequent rendering.
+
+Check `sendsWithoutCallback` and `timeoutsWithoutRetirement` before starting
+another trial. A timeout can leave the native request outstanding for the
+rest of the capture even when `unresolvedRequests` is zero. That older field
+counts sends with neither a deadline event nor a callback. `timeoutLatency`
+measures the Watch deadline. `timeoutRetirements` counts late replies,
+errors and unclassified callbacks. `unmatchedAnswersByWatchOutcome` shows
+whether the phone answered a timed-out request for this launch. A phone
+answer is evidence of handing a response to the framework. It cannot tell
+us when or whether the Watch received it. Save both logs before relaunch.
+
 A reachable flag, an error's response time and an actual reply are different
 measures. A timing estimate in a log is a model result. Check corresponding
 screenshots separately. Use only `--watch` for a Watch-only summary.
