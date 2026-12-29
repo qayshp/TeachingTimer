@@ -17,6 +17,15 @@ Regenerate the [source package](../tools/progress-reproducer/README.md)
 from a full clone and match the documented SHA-256 before comparing
 revisions. The reviewed ZIP contained source and instructions only.
 
+## December 29 companion volume sample verification
+
+The [Volume Focus exporter](../tools/volume-focus-reproducer/README.md)
+rebuilds the December 19 Xcode project prepared for Apple Developer Support for
+**FB25747428**. On December 29 we verified the eight files against the
+reviewed ZIP and built them unsigned. The observed [zero request](#december-2-airplay-volume-follow-ups)
+came from the teaching app. Reproduction in this reduced project remains
+unconfirmed. Keep correspondence, private logs and signed builds out of Git.
+
 ## December 26–27 developer connection status
 
 Feedback Assistant showed **Open** for **FB25329139** on December 26, 2026,
