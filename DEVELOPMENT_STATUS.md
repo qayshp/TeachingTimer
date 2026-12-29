@@ -20,7 +20,9 @@ on both watchOS 27.3 Simulator sizes and all three unsigned archive
 configurations. [Hosted Watch verification](https://github.com/qayshp/TeachingTimer/actions/runs/52612254673)
 could not acquire a Mac on either attempt. The
 [release workflow](https://github.com/qayshp/TeachingTimer/actions/runs/52612254502)
-skipped publication. The [progress](tools/progress-reproducer/README.md)
+skipped publication. The subsequent [Watch checks on main](https://github.com/qayshp/TeachingTimer/actions/runs/52619489934)
+passed at `8ce5f1e` and [TestFlight publication](https://github.com/qayshp/TeachingTimer/actions/runs/52619489842)
+was skipped. The [progress](tools/progress-reproducer/README.md)
 and [volume](tools/volume-focus-reproducer/README.md) samples are reproducible
 separately. The [dial comparison](tools/song-bridge/DIAL_COMPARISON.md)
 records the distinct physical builds, trials and outstanding checks.
@@ -151,8 +153,9 @@ did not access devices, sign for distribution or upload.
   The earlier blank-page defect is closed separately.
 - **Song countdown experiment.** On December 29 a [separate Watch probe](docs/MEDIA_DIAGNOSTICS_2026-12-29.md#follow-up-experiments)
   at `ed2950f` showed Apple Music seconds with the iPhone locked. Some trials
-  missed critical seconds. A separate [teaching dial prototype](tools/song-bridge/DIAL_COMPARISON.md#physical-comparison-on-december-29-2026)
-  at `c0f0b73` compared continuous and 15-second requests with Music playing.
+  missed critical seconds. [Draft PR #58](https://github.com/qayshp/TeachingTimer/pull/58)
+  contains the separate [teaching dial prototype](tools/song-bridge/DIAL_COMPARISON.md#physical-comparison-on-december-29-2026).
+  At `c0f0b73` the comparison used continuous and 15-second requests with Music playing.
   Both modes showed estimates, with a 7.31 s gap between accepted readings
   in one short trial. Battery cost and reliability after idle remain open.
   This feature is absent from the released builds.

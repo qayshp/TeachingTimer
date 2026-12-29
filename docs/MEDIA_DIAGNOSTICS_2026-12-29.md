@@ -52,11 +52,27 @@ can be rebuilt from this history.
   include a gap during the final ten seconds and suppressed estimates during
   Amazon Music playback. A [subsequent dial prototype](../tools/song-bridge/DIAL_COMPARISON.md#physical-comparison-on-december-29-2026)
   displayed estimates on the physical Watch, with gaps in both modes.
+  Across the first 30 seconds of four completed trials per mode, On demand
+  sent 56 requests and Continuous sent 117. One stalled request lowered
+  the On demand total. Energy use on each device remains unmeasured.
   The shipping app has no song countdown.
 - **Phone observations.** During two checks, all 38 passive volume readings
   reported speaker at zero. Adjacent Music screens indicated AirPlay. The
   receiver level was not independently measured. Never restore volume from
   these readings. Keep them out of the timing calculation.
+
+### Dial placement and late replies
+
+On December 29 the [prototype at `a72bbd7`](https://github.com/qayshp/TeachingTimer/tree/a72bbd7ec6530d1b210817299c978d63ff521787/tools/song-bridge/face)
+passed the [scripted dial replay](../tools/song-bridge/README.md#replay-uneven-replies-on-the-actual-layout)
+on SE 3 40 mm and Ultra 4 49 mm Simulators with watchOS 27.3 (24S308).
+Each size showed all three label positions with Count running and 59:59
+with maximum text and split controls. With a delayed reply the cue was
+absent at 3,950 and 4,250 ms, returned at 5,250 ms as 0:08, and was gone
+at 12,375 ms. These fixed inputs exercise the real label and placement.
+They cannot show what a teacher sees during a wrist raise or measure
+wireless delivery. Check the integrated dial after idle with the phone
+locked, then compare Crown response and both batteries against Off.
 
 ## Volume evidence
 
