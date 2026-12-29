@@ -2,6 +2,8 @@
 
 Development-only test for [an optional estimate on the clock](../../docs/MEDIA_DIAGNOSTICS_2026-12-29.md#diagnostic-tools-and-release-choices).
 The teaching app, its media controls and its saved state are independent.
+See [the physical Apple Music trials and delay analysis](PHYSICAL.md) for
+what worked with the phone app in the background and where the cue vanished.
 
 ## Timing model
 
@@ -265,8 +267,8 @@ phase. The stricter version 2 analyzer keeps them **unverified**. Recheck
 with `--allow-legacy`. No claim about locked or suspended execution, a
 cold wake, Apple Music accuracy, battery cost or class-length delivery.
 This was the older model, before the separate deadline, single-send guard
-and end-time bounds. Version 2 compiled for unsigned devices. Its real
-transport test remains open.
+and end-time bounds. The [subsequent version 2 tests](PHYSICAL.md) paired the logs and
+included permissioned Music reads.
 
 In that foreground test the phone took 21 read-only speaker samples at
 zero. In a separate paused test, an AirPlay target was selected in the
