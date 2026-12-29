@@ -9,6 +9,18 @@ import OSLog
 import SwiftUI
 
 private let trackTitle = "Silent Watch PCM"
+private let trackID = "watch-local-silent-pcm-180"
+
+private enum ProgressArm: String {
+    case baseline, single, seek
+
+    static func selected(from arguments: [String]) -> ProgressArm? {
+        let indices = arguments.indices.filter { arguments[$0] == "--progress-arm" }
+        guard let index = indices.first else { return .baseline }
+        guard indices.count == 1, arguments.indices.contains(index + 1) else { return nil }
+        return ProgressArm(rawValue: arguments[index + 1])
+    }
+}
 
 @MainActor
 private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegate {
@@ -22,6 +34,15 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
     private let journal = URL.documentsDirectory.appendingPathComponent("WatchAudioProbe.jsonl")
     private let logger = Logger(subsystem: "net.qays.TeachingTimer.WatchAudioProbe", category: "AudioProbe")
     private let timestampFormatter = ISO8601DateFormatter()
+    private let arm = ProgressArm.selected(from: ProcessInfo.processInfo.arguments)
+    private let signposter = ProcessInfo.processInfo.arguments.contains("--trace-progress")
+        ? OSSignposter(subsystem: "net.qays.TeachingTimer.WatchAudioProbe", category: "Progress") : nil
+    private var metadata: [String: Any] = [:]
+    private var actionDue: TimeInterval?
+    private var lastOutputIDs: [String]?
+    private var routeGeneration = 0
+    private var playbackRoute: Int?
+    private var sequence = 0
     private var player: AVAudioPlayer?
     private var heartbeat: Timer?
     private var deadline: TimeInterval?
@@ -38,6 +59,10 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
 
     func setUp() {
         guard player == nil else { return }
+        guard arm != nil else {
+            record("invalid_progress_arm")
+            return
+        }
         do {
             guard let url = Bundle.main.url(forResource: "silence", withExtension: "wav") else {
                 record("missing_audio")
@@ -113,6 +138,7 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
     }
 
     private func stopSampling() {
+        actionDue = nil
         deadline = nil
         heartbeat?.invalidate()
         heartbeat = nil
@@ -127,31 +153,63 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
     }
 
     private func samplePlayback() {
-        if let deadline, ProcessInfo.processInfo.systemUptime >= deadline {
+        let now = ProcessInfo.processInfo.systemUptime
+        if let deadline, now >= deadline {
             pause("playback_limit_reached")
             deactivate()
         } else {
-            // Diagnostics only. Continual metadata publication would mask a stale native ring.
+            // The heartbeat itself never publishes. Retain the pre-event sample even on a seek.
             record("heartbeat")
+            guard let actionDue, now >= actionDue else { return }
+            self.actionDue = nil
+            guard publishCount == 1, playing, playbackRoute == routeGeneration,
+                  now - actionDue <= 2, abs(position - 30) <= 2 else {
+                record("scheduled_action_skipped")
+                return
+            }
+            if arm == .single {
+                publishTransition("scheduled_republish")
+            } else if arm == .seek {
+                seek(to: 120, source: "scheduled_seek")
+            }
         }
     }
 
     private func publishTransition(_ event: String) {
         guard let player else { return }
+        // Preserve the actual values submitted, separately from later player samples.
+        let elapsed = player.currentTime
+        let rate = player.isPlaying ? 1.0 : 0.0
+        let duration = player.duration
+        let uptime = ProcessInfo.processInfo.systemUptime
+        let timestamp = Date().timeIntervalSince1970
         publishCount += 1
         MPNowPlayingInfoCenter.default().nowPlayingInfo = [
             MPMediaItemPropertyTitle: trackTitle,
             MPMediaItemPropertyArtist: "Local Watch fixture",
             MPMediaItemPropertyAlbumTitle: "Transition metadata only",
-            MPMediaItemPropertyPlaybackDuration: player.duration,
-            MPNowPlayingInfoPropertyElapsedPlaybackTime: player.currentTime,
-            MPNowPlayingInfoPropertyPlaybackRate: player.isPlaying ? 1.0 : 0.0,
+            MPMediaItemPropertyPlaybackDuration: duration,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: elapsed,
+            MPNowPlayingInfoPropertyPlaybackRate: rate,
             MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0,
             MPNowPlayingInfoPropertyIsLiveStream: false,
             MPMediaItemPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,
-            MPNowPlayingInfoPropertyExternalContentIdentifier: "watch-local-silent-pcm-180"
+            MPNowPlayingInfoPropertyExternalContentIdentifier: trackID
         ]
+        metadata = [
+            "lastMetadataPosition": elapsed, "lastMetadataRate": rate, "duration": duration,
+            "lastMetadataUptime": uptime, "lastMetadataTimestampUnix": timestamp,
+            "lastMetadataEvent": event, "trackID": trackID
+        ]
+        signposter?.emitEvent("Published", "run=\(self.runID, privacy: .public) event=\(event, privacy: .public) elapsed=\(elapsed)")
         record(event)
+        // At most one intervention per process, during uninterrupted playback only.
+        if arm != .baseline, publishCount == 1, rate == 1, event == "launch_play" || event == "ui_play" {
+            playbackRoute = routeGeneration
+            actionDue = uptime + 30
+        } else {
+            actionDue = nil
+        }
     }
 
     private func configureRemoteCommands() {
@@ -184,10 +242,10 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
         }
     }
 
-    private func seek(to target: TimeInterval) {
+    private func seek(to target: TimeInterval, source: String = "remote_seek") {
         guard let player else { return }
         player.currentTime = min(player.duration, max(0, target))
-        publishTransition("remote_seek")
+        publishTransition(source)
     }
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
@@ -209,25 +267,37 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
     }
 
     func sceneChanged(_ phase: ScenePhase) {
+        signposter?.emitEvent("Audio scene", "phase=\(String(describing: phase), privacy: .public)")
         record("scene", ["phase": String(describing: phase)])
     }
 
     private func record(_ event: String, _ extra: [String: Any] = [:]) {
+        let uptime = ProcessInfo.processInfo.systemUptime
+        let now = Date()
         position = player?.currentTime ?? 0
         playing = player?.isPlaying ?? false
         if event != "heartbeat" && event != "scene" { status = event }
-        let now = Date()
+        let outputs = session.currentRoute.outputs
+        // Detect changes between sampled endpoints without retaining device identifiers.
+        let outputIDs = outputs.map(\.uid)
+        if let lastOutputIDs, lastOutputIDs != outputIDs { routeGeneration += 1 }
+        lastOutputIDs = outputIDs
+        sequence += 1
         var row: [String: Any] = [
             "timestamp": timestampFormatter.string(from: now),
             "timestampUnix": now.timeIntervalSince1970,
-            "uptime": ProcessInfo.processInfo.systemUptime,
+            "uptime": uptime,
             "runID": runID,
+            "eventSequence": sequence,
+            "progressArm": arm?.rawValue ?? "invalid",
             "event": event,
             "playing": playing,
             "playerCurrentTime": position,
             "metadataPublishCount": publishCount,
-            "route": session.currentRoute.outputs.map { $0.portType.rawValue }
+            "route": outputs.map { $0.portType.rawValue },
+            "routeGeneration": routeGeneration
         ]
+        row.merge(metadata) { _, replacement in replacement }
         row.merge(extra) { _, replacement in replacement }
         do {
             var data = try JSONSerialization.data(withJSONObject: row, options: [.sortedKeys])

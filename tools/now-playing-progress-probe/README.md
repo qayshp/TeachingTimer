@@ -5,6 +5,14 @@ puts one Apple `NowPlayingView` in a `WindowGroup`. It lets us test whether
 the progress ring can stall in a minimal third-party app. Apple owns
 the display and transport controls.
 
+Build 2 adds an optional `--trace-progress` launch argument. With that argument
+only, the probe emits appearance, disappearance, scene and reduced-luminance
+signposts in the `Progress` category under its bundle ID. Compare a normal
+launch first. These markers describe the host, and cannot establish which
+updates reached Apple's service or what it drew. The separate
+[silent fixture](../watch-audio-probe/README.md#one-update-during-steady-playback)
+can mark its own metadata publications in the same Instruments capture.
+
 ## Build
 
 Build and open it in an already booted compatible Watch Simulator.

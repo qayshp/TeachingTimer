@@ -7,11 +7,11 @@ Now Playing with the separate [bare Now Playing view](../now-playing-progress-pr
 while both observe the same uninterrupted, Watch-local playback.
 
 The December 2, 2026 physical measurements used an earlier build-2 prototype
-of this fixture in its legacy, transitions-only mode. This version preserves
-that playback and publication path. It prepares the player after the audio
-session activates and publishes playback metadata only at playback transitions
-and on seek. A one-second heartbeat records the actual player time without
-writing metadata to the system. The fixture has no Teaching Timer code.
+of this fixture in its legacy, transitions-only mode. Build 3 preserves
+that default playback and publication path. It prepares the player after
+activation and publishes on transitions and seeks. The one-second heartbeat
+records actual player time separately from metadata. The fixture has no
+Teaching Timer code.
 
 ## Build and run
 
@@ -38,6 +38,38 @@ the playhead and release the audio session. The app requires an eligible
 audio route. On supported Watch models the built-in speaker is eligible while
 off the charger. [Apple Watch audio activation](https://developer.apple.com/documentation/avfaudio/avaudiosession/activate(options:completionhandler:))
 
+## One update during steady playback
+
+Use a fresh source process for each [comparison](../../docs/MEDIA_DIAGNOSTICS_2026-12-29.md#one-update-during-steady-playback).
+For example, launch with `--autoplay --progress-arm single --playback-limit-seconds 65`.
+Open the comparison view within the first few seconds. Leave it visible,
+bright and undisturbed for at least 20 seconds before and after the event.
+Use the same route, item and host across arms. The track remains 180 seconds
+long and the limit uses elapsed time since Play, including in the seek arm.
+
+| `--progress-arm` | Scheduled action relative to the initial play publication |
+| --- | --- |
+| `baseline` (default) | None. One publication until a transition or seek. |
+| `single` | Republish the actual player position and rate once, without a seek. |
+| `seek` | Set the player to 120 seconds and publish its actual resulting position once. |
+
+The first heartbeat at or after 30 seconds triggers the selected action.
+After a pause, other publication, sampled endpoint change, lost playback,
+large delay or implausible position the action is cancelled or skipped. Start
+a new process for another attempt. Invalid or repeated arm selections block
+setup. Judge timing from `scheduled_republish` or `scheduled_seek` in the journal.
+
+Each publication and subsequent sample carries its exact submitted
+`lastMetadataPosition`, `lastMetadataRate`, `duration`, `trackID`, the anchor
+`lastMetadataUptime` and `lastMetadataTimestampUnix`. These are source-side
+times. Apple’s service may receive or render the update later or coalesce it.
+Compare each actual heartbeat with the position predicted by that anchor
+and uptime. `routeGeneration` increases when sampled output identifiers
+change, including swaps of the same port type. The identifiers stay in memory.
+An intervening change can be missed between samples. Use `--trace-progress`
+only in a separate Instruments comparison to emit publication and scene
+signposts in the `Progress` category. Omit it for the unprofiled baseline.
+
 ## Compare native progress
 
 1. Pause playback on the paired iPhone. Start the Watch fixture and check that
@@ -51,7 +83,7 @@ off the charger. [Apple Watch audio activation](https://developer.apple.com/docu
 4. Read `Documents/WatchAudioProbe.jsonl` from the fixture’s app data container.
    Across both observation windows, verify the same `runID` and route, an
    advancing `playerCurrentTime` with `playing: true`, and a constant
-   `metadataPublishCount`. Compare the captured ring positions separately.
+   `metadataPublishCount` in the baseline. Compare the captured ring positions separately.
 
 An advancing standalone ring provides the reference for a comparison. Actual
 player advancement alone cannot establish that either native view has a
