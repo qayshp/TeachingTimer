@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MPL-2.0
+"""Capture a silent Watch Simulator comparison. Without --execute, write only a plan."""
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import plistlib
+import subprocess
+import time
+import wave
+
+from progress_analysis import ACTIONS, analyze
+from progress_log import BUNDLE, collect
+
+ROOT = Path(__file__).resolve().parents[2]
+HOSTS = {"bare": "net.qays.TeachingTimer.NowPlayingProgressProbe", "system": "com.apple.NanoNowPlaying"}
+# Skip the 30–32 s intervention window. Use 20+ seconds of viewing on both sides.
+TIMES = (4, 9, 14, 19, 24, 27, 33, 38, 43, 48, 53, 58)
+
+
+def simctl(*args):
+    return subprocess.check_output(["xcrun", "simctl", *map(str, args)], text=True, timeout=20).strip()
+
+
+def new_output(value):
+    output = value.absolute()
+    if output != output.resolve() or ROOT / "work" not in output.parents or output.exists():
+        raise ValueError("Use a new, nonsymlink directory under this checkout's ignored work/")
+    output.mkdir(parents=True, mode=0o700)
+    return output
+
+
+def app_details(device, bundle):
+    path = Path(simctl("get_app_container", device, bundle, "app"))
+    info = plistlib.loads((path / "Info.plist").read_bytes())
+    if info["CFBundleIdentifier"] != bundle:
+        raise ValueError("Unexpected installed bundle")
+    executable = path / info["CFBundleExecutable"]
+    if bundle == BUNDLE:
+        with wave.open(str(path / "silence.wav"), "rb") as audio:
+            if audio.getparams()[:5] != (1, 2, 22050, 180 * 22050, "NONE"):
+                raise ValueError("Expected the 180-second mono PCM fixture")
+            data = audio.readframes(audio.getnframes())
+            if len(data) != 2 * audio.getnframes() or data.strip(b"\0"):
+                raise ValueError("Expected an intact all-zero fixture")
+    return {"build": info["CFBundleVersion"], "sha256": hashlib.sha256(executable.read_bytes()).hexdigest()}
+
+
+def preflight(device, plan):
+    inventory = json.loads(simctl("list", "devices", "available", "--json"))["devices"]
+    matches = [(runtime, d) for runtime, devices in inventory.items() for d in devices
+               if d["udid"] == device and d["state"] == "Booted" and ".watchOS-" in runtime
+               and ".Apple-Watch-" in d["deviceTypeIdentifier"]]
+    if len(matches) != 1:
+        raise ValueError("Expected the exact UUID of an available, booted Watch Simulator")
+    runtime_id, watch = matches[0]
+    runtimes = json.loads(simctl("list", "runtimes", "--json"))["runtimes"]
+    runtime = next((r for r in runtimes if r["identifier"] == runtime_id), None)
+    if not runtime:
+        raise ValueError("Booted runtime no longer available")
+    plan.update(runtime=runtime_id, runtimeBuild=runtime["buildversion"], model=watch["deviceTypeIdentifier"],
+                source=app_details(device, BUNDLE), host=app_details(device, plan["hostBundle"]))
+    if plan["source"]["build"] != "3":
+        raise ValueError("Install the build 3 silent fixture with progress-arm support")
+    data = Path(simctl("get_app_container", device, BUNDLE, "data"))
+    return data / "Documents/WatchAudioProbe.jsonl"
+
+
+def live_rows(journal, offset):
+    if not journal.exists():
+        return []
+    with journal.open("rb") as stream:
+        stream.seek(offset)
+        # Ignore only an in-flight partial append. Every complete line must parse.
+        return [json.loads(line) for line in stream if line.endswith(b"\n")]
+
+
+def wait_for(journal, offset, predicate, timeout):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        rows = live_rows(journal, offset)
+        if rows and predicate(rows):
+            return rows
+        time.sleep(0.1)
+    raise RuntimeError("No timely matching player journal sample")
+
+
+def capture(device, out, plan, save):
+    journal = preflight(device, plan)
+    offset = journal.stat().st_size if journal.exists() else 0
+    plan["launchUnix"] = time.time()
+    try:
+        # Even a launch that times out can leave this fixture running.
+        plan["sourceLaunch"] = simctl("launch", "--terminate-running-process", device, BUNDLE, *plan["sourceFlags"])
+        rows = wait_for(journal, offset, lambda rs: any(r["event"] == "launch_play" for r in rs), 12)
+        first = next(r for r in rows if r["event"] == "launch_play")
+        if (first["timestampUnix"] < plan["launchUnix"] or first["playing"] is not True
+                or first["progressArm"] != plan["arm"]):
+            raise ValueError("Missing current launch playback")
+        plan["sourceRunID"] = first["runID"]
+        start = time.monotonic() - (time.time() - first["lastMetadataTimestampUnix"])
+        options = ["--terminate-running-process"] if plan["hostBundle"] == HOSTS["bare"] else []
+        plan["hostLaunch"] = simctl("launch", *options, device, plan["hostBundle"], *plan["hostFlags"])
+        for index, target in enumerate(TIMES):
+            time.sleep(max(0, start + target - time.monotonic()))
+            name = f"frame-{index:03}.png"
+            before = time.time()
+            simctl("io", device, "screenshot", out / name)
+            after = time.time()
+            (out / name).chmod(0o600)
+            plan["frames"].append({"file": name, "targetSeconds": target, "startedUnix": before, "endedUnix": after})
+            save()
+        wait_for(journal, offset, lambda rs: any(
+            row["event"] == "heartbeat" and row["timestampUnix"] >= after for row in rs
+        ), 4)
+    finally:
+        try:
+            simctl("terminate", device, BUNDLE)
+            plan["sourceStopped"] = True
+        except (OSError, subprocess.SubprocessError) as error:
+            plan.update(sourceStopped=False, cleanupError=str(error))
+        if journal.exists():
+            with journal.open("rb") as stream:
+                stream.seek(offset)
+                (out / "journal.jsonl").write_bytes(stream.read())
+    rows = [json.loads(line) for line in (out / "journal.jsonl").read_bytes().splitlines()]
+    plan["analysis"] = analyze(rows, plan["arm"], plan["sourceRunID"], plan["frames"])
+    try:
+        plan["serviceObservations"] = collect(simctl, device, plan)
+    except (OSError, ValueError, IndexError, TypeError, KeyError, subprocess.SubprocessError) as error:
+        # A missing log is inconclusive and independent of the journal / timing gates.
+        plan["serviceLogError"] = str(error)
+    return plan["sourceStopped"] and not plan["analysis"]["errors"]
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--simulator", required=True)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--host", choices=HOSTS, default="bare")
+    parser.add_argument("--arm", choices=ACTIONS, default="baseline")
+    parser.add_argument("--trace-progress", action="store_true")
+    parser.add_argument("--execute", action="store_true")
+    args = parser.parse_args(argv)
+    os.umask(0o077)
+    try:
+        out = new_output(args.output)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+    trace = ["--trace-progress"] if args.trace_progress else []
+    plan = {
+        "executeRequested": args.execute, "simulator": args.simulator, "sourceBundle": BUNDLE,
+        "hostBundle": HOSTS[args.host], "arm": args.arm, "createdUTC": datetime.now(timezone.utc).isoformat(),
+        "sourceFlags": ["--autoplay", "--progress-arm", args.arm, "--playback-limit-seconds", "65", *trace],
+        "hostFlags": trace if args.host == "bare" else [], "targets": TIMES, "frames": [],
+        "nativeProgressResult": "requires_independent_title_transport_and_ring_review",
+    }
+
+    def save():
+        (out / "manifest.json").write_text(json.dumps(plan, indent=2, allow_nan=False) + "\n")
+
+    save()
+    if not args.execute:
+        print("Plan only, no device commands.", out)
+        return 0
+    try:
+        passed = capture(args.simulator, out, plan, save)
+    except (ValueError, OSError, RuntimeError, KeyError, TypeError, EOFError, subprocess.SubprocessError, wave.Error) as error:
+        plan["error"] = str(error)
+        passed = False
+    finally:
+        save()
+    print(json.dumps({"output": str(out), "passedSourceTimingAndCleanup": passed,
+                      "error": plan.get("error"), "cleanupError": plan.get("cleanupError"),
+                      "errors": plan.get("analysis", {}).get("errors", []),
+                      "nativeProgressResult": plan["nativeProgressResult"]}, indent=2))
+    return 0 if passed else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

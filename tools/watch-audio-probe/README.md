@@ -88,3 +88,76 @@ signposts in the `Progress` category. Omit it for the unprofiled baseline.
 An advancing standalone ring provides the reference for a comparison. Actual
 player advancement alone cannot establish that either native view has a
 working progress display. Keep the device journals and captures private.
+
+## Capture and analyze on Simulator
+
+Use the [newest compatible runtime](../../AGENTS.md#simulator-runtime-policy)
+and a dedicated, already booted Watch Simulator. Resolve its exact UUID from
+`xcrun simctl list devices available` and set `WATCH_SIMULATOR_UUID`. Run from
+the checkout root. Install both standalone apps once. No paired phone is
+needed for this local-source comparison.
+
+```sh
+sh tools/watch-audio-probe/build.sh work/ring-build-new/audio
+sh tools/now-playing-progress-probe/build.sh work/ring-build-new/bare
+xcrun simctl install "$WATCH_SIMULATOR_UUID" work/ring-build-new/audio/WatchAudioProbe.app
+xcrun simctl install "$WATCH_SIMULATOR_UUID" work/ring-build-new/bare/NowPlayingProgressProbe.app
+python3 tools/watch-audio-probe/observe.py --simulator "$WATCH_SIMULATOR_UUID" \
+    --output work/ring-plan-new --host bare --arm baseline
+```
+
+The last command writes a plan without querying any device. Use a fresh
+directory for every capture. Keep this Watch free of other input, including
+accessibility queries, during the roughly one-minute run. For a complete
+comparison, run serially.
+
+```sh
+for arm in baseline single seek; do
+    for host in bare system; do
+        python3 tools/watch-audio-probe/observe.py --simulator "$WATCH_SIMULATOR_UUID" \
+            --output "work/ring-new/$host-$arm" --host "$host" --arm "$arm" --execute || break 2
+    done
+done
+```
+
+The runner verifies the installed 180-second zero PCM and booted Watch
+before launching a fresh silent source. It opens the bare probe or Apple’s
+standalone app, records 12 PNGs from +4 to +58 seconds, then terminates
+only the source. It never boots, installs or contacts hardware. Use the
+optional `--trace-progress` for a separate instrumented run. Check the frame
+contents even when both timing checks pass. The Simulator can show a Play
+triangle while the source advances.
+
+`manifest.json` records build fingerprints, source run ID, arm, requested
+and actual screenshot intervals, cleanup, and independent analysis. The
+newly appended `journal.jsonl` records the source. Recompute offline, or
+check one run from an exported physical journal without screenshots.
+
+```sh
+trial=work/ring-new/bare-single
+python3 tools/watch-audio-probe/progress_analysis.py "$trial/journal.jsonl" \
+    --manifest "$trial/manifest.json"
+python3 tools/watch-audio-probe/progress_analysis.py work/WatchAudioProbe.jsonl \
+    --run-id "$SOURCE_RUN_ID" --arm single
+python3 -m unittest Tests/test_watch_audio_observe.py
+```
+
+- **Player.** Require a continuous run, unchanged sampled output, active
+  playback, advancing heartbeats, gaps of at most two seconds, the expected
+  publications and no other interventions. Reject samples more than 250 ms
+  from their source clock prediction. The tolerance is a diagnostic guard
+  for this fixture, unrelated to native rendering latency.
+- **Capture timing.** Bracket each entire screenshot request with actual
+  heartbeats from a single publication. Reject captures over three seconds
+  or spanning the event. Require at least 20 seconds between the end of
+  the first and start of the last capture on each side. The baseline uses
+  +30 seconds as a comparison boundary. Repeat rejected trials in new folders.
+- **Service.** After capture, the runner checks this Simulator’s time-bounded
+  logs for skipped identical updates, daemon item rate/state and matching
+  display responses. It keeps only selected fields for the fixture and
+  process. These private diagnostic messages can change, disappear or
+  include an inactive service. Empty results prove nothing about delivery.
+- **Display.** Confirm the requested host, title, Play versus Pause and ring
+  movement separately. A seek that moves the arc establishes response to
+  a discontinuity. A skipped single update cannot test whether receiving
+  one restarts continuous motion. Keep raw evidence under ignored `work/`.

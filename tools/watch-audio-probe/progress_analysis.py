@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MPL-2.0
+"""Check a silent Watch source journal independently of native display behavior."""
+import argparse
+import json
+import math
+from pathlib import Path
+
+ACTIONS = {"baseline": None, "single": "scheduled_republish", "seek": "scheduled_seek"}
+ANCHOR = ("lastMetadataUptime", "lastMetadataTimestampUnix", "lastMetadataPosition",
+          "lastMetadataRate", "lastMetadataEvent")
+TRACK = "watch-local-silent-pcm-180"
+MAX_ERROR = 0.25
+MAX_GAP = 2.0
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def number(value):
+    return type(value) in (int, float) and math.isfinite(value) and value >= 0
+
+
+def playing_window(rows, arm, run_id):
+    """Require a continuous process journal and a real, uninterrupted playback interval."""
+    require(arm in ACTIONS and isinstance(run_id, str) and run_id.strip(), "Missing arm or run ID")
+    require(rows and all(row["runID"] == run_id and row["progressArm"] == arm for row in rows),
+            "Mixed or incorrect run ID or arm")
+    for sequence, row in enumerate(rows, 1):
+        require(type(row["eventSequence"]) is int and row["eventSequence"] == sequence,
+                "Missing, reordered or duplicated journal records")
+    start = next((i for i, r in enumerate(rows) if r["event"] in ("launch_play", "ui_play")), None)
+    require(start is not None, "Missing initial play publication")
+    require(all(r["metadataPublishCount"] == 0 for r in rows[:start]), "Publication before initial play")
+    # A bounded physical capture can include its automatic stop and subsequent scene changes.
+    end = next((i for i, r in enumerate(rows) if r["event"] == "playback_limit_reached"), len(rows))
+    require(end > start and all(r["event"] == "scene" for r in rows[end + 1:]), "Unexpected restart after limit")
+    return rows[start:end]
+
+
+def check_publications(rows, arm):
+    """Audit every count and anchor, not just the rows coincident with screenshots."""
+    first = rows[0]
+    route = first["route"]
+    require(isinstance(route, list) and route and all(isinstance(p, str) and p for p in route), "Missing route")
+    require(type(first["routeGeneration"]) is int and first["routeGeneration"] >= 0, "Invalid route generation")
+    publications = []
+    expected = [first["event"]] + ([ACTIONS[arm]] if ACTIONS[arm] else [])
+    max_error = 0.0
+    for i, row in enumerate(rows):
+        event = row["event"]
+        require(row["playing"] is True, "Player was not playing throughout")
+        require(row["route"] == route and type(row["routeGeneration"]) is int
+                and row["routeGeneration"] == first["routeGeneration"], "Sampled route changed")
+        require(all(number(row[k]) for k in ("timestampUnix", "uptime", "playerCurrentTime",
+                                              "lastMetadataPosition", "lastMetadataUptime",
+                                              "lastMetadataTimestampUnix", "lastMetadataRate")),
+                "Invalid player or metadata sample")
+        require(row["duration"] == 180 and row["trackID"] == TRACK and row["lastMetadataRate"] == 1,
+                "Unexpected track, duration or rate")
+        require(max(row["lastMetadataPosition"], row["playerCurrentTime"]) < 180, "Invalid position")
+        if i:
+            require(row["uptime"] > rows[i - 1]["uptime"] and row["timestampUnix"] > rows[i - 1]["timestampUnix"],
+                    "Non-increasing source timestamps")
+        offset = row["uptime"] - first["lastMetadataUptime"]
+        require(abs(row["timestampUnix"] - first["lastMetadataTimestampUnix"] - offset) <= MAX_ERROR,
+                "Wall clock disagrees with uptime")
+        if event not in ("heartbeat", "scene"):
+            require(len(publications) < len(expected) and event == expected[len(publications)],
+                    "Unexpected source event or additional publication")
+            require(row["lastMetadataEvent"] == event and 0 <= row["uptime"] - row["lastMetadataUptime"] <= MAX_ERROR
+                    and 0 <= row["timestampUnix"] - row["lastMetadataTimestampUnix"] <= MAX_ERROR,
+                    "Stale or inconsistent publication anchor")
+            elapsed = row["lastMetadataUptime"] - first["lastMetadataUptime"]
+            require(not publications or 30 <= elapsed <= 32.25, "Intervention outside scheduled interval")
+            target = 120 if event == "scheduled_seek" else elapsed
+            require(abs(row["lastMetadataPosition"] - target) <= MAX_ERROR,
+                    "Unexpected publication position or unverified seek")
+            publications.append(row)
+        require(type(row["metadataPublishCount"]) is int and row["metadataPublishCount"] == len(publications)
+                and all(row[k] == publications[-1][k] for k in ANCHOR),
+                "Publication count or timing anchor changed unexpectedly")
+        predicted = row["lastMetadataPosition"] + row["lastMetadataRate"] * (row["uptime"] - row["lastMetadataUptime"])
+        delta = abs(predicted - row["playerCurrentTime"])
+        require(delta <= MAX_ERROR, "Actual player position disagrees with the last submitted anchor")
+        if event == "heartbeat":
+            max_error = max(max_error, delta)
+    require(len(publications) == len(expected), "Missing scheduled publication")
+    return publications, max_error
+
+
+def check_samples(rows, publications):
+    beats = [r for r in rows if r["event"] == "heartbeat"]
+    require(beats, "Missing heartbeats")
+    previous = rows[0]
+    for sample in beats:
+        require(sample["uptime"] - previous["uptime"] <= MAX_GAP, "Heartbeat gap over two seconds")
+        require(sample["playerCurrentTime"] > previous["playerCurrentTime"], "Actual player time did not advance")
+        previous = sample
+    cut = publications[-1]["lastMetadataUptime"] if len(publications) == 2 else rows[0]["lastMetadataUptime"] + 30
+    require(cut - beats[0]["uptime"] >= 20 and beats[-1]["uptime"] - cut >= 20,
+            "Need at least 20 seconds of heartbeats on each side")
+    return beats, cut
+
+
+def check_frames(frames, beats, cut_unix):
+    """Bracket the entire screenshot request using measured heartbeats. No interpolated positions."""
+    windows = {"before": [], "after": []}
+    brackets = []
+    last = 0
+    for frame in frames:
+        begin, end = frame["startedUnix"], frame["endedUnix"]
+        require(number(begin) and number(end) and last < begin <= end and end - begin <= 3,
+                "Invalid, slow or overlapping screenshot interval")
+        last = end
+        left = next((b for b in reversed(beats) if b["timestampUnix"] <= begin), None)
+        right = next((b for b in beats if b["timestampUnix"] >= end), None)
+        require(left and right and begin - left["timestampUnix"] <= MAX_GAP
+                and right["timestampUnix"] - end <= MAX_GAP, "Stale or missing player bracket")
+        require(left["metadataPublishCount"] == right["metadataPublishCount"], "Frame bracket crosses a publication")
+        side = "before" if end < cut_unix else "after"
+        require(side == "before" or begin > cut_unix, "Screenshot straddles the comparison boundary")
+        windows[side].append(frame)
+        brackets.append({"file": frame["file"], "window": side,
+                         "firstPosition": left["playerCurrentTime"], "lastPosition": right["playerCurrentTime"],
+                         "firstSequence": left["eventSequence"], "lastSequence": right["eventSequence"]})
+    for side, window in windows.items():
+        require(window and window[-1]["startedUnix"] - window[0]["endedUnix"] >= 20,
+                f"Need 20 seconds of bracketed frames {side} the boundary")
+    return brackets
+
+
+def analyze(rows, arm, run_id, frames=None):
+    result = {"playerGatePassed": False, "frameTimingPassed": None if frames is None else False,
+              "errors": [], "nativeProgressVerified": False}
+    try:
+        window = playing_window(rows, arm, run_id)
+        publications, error = check_publications(window, arm)
+        beats, cut = check_samples(window, publications)
+        cut_unix = publications[-1]["lastMetadataTimestampUnix"] + (30 if arm == "baseline" else 0)
+        result.update(playerGatePassed=True, runID=run_id, arm=arm, heartbeatCount=len(beats),
+                      firstPosition=beats[0]["playerCurrentTime"], lastPosition=beats[-1]["playerCurrentTime"],
+                      maximumHeartbeatErrorMs=1000 * error, boundaryUnix=cut_unix,
+                      boundaryUptime=cut, publications=[{k: r[k] for k in ANCHOR} for r in publications])
+        if frames is not None:
+            result["brackets"] = check_frames(frames, beats, cut_unix)
+            result["frameTimingPassed"] = True
+    except (ValueError, KeyError, TypeError, IndexError, OverflowError) as error:
+        result["errors"].append(str(error))
+    return result
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("journal", type=Path)
+    parser.add_argument("--manifest", type=Path, help="Match the capture run and check all frame intervals")
+    parser.add_argument("--run-id", help="Explicit run selection from an appended private Watch journal")
+    parser.add_argument("--arm", choices=ACTIONS)
+    args = parser.parse_args(argv)
+    try:
+        rows = [json.loads(line) for line in args.journal.read_bytes().splitlines()]
+        if args.manifest:
+            require(not args.run_id and not args.arm, "The manifest supplies the run ID and arm")
+            plan = json.loads(args.manifest.read_text())
+            result = analyze(rows, plan["arm"], plan["sourceRunID"], plan["frames"])
+        else:
+            require(args.run_id and args.arm, "Provide a manifest or both --run-id and --arm")
+            indices = [i for i, r in enumerate(rows) if r.get("runID") == args.run_id]
+            require(indices, "Selected run not found")
+            result = analyze(rows[indices[0]:indices[-1] + 1], args.arm, args.run_id)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        parser.error(str(error))
+    print(json.dumps(result, indent=2, allow_nan=False))
+    return 2 if result["errors"] else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

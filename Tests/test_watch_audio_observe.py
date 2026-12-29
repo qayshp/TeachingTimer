@@ -1,0 +1,213 @@
+# SPDX-License-Identifier: MPL-2.0
+"""Synthetic source and screenshot checks. No test launches an app or contacts a device."""
+import contextlib
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+PROBES = Path(__file__).resolve().parents[1] / "tools/watch-audio-probe"
+with patch.object(sys, "path", [str(PROBES), *sys.path]):
+    import observe
+    import progress_analysis as analysis
+    import progress_log
+
+
+def journal(arm="baseline"):
+    rows = []
+    anchor = {}
+
+    def append(event, offset, position):
+        if event != "heartbeat":
+            anchor.update(lastMetadataPosition=position, lastMetadataEvent=event,
+                          lastMetadataUptime=100 + offset, lastMetadataTimestampUnix=1000 + offset,
+                          lastMetadataRate=1, metadataPublishCount=1 if offset == 0 else 2)
+        rows.append(dict(runID="one", eventSequence=len(rows) + 1, event=event, progressArm=arm,
+                         playerCurrentTime=position, playing=True, timestampUnix=1000 + offset + 0.002,
+                         uptime=100 + offset + 0.002, duration=180, trackID=analysis.TRACK, route=["Headphones"],
+                         routeGeneration=1, **anchor))
+
+    append("launch_play", 0, 0)
+    for t in range(1, 61):
+        append("heartbeat", t, t + 90 if arm == "seek" and t > 30 else t)
+        if t == 30 and arm != "baseline":
+            append(analysis.ACTIONS[arm], 30.01, 120 if arm == "seek" else 30)
+    return rows
+
+
+def frames():
+    return [{"file": f"{i}.png", "startedUnix": 1000 + t, "endedUnix": 1000 + t + 1.2}
+            for i, t in enumerate(observe.TIMES)]
+
+
+class SourceTests(unittest.TestCase):
+    def test_independent_prerequisites_for_all_three_arms(self):
+        for arm, count in (("baseline", 1), ("single", 2), ("seek", 2)):
+            with self.subTest(arm=arm):
+                result = analysis.analyze(journal(arm), arm, "one", frames())
+                self.assertEqual(result["errors"], [])
+                self.assertTrue(result["playerGatePassed"])
+                self.assertTrue(result["frameTimingPassed"])
+                self.assertFalse(result["nativeProgressVerified"])
+                self.assertEqual(len(result["publications"]), count)
+                self.assertEqual(result["heartbeatCount"], 60)
+                self.assertEqual(result["lastPosition"], 150 if arm == "seek" else 60)
+                self.assertEqual(result["brackets"][6]["firstPosition"], 122 if arm == "seek" else 32)
+
+    def test_no_image_claim_from_source_only(self):
+        rows = journal()
+        rows.append(dict(rows[-1], eventSequence=62, event="playback_limit_reached", playing=False))
+        result = analysis.analyze(rows, "baseline", "one")
+        self.assertTrue(result["playerGatePassed"])
+        self.assertIsNone(result["frameTimingPassed"])
+        self.assertFalse(result["nativeProgressVerified"])
+
+    def test_reference_clock_cannot_replace_real_progress(self):
+        for value in (None, -1, True, "20", float("nan"), float("inf"), 19, 20.4):
+            rows = journal()
+            rows[20].update(playerCurrentTime=value, monotonicExpectedPosition=20)
+            with self.subTest(value=value):
+                self.assertFalse(analysis.analyze(rows, "baseline", "one")["playerGatePassed"])
+
+    def test_one_bad_record_between_frames_invalidates_run(self):
+        for key, value in (("runID", "two"), ("progressArm", "single"), ("playing", 1),
+                           ("playing", False), ("metadataPublishCount", True), ("eventSequence", 1),
+                           ("route", ["Speaker"]), ("routeGeneration", 2), ("event", "remote_pause"),
+                           ("duration", 90), ("trackID", "other"), ("lastMetadataPosition", 0.05),
+                           ("lastMetadataRate", True), ("lastMetadataUptime", 99.95),
+                           ("timestampUnix", 1020.6), ("uptime", 119.65)):
+            rows = journal()
+            rows[20][key] = value
+            with self.subTest(key=key, value=value):
+                self.assertFalse(analysis.analyze(rows, "baseline", "one")["playerGatePassed"])
+
+    def test_insufficient_coverage_failed_action_and_stale_anchors(self):
+        for arm in ("baseline", "single", "seek"):
+            rows = journal(arm)
+            for invalid in ([], rows[:-12], rows[1:], rows[:12] + rows[15:]):
+                with self.subTest(arm=arm, length=len(invalid)):
+                    self.assertFalse(analysis.analyze(invalid, arm, "one")["playerGatePassed"])
+        for event in ("scheduled_action_skipped", "remote_seek", "scheduled_republish"):
+            rows = journal("seek")
+            rows[31]["event"] = event
+            self.assertFalse(analysis.analyze(rows, "seek", "one")["playerGatePassed"])
+        for arm, position in (("seek", 30), ("single", 120)):
+            rows = journal(arm)
+            for row in rows[31:]:
+                row["lastMetadataPosition"] = position
+            self.assertFalse(analysis.analyze(rows, arm, "one")["playerGatePassed"])
+
+    def test_frames_do_not_upgrade_bad_source_and_are_a_separate_gate(self):
+        for index, start, end in ((0, 999, 1001), (0, 1004, 1009), (5, 1029, 1031),
+                                  (3, 1014, 1013), (11, 1100, 1101), (5, 1029.5, 1030.1)):
+            captures = frames()
+            captures[index].update(startedUnix=start, endedUnix=end)
+            result = analysis.analyze(journal("seek"), "seek", "one", captures)
+            with self.subTest(index=index, start=start):
+                self.assertTrue(result["playerGatePassed"])
+                self.assertFalse(result["frameTimingPassed"])
+                self.assertTrue(result["errors"])
+        for captures in ([], frames()[1:], frames()[:6]):
+            self.assertFalse(analysis.analyze(journal(), "baseline", "one", captures)["frameTimingPassed"])
+
+
+class ServiceLogTests(unittest.TestCase):
+    def test_match_source_pid_and_bundle_without_claiming_visibility(self):
+        def event(process, message, pid=7):
+            return json.dumps(dict(timestamp="2026-01-01 00:00:00.123456+0000", processID=pid,
+                                   processImagePath="/private/path/" + process, eventMessage=message))
+
+        skipped = "Setting identical nowPlayingInfo, skipping update."
+        daemon = (f"{observe.BUNDLE} (7) watch-local-silent-pcm-180/Silent Watch PCM/"
+                  "CalculatedPlaybackPosition: 120.01/PlaybackRate: 1.0> playbackState = Paused;")
+        response = (f"bundleID[MR]={observe.BUNDLE} pid[MR]=7 state: Paused, rate: 0.0, title: Silent Watch PCM,\n"
+                    "DurationSnapshot duration: 180.0, elapsedDuration: 120.0, rate: 0.0,")
+        raw = "\n".join([
+            event("WatchAudioProbe", skipped, 8), event("WatchAudioProbe", skipped),
+            event("mediaremoted", daemon), event("mediaremoted", daemon.replace("(7)", "(70)")),
+            event("NanoNowPlaying", response.replace("=7 ", "=70 ")),
+            event("NanoNowPlayingViewService", response), event("unrelated", response),
+            event("NanoNowPlaying", response.replace(observe.BUNDLE, "other")),
+            event("NanoNowPlaying", response.replace("Silent Watch PCM", "<private>")), "{}",
+        ])
+        rows = progress_log.observations(raw, 7)
+        self.assertEqual([r["observation"] for r in rows], ["identical_update_skipped", "daemon_item", "view_response"])
+        self.assertEqual((rows[1]["state"], rows[1]["itemRate"]), ("Paused", 1))
+        self.assertEqual((rows[2]["elapsed"], rows[2]["rate"]), (120, 0))
+        self.assertNotIn("/private/path", json.dumps(rows))
+        self.assertEqual(progress_log.observations("", 7), [])
+
+
+class ObserverTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name).resolve()
+        (self.root / "work").mkdir()
+        self.output = self.root / "work/capture"
+        replace_root = patch.object(observe, "ROOT", self.root)
+        replace_root.start()
+        self.addCleanup(replace_root.stop)
+        self.addCleanup(os.umask, os.umask(0o077))
+
+    def invoke(self, *args):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return observe.main(["--simulator", "watch", "--output", str(self.output), *args])
+
+    def test_plan_only_does_not_query_or_control_devices(self):
+        with patch.object(observe, "simctl") as simctl:
+            self.assertEqual(self.invoke("--arm", "seek"), 0)
+            simctl.assert_not_called()
+        plan = json.loads((self.output / "manifest.json").read_text())
+        self.assertEqual(plan["arm"], "seek")
+        self.assertFalse(plan["executeRequested"])
+        self.assertNotIn("analysis", plan)
+        self.assertEqual(self.output.stat().st_mode & 0o777, 0o700)
+
+    def test_reject_output_reuse_outside_work_and_symlinks(self):
+        self.output.mkdir()
+        link = self.root / "work/alias"
+        link.symlink_to(self.output)
+        for destination in (self.output, self.root / "other", link / "new", self.root / "work/../escape"):
+            with self.subTest(destination=destination), self.assertRaises(ValueError):
+                observe.new_output(destination)
+
+    def test_execution_rejects_phone_before_launch(self):
+        inventory = {"devices": {"com.apple.CoreSimulator.SimRuntime.iOS-1": [
+            dict(udid="watch", state="Booted", deviceTypeIdentifier="example.iPhone-1")
+        ]}}
+        with patch.object(observe, "simctl", return_value=json.dumps(inventory)) as simctl:
+            self.assertEqual(self.invoke("--execute"), 2)
+            simctl.assert_called_once_with("list", "devices", "available", "--json")
+
+    def test_ambiguous_launch_timeout_stops_only_the_silent_source(self):
+        source = self.root / "fixture.jsonl"
+        source.write_text('{"runID":"earlier"}\n')
+        with patch.object(observe, "preflight", return_value=source), patch.object(
+            observe, "simctl", side_effect=[subprocess.TimeoutExpired("launch", 20), ""]
+        ) as simctl:
+            self.assertEqual(self.invoke("--execute"), 2)
+            self.assertEqual(simctl.call_args.args, ("terminate", "watch", observe.BUNDLE))
+        self.assertEqual((self.output / "journal.jsonl").read_text(), "")
+        self.assertTrue(json.loads((self.output / "manifest.json").read_text())["sourceStopped"])
+
+    def test_appended_physical_runs_require_explicit_selection(self):
+        source = self.root / "fixture.jsonl"
+        rows = [{"runID": "other"}] + journal("single") + [{"runID": "another"}]
+        source.write_text("".join(json.dumps(r) + "\n" for r in rows))
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(analysis.main([str(source), "--run-id", "one", "--arm", "single"]), 0)
+        self.assertEqual(json.loads(output.getvalue())["heartbeatCount"], 60)
+        rows.insert(30, {"runID": "other"})
+        source.write_text("".join(json.dumps(r) + "\n" for r in rows))
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(analysis.main([str(source), "--run-id", "one", "--arm", "single"]), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
