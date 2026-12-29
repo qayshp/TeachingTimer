@@ -268,6 +268,35 @@ def matched_estimates(replies, sent, matched):
     return by_source
 
 
+def retirement_kind(row):
+    if "code" in row:
+        return "error"
+    return "reply" if "peerPhase" in row else "unknown"
+
+
+def unmatched_answer_outcomes(counts, matched, sent, timed_out, callbacks):
+    """Partition unmatched phone rows for this launch, without inferring delivery or clock order."""
+    outcomes = Counter()
+    for token, count in counts.items():
+        if token in matched:
+            continue
+        callback = callbacks.get(token)
+        if count > 1:
+            outcome = "duplicateSequence"
+        elif token not in sent:
+            outcome = "noObservedSend"
+        elif token in timed_out:
+            outcome = "timeoutThenRetired" if callback else "timeoutWithoutRetirement"
+        elif not callback:
+            outcome = "sendWithoutCallback"
+        elif callback["kind"] == "reply":
+            outcome = "invalidReply" if callback["reason"] == "invalid" else "replyMismatch"
+        else:
+            outcome = callback["kind"]  # failure or retirement without a logged timeout
+        outcomes[outcome] += count
+    return outcomes
+
+
 def analyze(watch_path, phone_path=None, simulator_clock=False, allow_legacy=False):
     watch = load(watch_path, "watch", allow_legacy)
     check_order(watch)
@@ -291,19 +320,29 @@ def analyze(watch_path, phone_path=None, simulator_clock=False, allow_legacy=Fal
         return result
 
     sent = {row["sequence"]: row for row in watch if row["kind"] == "send"}
-    finished = {row["sequence"] for row in watch if row["kind"] in {"reply", "failure", "timeout", "retired"}}
-    retired = [row for row in watch if row["kind"] == "retired"]
-    replies = {row["sequence"]: row for row in watch if row["kind"] == "reply" and row["reason"] != "invalid"}
-    failures = Counter(str(row["code"]) for row in watch if row["kind"] == "failure")
+    timed_out = {row["sequence"]: row for row in watch if row["kind"] == "timeout"}
+    callbacks = {row["sequence"]: row for row in watch if row["kind"] in {"reply", "failure", "retired"}}
+    retired = [row for row in callbacks.values() if row["kind"] == "retired"]
+    replies = {token: row for token, row in callbacks.items()
+               if row["kind"] == "reply" and row["reason"] != "invalid"}
+    failures = Counter(str(row["code"]) for row in callbacks.values() if row["kind"] == "failure")
     decoded_at = [row["time"] for row in replies.values()]
+    without_callback = sent.keys() - callbacks.keys()
 
     result.update({
         "watch": session(watch), "sends": len(sent), "failureCodes": failures,
-        "unresolvedRequests": len(sent.keys() - finished),
+        # Keep the original count of sends with neither a deadline nor a callback.
+        # A timeout clears the UI but leaves the native send occupied in v2.
+        "unresolvedRequests": len(without_callback - timed_out.keys()),
+        "sendsWithoutCallback": len(without_callback),
+        "timeoutsWithoutRetirement": len(without_callback & timed_out.keys()),
+        "timeoutRetirements": Counter(retirement_kind(row) for row in retired if row["sequence"] in timed_out),
+        "timeoutLatency": summary(row["roundTrip"] for row in timed_out.values() if "roundTrip" in row),
         "retiredCallbacks": len(retired),
+        "retiredErrorCodes": Counter(str(row["code"]) for row in retired if "code" in row),
         "retiredCallbackLatency": summary(row["roundTrip"] for row in retired if "roundTrip" in row),
         "retiredReplyPhases": Counter(row["peerPhase"] for row in retired if "peerPhase" in row),
-        "timeouts": sum(row["kind"] == "timeout" for row in watch),
+        "timeouts": len(timed_out),
         "decodedReplies": len(replies),
         "replyPhases": Counter(row["peerPhase"] for row in replies.values()),
         "estimatePhases": Counter(row["peerPhase"] for row in replies.values() if "age" in row),
@@ -340,6 +379,8 @@ def analyze(watch_path, phone_path=None, simulator_clock=False, allow_legacy=Fal
     else:
         result["pairing"] = "shared-launch" if candidates else "no-shared-launch"
         result["otherLaunchAnswers"] = len(answers) - len(candidates)
+        result["unmatchedAnswersByWatchOutcome"] = unmatched_answer_outcomes(
+            counts, matched, sent, timed_out, callbacks)
     result.update({
         "phone": session(phone), "answers": len(answers), "matchingRepliesByPhase": matches,
         "matchedEstimates": {} if legacy else matched_estimates(replies, sent, matched),

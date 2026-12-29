@@ -162,7 +162,64 @@ class SongBridgeAnalysis(unittest.TestCase):
         self.assertEqual(result["estimatePhases"], {})
         self.assertEqual(result["timeouts"], 1)
         self.assertEqual(result["unresolvedRequests"], 0)
+        self.assertEqual(result["sendsWithoutCallback"], 0)
+        self.assertEqual(result["timeoutsWithoutRetirement"], 0)
+        self.assertEqual(result["timeoutRetirements"], {"reply": 1})
+        self.assertEqual(result["unmatchedAnswersByWatchOutcome"], {"timeoutThenRetired": 1})
         self.assertEqual(self.gate().returncode, 1)
+
+    def test_phone_answer_and_ui_timeout_do_not_release_the_native_send(self):
+        watch = [event("starting"), event("send", 1, sequence=1),
+                 event("timeout", 1.81, sequence=1, roundTrip=.81), event("stop", 2)]
+        answer = event("answer", 100, "background", sequence=1, source="music", status="paused")
+        self.write(watch, [event("starting"), {**answer, "launch": OTHER}, answer])
+        for phone in (None, self.phone):
+            report = analysis.analyze(self.watch, phone)
+            self.assertEqual(report["unresolvedRequests"], 0)
+            self.assertEqual(report["sendsWithoutCallback"], 1)
+            self.assertEqual(report["timeoutsWithoutRetirement"], 1)
+            self.assertEqual(report["timeoutRetirements"], {})
+            self.assertEqual(report["timeoutLatency"]["medianMs"], 810)
+            self.assertIsNone(report["retiredCallbackLatency"])
+            self.assertEqual(report["decodedReplies"], 0)
+            self.assertNotIn(LAUNCH, json.dumps(report))
+            self.assertNotIn(OTHER, json.dumps(report))
+        self.assertEqual(report["unmatchedAnswers"], 2)
+        self.assertEqual(report["otherLaunchAnswers"], 1)
+        self.assertEqual(report["unmatchedAnswersByWatchOutcome"], {"timeoutWithoutRetirement": 1})
+        self.assertEqual(report["matchingRepliesByPhase"], {})
+        self.assertEqual(self.gate().returncode, 1)
+        self.write(watch + [event("send", 3, sequence=2)])
+        with self.assertRaises(ValueError):
+            analysis.analyze(self.watch)
+
+    def test_errors_and_unidentified_retirements_stay_separate_from_answers(self):
+        watch = [event("starting"),
+                 event("send", 1, sequence=1),
+                 event("failure", 1.1, sequence=1, reason="offline", code=7018, roundTrip=.1),
+                 event("send", 2, sequence=2), event("timeout", 2.8, sequence=2, roundTrip=.8),
+                 event("retired", 3, sequence=2, code=7012, roundTrip=1),
+                 event("send", 4, sequence=3), event("timeout", 4.8, sequence=3, roundTrip=.8),
+                 event("retired", 5, sequence=3, roundTrip=1),
+                 event("send", 6, sequence=4), event("scene", 6.1, "inactive"),
+                 event("retired", 6.2, "inactive", sequence=4, code=7007, roundTrip=.2),
+                 event("scene", 7), event("send", 8, sequence=5)]
+        phone = [event("starting")] + [
+            event("answer", i, sequence=i, source="silent", status="playing") for i in range(1, 7)]
+        self.write(watch, phone)
+        report = analysis.analyze(self.watch, self.phone)
+        self.assertEqual(report["failureCodes"], {"7018": 1})
+        self.assertEqual(report["retiredErrorCodes"], {"7012": 1, "7007": 1})
+        self.assertEqual(report["retiredCallbacks"], 3)
+        self.assertEqual(report["timeoutRetirements"], {"error": 1, "unknown": 1})
+        self.assertEqual(report["timeoutsWithoutRetirement"], 0)
+        self.assertEqual(report["unresolvedRequests"], 1)
+        self.assertEqual(report["sendsWithoutCallback"], 1)
+        self.assertEqual(report["unmatchedAnswersByWatchOutcome"], {
+            "failure": 1, "timeoutThenRetired": 2, "retired": 1,
+            "sendWithoutCallback": 1, "noObservedSend": 1})
+        self.assertEqual(report["matchingRepliesByPhase"], {})
+        self.assertEqual(report["matchedEstimates"], {})
 
     def test_preview_is_distinct(self):
         self.write([
@@ -176,6 +233,7 @@ class SongBridgeAnalysis(unittest.TestCase):
         self.assertEqual(result["mode"], "local-preview")
         self.assertTrue(result["endedWithoutEstimate"])
         self.assertNotIn("decodedReplies", result)
+        self.assertNotIn("sendsWithoutCallback", result)
         self.assertEqual(self.gate().returncode, 2)
 
     def test_unmatched_or_duplicate_answers(self):
@@ -186,9 +244,20 @@ class SongBridgeAnalysis(unittest.TestCase):
             else:
                 phone.append(phone[-1])
             self.write(watch, phone)
-            self.assertEqual(analysis.analyze(self.watch, self.phone)["matchingRepliesByPhase"],
-                             {"active": 1})
+            report = analysis.analyze(self.watch, self.phone)
+            self.assertEqual(report["matchingRepliesByPhase"], {"active": 1})
+            self.assertEqual(report["unmatchedAnswersByWatchOutcome"],
+                             {"replyMismatch": 1} if change else {"duplicateSequence": 2})
             self.assertEqual(self.gate().returncode, 1)
+
+    def test_invalid_reply_releases_send_without_matching_an_answer(self):
+        watch, phone = trial()
+        watch[-1] = event("reply", 2.1, sequence=2, roundTrip=.1, reason="invalid")
+        self.write(watch, phone)
+        report = analysis.analyze(self.watch, self.phone)
+        self.assertEqual(report["sendsWithoutCallback"], 0)
+        self.assertEqual(report["unmatchedAnswersByWatchOutcome"], {"invalidReply": 1})
+        self.assertEqual(report["matchingRepliesByPhase"], {"active": 1})
 
     def test_stale_impossible_unknown_or_real_track_fields_rejected(self):
         for change in [dict(age=1.8), dict(roundTrip=.8), dict(roundTrip=float("nan")),
@@ -276,6 +345,7 @@ class SongBridgeAnalysis(unittest.TestCase):
         self.assertEqual(report["pairing"], "no-shared-launch")
         self.assertEqual(report["matchingRepliesByPhase"], {})
         self.assertEqual(report["otherLaunchAnswers"], 2)
+        self.assertEqual(report["unmatchedAnswersByWatchOutcome"], {})
         self.assertEqual(self.gate().returncode, 1)
         # An older Watch launch in the same phone process cannot validate or
         # invalidate a genuine response with a reused sequence.
@@ -320,6 +390,16 @@ class SongBridgeAnalysis(unittest.TestCase):
         self.assertEqual(report["estimatePhases"], {})
         self.assertEqual(report["retiredCallbacks"], 1)
         self.assertEqual(report["unresolvedRequests"], 1)
+        self.assertEqual(report["sendsWithoutCallback"], 1)
+        self.assertEqual(report["timeoutRetirements"], {"unknown": 1})
+        self.assertIsNone(report["timeoutLatency"])
+        self.assertNotIn("unmatchedAnswersByWatchOutcome", report)
+        self.write(watch + [event("timeout", 5.1, sequence=4), event("send", 6, sequence=5)],
+                   legacy=True)
+        report = analysis.analyze(self.watch, allow_legacy=True)
+        self.assertEqual(report["unresolvedRequests"], 1)
+        self.assertEqual(report["timeoutsWithoutRetirement"], 1)
+        self.assertEqual(report["sendsWithoutCallback"], 2)
         self.write(watch[:6], phone)
         self.assertEqual(self.gate().returncode, 2)
 
