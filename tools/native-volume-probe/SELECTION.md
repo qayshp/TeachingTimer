@@ -390,3 +390,39 @@ identities, delivered masks and settled states, and requires acknowledged
 termination and restoration. All six ordinary installs passed signature
 and executable comparisons. Removing the temporary fixture restored the
 original app inventory.
+
+### Can the standard log tell us which control synchronized?
+
+On December 29 we independently compared the unified log in each of the
+two 128-command [callback trials](#which-callbacks-synchronized-the-stale-values)
+with the measured slider and sequencer. The ordinary `Volume` category in
+the probe process showed four signatures. Capabilities only, availability
+only, both and neither **each** occurred with eight synchronized and eight
+stale results across the two trials. Even a known volume delivery to this
+fake source could leave that category silent.
+
+Use local time bounds bracketing both runs and the same Simulator. Keep
+the log private. Run the comparison before the log rolls over.
+
+```sh
+# Set START and END as local dates and times, e.g. YYYY-MM-DD HH:MM:SS.
+xcrun simctl spawn "$WATCH" log show --style ndjson --info --debug \
+    --start "$START" --end "$END" \
+    --predicate 'process == "NativeVolumeProbe" AND category == "Volume"' \
+    > "$LAB/work/volume.ndjson"
+for BASE in "$LAB" "$LAB-reverse"
+do
+    python3 tools/native-volume-probe/check_callback_log.py \
+        "$BASE/work/run" "$LAB/work/volume.ndjson"
+done
+```
+
+The [checker](check_callback_log.py) first audits the private run. It excludes
+startup before the commands, requires one matching process per run and matches
+each message in an unambiguous ±50 ms window. All 160 lines per run matched.
+Maximum absolute offsets were 21.49 and 22.09 ms. Command timestamps are
+recorded **after** the calls. These offsets do not measure delivery latency.
+A changed message, missing expected line or overlapping windows invalidate
+this comparison. The artificial backend bypasses parts of the real path.
+Do not use presence or absence of these messages to diagnose a missed volume
+callback on a physical Watch.
