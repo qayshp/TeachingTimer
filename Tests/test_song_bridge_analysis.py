@@ -85,6 +85,23 @@ class SongBridgeAnalysis(unittest.TestCase):
         self.assertEqual(result["silentEstimates"], 0)
         self.assertEqual(self.gate().returncode, 1)
 
+    def test_late_reply_never_counts_as_delivery(self):
+        watch, phone = trial()
+        watch[-1:] = [
+            event("timeout", 2.8, sequence=2),
+            event("retired", 4, sequence=2, source="silent", peerPhase="background",
+                  status="playing", roundTrip=2),
+        ]
+        self.write(watch, phone)
+        result = analysis.analyze(self.watch, self.phone)
+        self.assertEqual(result["retiredCallbackLatency"]["medianMs"], 2000)
+        self.assertEqual(result["retiredReplyPhases"], {"background": 1})
+        self.assertEqual(result["matchingRepliesByPhase"], {"active": 1})
+        self.assertEqual(result["estimatePhases"], {})
+        self.assertEqual(result["timeouts"], 1)
+        self.assertEqual(result["unresolvedRequests"], 0)
+        self.assertEqual(self.gate().returncode, 1)
+
     def test_preview_is_distinct(self):
         self.write([
             event("previewStart"),

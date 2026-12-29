@@ -19,6 +19,16 @@ final class Face {
         let (status, timing) = previewClock.read(at: now)
         let sample = Sample(request: request, stage: .active, source: .silent,
                             sampledAt: now, status: status, timing: timing)
+        if request.sequence == 4, ProcessInfo.processInfo.arguments.contains("--preview-delay") {
+            bridge.record(Event(kind: "previewDelay", sequence: request.sequence))
+            Task {
+                try? await Task.sleep(for: .seconds(2))
+                model.receive(sample, for: request, at: bridge.clock.now)
+                bridge.record(Event(kind: "previewRetired", sequence: request.sequence,
+                                    reason: model.reason, roundTrip: bridge.clock.now - now))
+            }
+            return
+        }
         model.receive(sample, for: request, at: now)
         let estimate = model.estimate(at: now)
         bridge.record(Event(kind: "previewTick", sequence: request.sequence, source: .silent,
@@ -39,12 +49,11 @@ final class Face {
     }
 
     func request(on bridge: Bridge, session: WCSession) {
-        let now = bridge.clock.now
-        if let pending = model.pending, now - pending.sent >= SongClock.replyLimit {
-            bridge.record(Event(kind: "timeout", sequence: pending.request.sequence))
+        guard let request = model.begin(at: bridge.clock.now) else { return }
+        guard let data = try? JSONEncoder().encode(request) else {
+            model.receive(nil, for: request, at: bridge.clock.now)
+            return
         }
-        guard let request = model.begin(at: now),
-              let data = try? JSONEncoder().encode(request) else { return }
         bridge.record(Event(kind: "send", sequence: request.sequence))
         session.sendMessageData(data, replyHandler: { data in
             let sample = data.count <= 1024 ? try? JSONDecoder().decode(Sample.self, from: data) : nil
@@ -59,16 +68,41 @@ final class Face {
         })
     }
 
+    /// An independent deadline can hide the estimate between one-second display ticks.
+    func waitForExpiry(on bridge: Bridge) async {
+        guard let deadline = model.deadline else { return }
+        do {
+            try await Task.sleep(for: .seconds(max(0, deadline - bridge.clock.now)),
+                                 tolerance: .milliseconds(5))
+        } catch { return }
+        guard !Task.isCancelled, model.deadline == deadline else { return }
+        expire(on: bridge)
+    }
+
+    private func expire(on bridge: Bridge) {
+        let pending = model.pending
+        model.expire(at: bridge.clock.now)
+        if let pending, model.pending == nil {
+            bridge.record(Event(kind: Self.preview ? "previewTimeout" : "timeout",
+                                sequence: pending.request.sequence, roundTrip: bridge.clock.now - pending.sent))
+        }
+    }
+
     private func finish(_ request: Request, sample: Sample?, on bridge: Bridge, error: Int? = nil) {
         bridge.refresh()
-        guard let pending = model.pending, pending.request == request, bridge.connected,
-              bridge.stage == .active else {
-            bridge.record(Event(kind: "retired", sequence: request.sequence, code: error))
+        expire(on: bridge)
+        guard let pending = model.outstanding, pending.request == request else { return }
+        let now = bridge.clock.now
+        guard model.pending != nil, bridge.connected, bridge.stage == .active else {
+            let reply = sample?.request == request ? sample : nil
+            model.receive(nil, for: request, at: now)
+            bridge.record(Event(kind: "retired", sequence: request.sequence, source: reply?.source,
+                                status: reply?.status, roundTrip: now - pending.sent,
+                                code: error, peerPhase: reply?.stage))
             return
         }
-        let now = bridge.clock.now
+        model.receive(sample, for: request, at: now)
         if error != nil { reset() }
-        else { model.receive(sample, for: request, at: now) }
         let estimate = model.estimate(at: now)
         let silent = estimate?.source == .silent
         bridge.record(Event(kind: error == nil ? "reply" : "failure", sequence: request.sequence,
@@ -132,6 +166,7 @@ struct WatchScreen: View {
             .minimumScaleFactor(0.65)
             .padding(.horizontal, 6)
         }
+        .task(id: face.model.deadline) { await face.waitForExpiry(on: bridge) }
         .task(id: "\(bridge.stage.rawValue)-\(cycle)") { await face.run(on: bridge) }
     }
 }

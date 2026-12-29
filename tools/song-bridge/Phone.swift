@@ -30,26 +30,25 @@ struct Volume {
 
 @MainActor @Observable
 final class Phone {
-    var fixture = Fixture(start: 0)
+    var clock = PhoneSource()
     var observeVolume = ProcessInfo.processInfo.arguments.contains("--observe-volume")
     var volume: Volume?
     private(set) var answers = 0
-    private(set) var source = Source.silent
+    var source: Source { clock.selected }
     private(set) var requesting = false
     private var queueChanged = false
     @ObservationIgnored private var changes: AnyCancellable?
 
     func useFixture(on bridge: Bridge) {
         changes = nil
-        source = .silent
-        fixture.set(.playing, at: bridge.clock.now, position: 0)
+        clock.restart(at: bridge.clock.now)
         bridge.record(Event(kind: "source", source: source))
     }
 
     func optIn(on bridge: Bridge) async {
         guard !requesting, bridge.stage == .active else { return }
         requesting = true
-        source = .music
+        clock.optIn()
         defer { requesting = false }
         let permission = await MusicAuthorization.request()
         guard permission == .authorized else {
@@ -88,7 +87,7 @@ final class Phone {
 
     func read(_ request: Request, on bridge: Bridge) -> Sample {
         let now = bridge.clock.now
-        let (status, timing) = source == .music ? readMusic() : fixture.read(at: now)
+        let (status, timing) = clock.read(at: now, music: readMusic)
         answers += 1
         return Sample(request: request, stage: bridge.stage, source: source,
                       sampledAt: now, status: status, timing: timing)
@@ -132,20 +131,20 @@ struct PhoneScreen: View {
                     Button("New 45 s test") { phone.useFixture(on: bridge) }
                     if phone.source == .silent {
                         TimelineView(.periodic(from: .now, by: 1)) { _ in
-                            let remaining = phone.fixture.duration - phone.fixture.position(at: bridge.clock.now)
-                            LabeledContent(phone.fixture.mode.rawValue.capitalized,
+                            let remaining = phone.clock.fixture.duration - phone.clock.fixture.position(at: bridge.clock.now)
+                            LabeledContent(phone.clock.fixture.mode.rawValue.capitalized,
                                            value: "\(Int(ceil(remaining))) s left")
                                 .monospacedDigit()
                         }
                         Button("Seek to final 12 s") {
-                            phone.fixture.set(.playing, at: bridge.clock.now, position: 33)
+                            phone.clock.fixture.set(.playing, at: bridge.clock.now, position: 33)
                         }
-                        Button(phone.fixture.mode == .playing ? "Pause" : "Resume") {
-                            phone.fixture.set(phone.fixture.mode == .playing ? .paused : .playing,
+                        Button(phone.clock.fixture.mode == .playing ? "Pause" : "Resume") {
+                            phone.clock.fixture.set(phone.clock.fixture.mode == .playing ? .paused : .playing,
                                               at: bridge.clock.now)
                         }
                         Button("Simulate unknown player") {
-                            phone.fixture.set(.unknown, at: bridge.clock.now)
+                            phone.clock.fixture.set(.unknown, at: bridge.clock.now)
                         }
                     }
                 }

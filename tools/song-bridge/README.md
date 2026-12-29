@@ -25,8 +25,12 @@ error. These are experimental thresholds. A small seek within that tolerance
 can escape detection. A player or queue change that produces the same timing
 without a change signal is indistinguishable.
 
-Reject a round trip of 800 ms or longer. Age is bounded from the Watch's send
-time, including transit. Hide at 1.8 s, on a failed request, at a discontinuity,
+Reject a round trip of 800 ms or longer. The Watch schedules a separate
+deadline so stale estimates clear between one-second view updates. Scheduler
+and rendering delays can still affect the pixels. A timed-out native send
+retains its slot until its reply or error callback, preventing a backlog.
+The old callback cannot restore an estimate. If there is no callback the
+run stays blank. Age is bounded from the Watch's send time, including transit. Hide at 1.8 s, on a failed request, at a discontinuity,
 when inactive or offline, or as soon as the song could have ended. Estimate
 seconds using the midpoint of the round trip, rounded up. Highlight the final
 ten seconds only once even the latest possible read implies ten or fewer.
@@ -64,7 +68,12 @@ only on an activated, reachable session. Installation status is logged separatel
 A background iOS reply can be measured from its recorded phase. This cannot
 prove the phone is locked. Test lock separately against a supervised physical
 reference, including elapsed time after locking and before the next request.
-A fresh launch loses all opt-ins and begins a distinct silent test.
+If the system launches the phone app in the background after process death,
+the app activates its session at startup, then answers with source unavailable
+and status unknown until first foreground. That first foreground begins a
+distinct silent test. No Music opt-in survives process death. These source
+transitions are covered by isolated tests. A background reply from a running
+process does not establish wake-up after termination.
 
 ## Optional phone observations
 
@@ -74,8 +83,11 @@ A fresh launch loses all opt-ins and begins a distinct silent test.
   Nothing starts, seeks, pauses or changes playback. The probe reads normal-speed
   untrimmed songs only, invalidates on queue notifications and sends no item
   identifiers or content. A denied request hides estimates. Permission persists
-  at OS level. The in-app opt-in clears on a new silent test or process restart.
-  Simulator hides the permission button. Another app's playback, a stale
+  at OS level. The in-app opt-in remains in memory through background transitions
+  and clears on a new silent test or process restart. Each authorized sample
+  checks the current permission again. If the OS grants execution and delivers a
+  background request the same read path runs. Music availability while locked
+  is unverified. Simulator hides the permission button. Another app's playback, a stale
   system player or missed queue notifications can make an estimate unreliable.
   No Amazon Music or global active-player detection is implied.
 - Enable **Observe phone volume** or explicitly launch the phone probe with
@@ -116,6 +128,11 @@ The simulated value of 0.6 says nothing about actual speaker level.
 The phone's Watch Connectivity daemon also logged failure to enumerate paired
 apps (appconduitd connection error 4099). Causality is unproven.
 
+After adding the independent expiry deadline and cold-start guard, the same
+pair recorded 29 failures (7018), zero estimates and zero volume events with
+the default options. Send times fell in 15 active, two inactive and 12
+background phone intervals. Both simulators were returned to shutdown.
+
 This run establishes a failure path. It cannot establish working Watch delivery,
 player accuracy, physical route behavior, a locked-phone response or battery
 cost. No music, permission request or physical test was involved in this run.
@@ -155,6 +172,9 @@ The [analyzer](analyze.py) uses one launch per side. Keep matching captures
 together because sequence numbers start over on relaunch. It reports Watch
 request outcomes, phone answers, matched phase/status/source by sequence,
 reply round-trip and age distributions, and passive volume counts by route.
+Retired callback latency is separate from accepted reply latency. A late
+answer can remain unmatched. The estimate counts describe readings at reply
+time, independent of subsequent rendering.
 A reachable flag, an error's response time and an actual reply are different
 measures. A timing estimate in a log is a model result. Check corresponding
 screenshots separately. Use only `--watch` for a Watch-only summary.
@@ -190,7 +210,17 @@ no estimate. The 16-second local fixture recorded 15 confirmed estimates,
 ten highlighted. It cannot verify delivery from a phone. When finished,
 terminate only the probe apps and shut down only simulators you booted.
 
-Next, compare a supervised, signed pair on the same silent stopwatch. A useful
+For a second preview append `--preview-delay` to `--preview-silent`. The
+fourth request is held for two seconds. Capture near 4.5, 5.7 and 7.6 s,
+checking visible clock times in case Simulator screenshot commands lag.
+On December 29 the first set of screenshots missed the gap. A second run
+showed **Timeout** with no seconds, **Waiting** with no seconds, then amber
+~0:08, then **Ended**. The deadline fired after 801 ms and the late callback
+at 2.051 s could not restore the estimate. The sixth request supplied the
+second fresh reading. This controlled delay does not use Watch Connectivity.
+
+Next, compare the updated deadline and cold-start behavior on a supervised,
+signed pair with the same silent stopwatch. A useful
 run has timely replies while active and backgrounded, a visible final-ten cue,
 and prompt clearing on pause, seek, track replacement, missing input and link
 loss. Repeat after actual phone lock. Measure battery impact separately before

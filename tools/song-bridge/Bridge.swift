@@ -97,7 +97,8 @@ final class Bridge: NSObject, WCSessionDelegate {
         #if os(watchOS)
         if stage != .active { face.reset() }
         #else
-        if stage != .active { phone.volume = nil }
+        if stage == .active { phone.clock.foreground(at: clock.now) }
+        else { phone.volume = nil }
         #endif
         refresh()
     }

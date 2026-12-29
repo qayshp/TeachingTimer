@@ -17,7 +17,7 @@ enum Stage: String, Codable {
 }
 
 enum Source: String, Codable {
-    case silent, music
+    case unavailable, silent, music
 }
 
 enum Status: String, Codable {
@@ -75,38 +75,56 @@ struct SongClock {
     static let ageLimit = 1.8
     private var sequence = 0
     private var last: Reading?
-    private(set) var pending: (request: Request, sent: Double)?
+    // A UI deadline retires the reading. The native send itself cannot be cancelled.
+    // Keep its slot until the delegate returns, even on link loss or scene exit.
+    private(set) var outstanding: (request: Request, sent: Double)?
+    private var accepting = false
+    var pending: (request: Request, sent: Double)? { accepting ? outstanding : nil }
+
+    var deadline: Double? {
+        let reply = pending.map { $0.sent + Self.replyLimit }
+        guard let last else { return reply }
+        let end = last.sent + (last.timing.duration - last.timing.position)
+        return min(reply ?? .infinity, last.sent + Self.ageLimit, end)
+    }
+
     private(set) var reason = Reason.offline
 
     mutating func clear(_ reason: Reason) {
-        pending = nil
+        accepting = false
         last = nil
         self.reason = reason
     }
 
     mutating func expire(at now: Double) {
-        if let pending, now - pending.sent >= Self.replyLimit || now < pending.sent {
+        if let pending, now >= pending.sent + Self.replyLimit || now < pending.sent {
             clear(.timeout)
-        } else if let last, now - last.sent >= Self.ageLimit || now < last.received {
-            self.last = nil
-            reason = .timeout
+        } else if let last {
+            let end = last.sent + (last.timing.duration - last.timing.position)
+            if now >= end || now >= last.sent + Self.ageLimit || now < last.received {
+                self.last = nil
+                reason = now >= end ? .ended : .timeout
+            }
         }
     }
 
     mutating func begin(at now: Double) -> Request? {
         expire(at: now)
-        guard pending == nil, now.isFinite, now >= 0 else { return nil }
+        guard outstanding == nil, now.isFinite, now >= 0 else { return nil }
         sequence += 1
         let request = Request(version: 1, sequence: sequence)
-        pending = (request, now)
+        outstanding = (request, now)
+        accepting = true
         return request
     }
 
     /// Ignore retired callbacks. A malformed reply to the current request invalidates the display.
     mutating func receive(_ sample: Sample?, for request: Request, at now: Double) {
-        guard let pending, request == pending.request else { return }
-        self.pending = nil
-        guard now.isFinite, now >= pending.sent, now - pending.sent < Self.replyLimit else {
+        guard let pending = outstanding, request == pending.request else { return }
+        outstanding = nil
+        guard accepting else { return }
+        accepting = false
+        guard now.isFinite, now >= pending.sent, now < pending.sent + Self.replyLimit else {
             clear(.timeout)
             return
         }
@@ -122,14 +140,15 @@ struct SongClock {
         case .ended: clear(.ended)
         case .changed: clear(.changed)
         case .playing:
-            guard let timing = sample.timing, timing.valid else {
+            guard sample.source != .unavailable, let timing = sample.timing, timing.valid else {
                 clear(.invalid)
                 return
             }
             let reading = Reading(source: sample.source, timing: timing, sampledAt: sample.sampledAt,
                                   sent: pending.sent, received: now)
             defer { last = reading }
-            guard let last, now - last.sent < Self.ageLimit else {
+            guard let last, now < last.sent + Self.ageLimit,
+                  now < last.sent + (last.timing.duration - last.timing.position) else {
                 reason = .waiting
                 return
             }
@@ -150,8 +169,7 @@ struct SongClock {
 
     func estimate(at now: Double) -> Estimate? {
         guard reason == .steady, let last, now >= last.received,
-              now - last.sent < Self.ageLimit else { return nil }
-        if let pending, now - pending.sent >= Self.replyLimit { return nil }
+              let deadline, now < deadline else { return nil }
         let remaining = last.timing.duration - last.timing.position
         let minimum = remaining - (now - last.sent)
         let maximum = remaining - (now - last.received)
@@ -197,5 +215,34 @@ struct Fixture {
         let position = position(at: now)
         guard position < duration else { return (.ended, nil) }
         return (.playing, Timing(duration: duration, position: position, rate: 1))
+    }
+}
+
+/// Per-process choice. A background wake after process death has no prior consent or stopwatch.
+struct PhoneSource {
+    private(set) var selected = Source.unavailable
+    var fixture = Fixture(start: 0)
+
+    mutating func foreground(at now: Double) {
+        guard selected == .unavailable else { return }
+        selected = .silent
+        fixture = Fixture(start: now)
+    }
+
+    mutating func restart(at now: Double) {
+        selected = .silent
+        fixture.set(.playing, at: now, position: 0)
+    }
+
+    mutating func optIn() {
+        selected = .music
+    }
+
+    mutating func read(at now: Double, music: () -> (Status, Timing?)) -> (Status, Timing?) {
+        switch selected {
+        case .unavailable: return (.unknown, nil)
+        case .silent: return fixture.read(at: now)
+        case .music: return music()
+        }
     }
 }

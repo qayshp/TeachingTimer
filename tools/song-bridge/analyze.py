@@ -14,11 +14,11 @@ import sys
 COMMON = {"starting", "scene", "link", "activation", "reachability", "peer", "unsupported"}
 WATCH = COMMON | {"send", "reply", "failure", "retired", "timeout", "stop"}
 PHONE = COMMON | {"inactive", "answer", "source", "volume", "volumeUnavailable"}
-PREVIEW = {"previewStart", "previewTick", "scene", "stop"}
+PREVIEW = {"previewStart", "previewTick", "previewDelay", "previewTimeout", "previewRetired", "scene", "stop"}
 PHASES = {"active", "inactive", "background"}
 ENUMS = {
     "phase": PHASES, "peerPhase": PHASES,
-    "source": {"silent", "music"},
+    "source": {"unavailable", "silent", "music"},
     "status": {"playing", "paused", "changed", "unknown", "denied", "ended"},
     "reason": {"waiting", "offline", "timeout", "invalid", "changed", "paused", "denied",
                "unknown", "ended", "steady"},
@@ -120,17 +120,23 @@ def analyze(watch_path, phone_path=None, simulator_clock=False):
         "outcomes": Counter(row["reason"] for row in watch if "reason" in row),
     }
     if local:
+        result["previewDeadlines"] = summary(
+            row["roundTrip"] for row in watch if row["kind"] == "previewTimeout")
         result["endedWithoutEstimate"] = any(
             row.get("reason") == "ended" and "seconds" not in row for row in watch)
         return result
 
-    sent, finished, replies = {}, set(), {}
+    sent, finished, replies, retired = {}, set(), {}, {}
     failures = Counter()
     for row in watch:
         kind = row["kind"]
         if kind == "send":
             require(row["sequence"] not in sent)
             sent[row["sequence"]] = row
+        elif kind == "retired":
+            token = row["sequence"]
+            require(token in sent and token not in retired and token not in replies)
+            retired[token] = row
         elif kind in {"failure", "reply", "timeout"}:
             token = row["sequence"]
             require(token in sent and token not in finished)
@@ -143,11 +149,14 @@ def analyze(watch_path, phone_path=None, simulator_clock=False):
 
     result.update({
         "watch": session(watch), "sends": len(sent), "failureCodes": failures,
-        "unresolvedRequests": len(sent) - len(finished),
-        "retiredCallbacks": sum(row["kind"] == "retired" for row in watch),
+        "unresolvedRequests": len(sent.keys() - finished - retired.keys()),
+        "retiredCallbacks": len(retired),
+        "retiredCallbackLatency": summary(row["roundTrip"] for row in retired.values() if "roundTrip" in row),
+        "retiredReplyPhases": Counter(row["peerPhase"] for row in retired.values() if "peerPhase" in row),
         "timeouts": sum(row["kind"] == "timeout" for row in watch),
         "decodedReplies": len(replies),
         "replyPhases": Counter(row["peerPhase"] for row in replies.values()),
+        "estimatePhases": Counter(row["peerPhase"] for row in replies.values() if "age" in row),
         "replyRoundTrip": summary(row["roundTrip"] for row in replies.values()),
         "estimateAgeAtReply": summary(row["age"] for row in replies.values() if "age" in row),
     })
