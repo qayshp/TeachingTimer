@@ -3,7 +3,7 @@
 Compare the same uninterrupted local track in standalone Now Playing, a
 SwiftUI app containing only `NowPlayingView()`, then standalone Now Playing
 again. The host has no timer, refresh logic, media code or navigation.
-The separate player publishes one 180-second item at Play and records
+In the baseline the player publishes one 180-second item at Play and records
 `AVAudioPlayer.currentTime` once a second. The build creates zero-filled
 PCM locally. No music, account, phone, project checkout or development
 signing identity is needed.
@@ -83,5 +83,30 @@ To test order effects, repeat the capture command with `--host bare` and
 images, the player journal and the manifest private. Record the Xcode,
 runtime build and model along with the result. The observation applies to
 this Simulator setup and makes no claim about physical devices or cause.
+
+## Optional speed check in about two more minutes
+
+Run each host separately on the same booted Simulator. Keep the screen
+awake. Use new output names if repeating. This time the player changes
+the actual speed from 1× to 1.5× at about +30 s and publishes its new
+position and rate. Playback continues on the same item without a seek.
+
+```sh
+for host in bare system
+do
+    python3 tools/watch-audio-probe/observe.py --simulator "$WATCH" \
+        --host "$host" --arm fast --late-entry --explicit-playback-state \
+        --output "work/speed-$host" --execute || break
+done
+```
+
+Require the same source, timing, cleanup and visual checks in both
+folders. Each run opens the host about 14 seconds after Play. Compare
+the three frames before (+17, +22, +27 s) with the three after (+35,
++46, +58 s). The short first group gives a reference position. Expect
+continuous forward motion and faster travel after the change. In the
+observed failure the embedded arc **shrinks** after the speed change and
+then remains stationary while standalone advances. Report the actual
+direction in each host. A missing arc or interrupted source is inconclusive.
 
 Source is provided under Mozilla Public License 2.0. See `LICENSE`.

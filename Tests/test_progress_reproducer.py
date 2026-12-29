@@ -70,6 +70,18 @@ class ReproducerTests(unittest.TestCase):
         self.assertEqual(plan["targets"], [4, 14, 27, 35, 45, 58, 66, 76, 89])
         self.assertFalse(plan["executeRequested"])
         self.assertEqual(plan["frames"], [])
+        self.assertEqual(source["CFBundleVersion"], "9")
+        for host, bundle in (("system", "com.apple.NanoNowPlaying"), ("bare", bare["CFBundleIdentifier"])):
+            subprocess.run([sys.executable, AUDIO + "observe.py", "--simulator", "PLAN_ONLY",
+                            "--host", host, "--arm", "fast", "--late-entry", "--explicit-playback-state",
+                            "--output", "work/speed-" + host], cwd=root, env={"PATH": ""}, check=True,
+                           capture_output=True)
+            rate = json.loads((root / "work" / ("speed-" + host) / "manifest.json").read_bytes())
+            self.assertEqual(rate["hostBundle"], bundle)
+            self.assertEqual(rate["targets"], [17, 22, 27, 35, 46, 58])
+            self.assertEqual(rate["sourceFlags"], ["--autoplay", "--progress-arm", "fast",
+                                                  "--playback-limit-seconds", "65", "--explicit-playback-state"])
+            self.assertFalse(rate["executeRequested"])
 
     def test_reject_unreviewed_guide_and_missing_history_before_writing(self):
         with patch.object(pack, "GUIDE_SHA256", "other"), self.assertRaisesRegex(ValueError, "guide"):

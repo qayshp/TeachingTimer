@@ -9,9 +9,9 @@ import subprocess
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
-PLAYER = "4258ab03160a32b9b574dbf558d80e91fb3f6901"
+PLAYER = "ea9ccd71b8fd42e44068f903b8f18d7e2543d6c5"
 HOST = "56229de9131ad47004f40571d2a925142edd92b0"
-GUIDE_SHA256 = "325137f9f74f9c2379ebeb9f4afdba38d09ea434e4a09e2c0a6b780101ec9f36"
+GUIDE_SHA256 = "a05de94116efc01ccb7087fd21a187f7c0fbb40fd1c8c2e9bc659f719941ec5b"
 SOURCES = {
     "LICENSE": PLAYER,
     "tools/watch-audio-probe/Info.plist": PLAYER,
