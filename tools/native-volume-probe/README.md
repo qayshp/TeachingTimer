@@ -173,6 +173,8 @@ in an isolated host and repeat the archived native callback experiment.
 They separately test missing app focus requests and a stale native display.
 The [callback comparison](SELECTION.md#which-callbacks-synchronized-the-stale-values)
 isolates all 16 notification subsets against a fake source.
+The [background-return comparison](RETURN_TIMING.md) checks the physical
+probe's focus timing against retained Session Clock journals.
 
 ## October 26, 2026 smoke test
 

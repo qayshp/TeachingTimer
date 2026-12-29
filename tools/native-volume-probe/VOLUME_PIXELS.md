@@ -83,8 +83,8 @@ device, OS, color or capture change.
 
 ## Offline recheck on December 29, 2026
 
-No new devices or simulators were used. The private originals yielded the
-following results. Times are Pacific. Duplicated December 18 review copies
+Scoring used private originals offline, including five new compact frames
+from the [physical probe](RETURN_TIMING.md#physical-probe-on-december-29). Times are Pacific. Duplicated December 18 review copies
 matched the three incoming files byte for byte.
 
 | Existing capture | Result |
