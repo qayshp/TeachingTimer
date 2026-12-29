@@ -104,6 +104,7 @@ overrides, exact-source handoff and preview commands.
 | [Dial comparison](../tools/song-bridge/DIAL_COMPARISON.md) | Off, on-demand and continuous Apple Music timing on the teaching dial. |
 | [Song Bridge](../tools/song-bridge/README.md) | Independent Watch and iPhone timing experiments and passive foreground volume readings. |
 | [Watch audio fixture](../tools/watch-audio-probe/README.md) | Bounded silent Watch-local playback with an independent elapsed-time journal. |
+| [Volume Focus](../tools/volume-focus-reproducer/README.md) | Rebuild the eight reviewed sources for Apple’s companion-volume investigation. |
 | [Native volume probe](../tools/native-volume-probe/README.md) | Isolated companion-volume experiment. |
 | [Count label comparison](COUNT_LABEL_COMPARISON.md) | Matched 40 mm and 49 mm captures, accessible control labels and tap results. |
 | [Now Playing progress probe](../tools/now-playing-progress-probe/README.md) | Bare WatchKit view and [matched hardware comparison](MEDIA_PROGRESS_INCIDENT_2026-11-19.md). |

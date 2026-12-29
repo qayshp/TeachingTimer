@@ -49,14 +49,32 @@ class DialComparison(unittest.TestCase):
         self.assertEqual(continuous, dict(mode="continuous", durationSeconds=21, requests=5,
                          steadyReplies=2, otherReplies=1, errors=1, timeouts=1, retired=1, expired=1,
                          awaitingCallback=False, idleAtSeconds=None, firstSteadySeconds=1.1,
-                         longestGapSeconds=17.8))
+                         longestGapSeconds=17.8, longestPollingGapSeconds=17.8))
         self.assertEqual((demand["idleAtSeconds"], demand["longestGapSeconds"]), (15, 18.8))
         self.assertIsNone(off["firstSteadySeconds"])
         self.assertEqual(off["longestGapSeconds"], 20)
+        self.assertIsNone(off["longestPollingGapSeconds"])
+        self.assertEqual(demand["longestPollingGapSeconds"], 13.8)
         modes = result["byMode"]
         self.assertEqual(modes["continuous"]["requestsPerMinute"], 15)
         self.assertEqual(modes["onDemand"]["requestsSavedPerTrialVsContinuous"], 3)
         self.assertEqual(modes["off"]["requestsSavedPerTrialVsContinuous"], 5)
+
+    def test_polling_gap_exposes_a_stall_hidden_by_planned_silence(self):
+        # Synthetic offsets based on the December 29 reverse-order run.
+        rows = trial(1, "onDemand", 0,
+                     ("send", 0, 1), ("reply", .074, 1, "waiting"),
+                     ("send", 1.017, 2), ("reply", 1.129, 2, "steady"),
+                     ("send", 2.045, 3), ("reply", 2.670, 3, "steady"),
+                     ("send", 3.079, 4), ("expired", 3.876), ("timeout", 3.881, 4),
+                     ("retired", 8.733, 4), ("send", 8.734, 5), ("reply", 9.428, 5, "waiting"),
+                     ("send", 9.739, 6), ("reply", 9.976, 6, "steady"),
+                     ("idle", 15.005), ("stop", 31.4))
+        measured = compare_dial.report([self.write(rows)], 30)["trials"][0]
+        self.assertEqual(measured["longestGapSeconds"], 20.024)
+        self.assertEqual(measured["longestPollingGapSeconds"], 7.306)
+        self.assertEqual(measured["timeouts"], 1)
+        self.assertEqual(measured["expired"], 1)
 
     def test_retirement_belongs_to_original_trial_and_cannot_extend_short_capture(self):
         rows = trial(1, "continuous", 0, ("send", 1, 5), ("stop", 3), ("retired", 24, 5))

@@ -13,6 +13,18 @@ and [CodeQL](https://github.com/qayshp/TeachingTimer/actions/runs/51917053369)
 passed. Use the [resume checks](docs/README.md#resume-work) to find newer
 changes. Dates below are Pacific time.
 
+## Media research verification
+
+December 29, 2026. At `184fda4` local Xcode 27.3 verification passed
+on both watchOS 27.3 Simulator sizes and all three unsigned archive
+configurations. [Hosted Watch verification](https://github.com/qayshp/TeachingTimer/actions/runs/52612254673)
+could not acquire a Mac on either attempt. The
+[release workflow](https://github.com/qayshp/TeachingTimer/actions/runs/52612254502)
+skipped publication. The [progress](tools/progress-reproducer/README.md)
+and [volume](tools/volume-focus-reproducer/README.md) samples are reproducible
+separately. The [dial comparison](tools/song-bridge/DIAL_COMPARISON.md)
+records the distinct physical builds, trials and outstanding checks.
+
 ## Optional companion guides
 
 December 25, 2026. The [guide changes](https://github.com/qayshp/TeachingTimer/commit/6bafb4e757791e7af84d7cc592257204563c98bd)
@@ -139,8 +151,11 @@ did not access devices, sign for distribution or upload.
   The earlier blank-page defect is closed separately.
 - **Song countdown experiment.** On December 29 a [separate Watch probe](docs/MEDIA_DIAGNOSTICS_2026-12-29.md#follow-up-experiments)
   at `ed2950f` showed Apple Music seconds with the iPhone locked. Some trials
-  missed critical seconds. Battery cost and reliability after idle remain
-  open. Only Simulator tests have put this cue on the teaching dial.
+  missed critical seconds. A separate [teaching dial prototype](tools/song-bridge/DIAL_COMPARISON.md#physical-comparison-on-december-29-2026)
+  at `c0f0b73` compared continuous and 15-second requests with Music playing.
+  Both modes showed estimates, with a 7.31 s gap between accepted readings
+  in one short trial. Battery cost and reliability after idle remain open.
+  This feature is absent from the released builds.
 - **Runtime** has a distinct [awake relaunch rejection](docs/RUNTIME_RECOVERY.md)
   (#27) after the dimmed-start fix. Apple guidance on mindfulness sessions
   for teaching and renewal (#9) remains a release dependency.

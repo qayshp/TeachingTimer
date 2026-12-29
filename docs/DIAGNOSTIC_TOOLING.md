@@ -21,6 +21,9 @@ earlier open questions. Never infer phone volume from focus or Crown sign.
   [Host isolation](VOLUME_HOST_ISOLATION.md) remains experimental in
   [PR #33](https://github.com/qayshp/TeachingTimer/pull/33).
   Preserve Control A at `f06755f` and Isolated B at `8ef9379`.
+- [Volume Focus](../tools/volume-focus-reproducer/README.md) exports the
+  reviewed native control and refocus sample independently of the teaching
+  app. Follow its supervised test steps only with the owner’s agreement.
 - For [local playback history](WATCH_LOCAL_MEDIA_2026-11-15.md), distinguish
   the [local tone and volume probe](../tools/watch-local-volume-probe/README.md)
   from the [current silent player](../tools/watch-audio-probe/README.md)

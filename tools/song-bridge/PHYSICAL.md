@@ -5,8 +5,9 @@ Development probes from `04747ad` and `ed2950f`, protocol 2. The owner granted M
 access. [Operating instructions](README.md#build-and-operate) and
 [paired analysis](README.md#reproduce-and-analyze) apply. Device Hub was
 sharing both screens. Only timing estimates appeared on the separate Watch
-screen. The [teaching dial](README.md#teaching-face-layout-experiment) has
-only seen synthetic input. No change to the published or installed timer.
+screen in this series. A later [integrated prototype](DIAL_COMPARISON.md)
+tested the teaching dial on hardware. Neither series replaced the teaching
+installation.
 
 ## What the Watch could show
 
@@ -201,7 +202,8 @@ the final pair. A failed file copy is not a failed playback request.
 
 Keep the estimate optional and hide it when evidence expires. Extending
 the timeout could display an old song through a pause, seek or switch.
-The next comparison is a brief on-demand reading after an idle interval,
+The [bright-screen trial](DIAL_COMPARISON.md#physical-comparison-on-december-29-2026)
+compared request counts. Next, test brief on-demand readings after idle,
 with the phone locked and the Watch dimmed between glances. Measure the
 first usable estimate, missing seconds, clock error, wrong-player exposure
 and response to a Crown turn. Compare with continuous polling and the clock

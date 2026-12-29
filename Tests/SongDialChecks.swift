@@ -14,7 +14,33 @@ struct SongDialChecks {
         return SongAnswer(mode: mode, sample: sample)
     }
 
+    // Replay the slow return on December 29. The send times are from the
+    // Watch. Phone sample times and positions are synthetic and independent.
+    static func checkInterruptedGlance() {
+        var dial = SongDial()
+        dial.show(.onDemand, at: 0)
+        func reply(_ sent: Double, _ received: Double) {
+            let request = dial.poll(at: sent)!
+            precondition(!dial.finish(request, answer: answer(request, .onDemand, sent), at: received))
+        }
+        reply(0, 0.074)
+        reply(1.017, 1.129)
+        reply(2.045, 2.670)
+        precondition(dial.estimate(at: 2.67) != nil)
+        let slow = dial.poll(at: 3.079)!
+        precondition(dial.poll(at: 3.876) == nil && dial.estimate(at: 3.876) == nil)
+        precondition(dial.poll(at: 3.881) == nil && dial.nextWake == 15)
+        precondition(dial.poll(at: 8.70) == nil)
+        precondition(!dial.finish(slow, answer: answer(slow, .onDemand, 3.079), at: 8.733))
+        reply(8.734, 9.428)
+        precondition(dial.estimate(at: 9.428) == nil)
+        reply(9.739, 9.976)
+        precondition(dial.estimate(at: 9.976) != nil)
+        precondition(dial.poll(at: 15.005) == nil && dial.nextWake == nil)
+    }
+
     static func main() throws {
+        checkInterruptedGlance()
         precondition(SongMode.received([:]) == .off)
         precondition(SongMode.received([SongMode.contextKey: "unreviewed"]) == .off)
         precondition(SongMode.received([SongMode.contextKey: true]) == .off)

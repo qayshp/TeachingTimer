@@ -104,7 +104,13 @@ def summarize(rows, seconds):
             steady.append(elapsed)
         elif row["event"] == "idle":
             idle_at = elapsed
-    edges = [0, *steady, seconds]
+    # A 30-second on-demand window includes 15 seconds of deliberate
+    # silence. Do not let that mask an interruption during active polling.
+    def longest_gap(end):
+        edges = [0, *steady, end]
+        return round(max(b - a for a, b in zip(edges, edges[1:])), 9)
+
+    polling_end = seconds if idle_at is None else idle_at
     result.update({
         "requests": counts["send"], "steadyReplies": len(steady),
         "otherReplies": counts["reply"] - len(steady),
@@ -112,7 +118,8 @@ def summarize(rows, seconds):
         "awaitingCallback": counts["send"] > counts["reply"] + counts["error"] + counts["retired"],
         "retired": counts["retired"], "expired": counts["expired"], "idleAtSeconds": idle_at,
         "firstSteadySeconds": steady[0] if steady else None,
-        "longestGapSeconds": round(max(b - a for a, b in zip(edges, edges[1:])), 9),
+        "longestGapSeconds": longest_gap(seconds),
+        "longestPollingGapSeconds": None if result["mode"] == "off" else longest_gap(polling_end),
     })
     return result
 
