@@ -161,6 +161,10 @@ selection to focus call return. This interval excludes physical input and
 phone response. Both simulator and unsigned device builds compiled. No
 physical trial, paired playback, signing account or distribution was involved.
 
+[Follow-up comparisons](SELECTION.md) use the unchanged production adapter
+in an isolated host and repeat the archived native callback experiment.
+They separately test missing app focus requests and a stale native display.
+
 ## October 26, 2026 smoke test
 
 The original retained and replace-on-refresh variants rendered on watchOS
