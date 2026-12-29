@@ -3,16 +3,17 @@
 Session Clock is the current name in source and the proposed 1.0 listing.
 The project remains TeachingTimer. Builds 67 and 88 use Teaching Timer branding.
 
-Distribution checked December 25, 2026. Physical evidence updated December 19.
-The latest verified app change on `main` is
-[`9312bbc`](https://github.com/qayshp/TeachingTimer/commit/9312bbc891ac0366282fa59f1d31ecda0a4b925c)
-([#56](https://github.com/qayshp/TeachingTimer/pull/56)).
-[Watch checks](https://github.com/qayshp/TeachingTimer/actions/runs/51550437881)
-and [CodeQL](https://github.com/qayshp/TeachingTimer/actions/runs/51550437909)
+App Store draft checked December 25, 2026. Maintainer release verified December 26.
+Device inventory and [media experiments](docs/MEDIA_DIAGNOSTICS_2026-12-29.md#follow-up-experiments)
+updated December 29. The latest verified app change on `main` is
+[`fcaf34b`](https://github.com/qayshp/TeachingTimer/commit/fcaf34bd0439bd60e7bc65dd830f1119018343db)
+([#57](https://github.com/qayshp/TeachingTimer/pull/57)).
+[Watch checks](https://github.com/qayshp/TeachingTimer/actions/runs/51917053344)
+and [CodeQL](https://github.com/qayshp/TeachingTimer/actions/runs/51917053369)
 passed. Use the [resume checks](docs/README.md#resume-work) to find newer
 changes. Dates below are Pacific time.
 
-## Optional companion preview
+## Optional companion guides
 
 December 25, 2026. The [guide changes](https://github.com/qayshp/TeachingTimer/commit/6bafb4e757791e7af84d7cc592257204563c98bd)
 postdate build 99. No Watch logic changed. At `41acd0c` the local
@@ -55,10 +56,11 @@ See [#53](https://github.com/qayshp/TeachingTimer/issues/53) before reopening.
 
 | Scope | Last verified evidence | Still unknown or pending |
 | --- | --- | --- |
-| Private Maintainer TestFlight | **Session Clock 1.0 (261225.1831.99)**, [`6d1333e`](https://github.com/qayshp/TeachingTimer/commit/6d1333e93e39626120b6379aeadea4c066e3f5e0). [Production candidate run](https://github.com/qayshp/TeachingTimer/actions/runs/51884422941) passed. Apple reported valid processing, App Store eligibility and active internal testing. Only the Maintainer pilot was assigned. | Verify the actual build on both devices and complete [physical acceptance](docs/PUBLISHING_READINESS.md#physical-acceptance-for-the-10-candidate). No review submission. |
+| Private Maintainer TestFlight | **Session Clock 1.0 (261225.2342.101)**, `fcaf34b`. The [internal release](https://github.com/qayshp/TeachingTimer/actions/runs/51917053347) passed with the optional companion guides. | Verify the actual installed build before citing new teaching evidence. The experimental media probes are separate apps. |
+| App Store candidate in private testing | **Session Clock 1.0 (261225.1831.99)**, [`6d1333e`](https://github.com/qayshp/TeachingTimer/commit/6d1333e93e39626120b6379aeadea4c066e3f5e0). [Production candidate run](https://github.com/qayshp/TeachingTimer/actions/runs/51884422941) passed. Apple reported valid processing, App Store eligibility and active internal testing. Only the Maintainer pilot was assigned. | Verify the actual build on both devices and complete [physical acceptance](docs/PUBLISHING_READINESS.md#physical-acceptance-for-the-10-candidate). No review submission. |
 | Previous internal beta | **1.0 (261224.0057.97)**, [`9312bbc`](https://github.com/qayshp/TeachingTimer/actions/runs/51550438000). Same app inputs as 99, built with beta branding and internal-only eligibility. | No new media fix in 99. Test the production configuration separately. |
 | Earlier local App Store export | **1.0 (261223.2358.90)** signed locally at `3aa1c69`, the same Git tree as `9312bbc`. The draft screenshots use this version in Simulator. | Superseded by 99 before upload. Refresh the visible phone build numbers for the final candidate. |
-| Physical teaching evidence | The [December 18 recovery](docs/APPLE_FEEDBACK.md#december-18-reversed-volume-recovery) confirms Watch build **1.0 (261212.1432.88)**. The timer raised USB-C volume twice while embedded Now Playing reported 100% and produced no observed writes. | Today's installed versions. Verify About on the Watch and the companion separately. [A previous upgrade left different builds](docs/OPTIONAL_COMPANION.md#connection-and-mail-follow-up--november-11). |
+| Physical teaching evidence | The [December 18 recovery](docs/APPLE_FEEDBACK.md#december-18-reversed-volume-recovery) confirms Watch build **1.0 (261212.1432.88)**. The timer raised USB-C volume twice while embedded Now Playing reported 100% and produced no observed writes. | Device inventories on December 29 showed Teaching Timer Beta 88 on both devices. Recheck About on both before the next class. [A previous upgrade left different builds](docs/OPTIONAL_COMPANION.md#connection-and-mail-follow-up--november-11). |
 | Public TestFlight (legacy) | [GitHub prerelease 1.0 (37)](https://github.com/qayshp/TeachingTimer/releases/tag/v1.0-beta.37), `a36f3be`, was still assigned on December 23; see [public beta status](#public-beta-status). The [build 37 guide](docs/TESTER_GUIDE.md) is historical. | External install, update and support remain unverified ([#11](https://github.com/qayshp/TeachingTimer/issues/11)). |
 | App Store draft | **1.0 (261120.0102.67)**, [`f06755f`](https://github.com/qayshp/TeachingTimer/actions/runs/44707358307), remained selected on December 25. The [listing and reviewer notes](docs/DISTRIBUTION_METADATA.md) now describe Session Clock. Manual release, no submission. | Keep the older selection until the candidate passes the [release gates](docs/PUBLISHING_READINESS.md) and the owner authorizes replacement. |
 
@@ -132,6 +134,8 @@ did not access devices, sign for distribution or upload.
   [wake refresh](docs/MEDIA_WAKE_REFRESH.md) can catch up once. Response latency
   still needs measurement. [Rechecking the Watch-local source clock](docs/MEDIA_DIAGNOSTICS_2026-12-29.md#song-progress-evidence)
   found under 44 ms of deviation across 325 playing samples despite the stall.
+  The [Simulator reproduction](docs/MEDIA_DIAGNOSTICS_2026-12-29.md#follow-up-experiments)
+  now includes a working standalone reference and a backward jump when playback speeds up.
   The earlier blank-page defect is closed separately.
 - **Runtime** has a distinct [awake relaunch rejection](docs/RUNTIME_RECOVERY.md)
   (#27) after the dimmed-start fix. Apple guidance on mindfulness sessions
