@@ -76,23 +76,23 @@ final class Face {
                                  tolerance: .milliseconds(5))
         } catch { return }
         guard !Task.isCancelled, model.deadline == deadline else { return }
-        expire(on: bridge)
+        expire(on: bridge, at: bridge.clock.now)
     }
 
-    private func expire(on bridge: Bridge) {
+    private func expire(on bridge: Bridge, at now: Double) {
         let pending = model.pending
-        model.expire(at: bridge.clock.now)
+        model.expire(at: now)
         if let pending, model.pending == nil {
             bridge.record(Event(kind: Self.preview ? "previewTimeout" : "timeout",
-                                sequence: pending.request.sequence, roundTrip: bridge.clock.now - pending.sent))
+                                sequence: pending.request.sequence, roundTrip: now - pending.sent))
         }
     }
 
     private func finish(_ request: Request, sample: Sample?, on bridge: Bridge, error: Int? = nil) {
         bridge.refresh()
-        expire(on: bridge)
-        guard let pending = model.outstanding, pending.request == request else { return }
         let now = bridge.clock.now
+        expire(on: bridge, at: now)
+        guard let pending = model.outstanding, pending.request == request else { return }
         guard model.pending != nil, bridge.connected, bridge.stage == .active else {
             let reply = sample?.request == request ? sample : nil
             model.receive(nil, for: request, at: now)
@@ -101,15 +101,12 @@ final class Face {
                                 code: error, peerPhase: reply?.stage))
             return
         }
-        model.receive(sample, for: request, at: now)
+        // Never attribute a response from another launch to this request.
+        let reply = sample?.request == request ? sample : nil
+        model.receive(reply, for: request, at: now)
         if error != nil { reset() }
-        let estimate = model.estimate(at: now)
-        let silent = estimate?.source == .silent
-        bridge.record(Event(kind: error == nil ? "reply" : "failure", sequence: request.sequence,
-                            source: sample?.source, status: sample?.status, reason: model.reason,
-                            roundTrip: now - pending.sent, age: estimate?.ageBound,
-                            seconds: silent ? estimate?.seconds : nil,
-                            lastTen: silent ? estimate?.lastTen : nil, code: error, peerPhase: sample?.stage))
+        bridge.record(.response(request, sample: reply, reason: model.reason, roundTrip: now - pending.sent,
+                                estimate: model.estimate(at: now), error: error))
     }
 
     func run(on bridge: Bridge) async {

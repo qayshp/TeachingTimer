@@ -10,21 +10,20 @@ struct Volume {
     let level: Float
     let route: String
 
-    /// Coarse port classes only. Never inspect route names or unique IDs.
-    static func currentRoute(_ session: AVAudioSession) -> String {
-        let outputs = session.currentRoute.outputs
-        guard outputs.count == 1, let port = outputs.first else {
-            return outputs.isEmpty ? "unknown" : "multiple"
-        }
+    static func port(_ port: AVAudioSessionPortDescription) -> PhoneRead.Port? {
+        let route: String
         switch port.portType {
-        case .airPlay: return "AirPlay"
-        case .usbAudio: return "USB"
-        case .builtInSpeaker: return "speaker"
-        case .builtInReceiver: return "receiver"
-        case .headphones: return "headphones"
-        case .bluetoothA2DP, .bluetoothHFP, .bluetoothLE: return "Bluetooth"
-        default: return "other"
+        case .airPlay: route = "AirPlay"
+        case .usbAudio: route = "USB"
+        case .builtInSpeaker: route = "speaker"
+        case .builtInReceiver: route = "receiver"
+        case .headphones: route = "headphones"
+        case .bluetoothA2DP: route = "BluetoothA2DP"
+        case .bluetoothHFP: route = "BluetoothHFP"
+        case .bluetoothLE: route = "BluetoothLE"
+        default: return nil
         }
+        return (port.uid, route)
     }
 }
 
@@ -73,15 +72,15 @@ final class Phone {
         bridge.record(Event(kind: "source", source: .music))
     }
 
-    private func songDuration(_ player: SystemMusicPlayer) -> Double? {
+    private func song(_ player: SystemMusicPlayer) -> PhoneRead.Song? {
         guard player.state.playbackStatus == .playing, player.state.playbackRate == 1,
               let entry = player.queue.currentEntry, !entry.isTransient,
               case let .song(song)? = entry.item, let duration = song.duration,
               (entry.startTime ?? 0) == 0, (entry.endTime ?? duration) == duration else { return nil }
-        return duration
+        return (entry.id, duration)
     }
 
-    private func readMusic(in stage: Stage) -> (Status, Timing?) {
+    private func readMusic(in stage: Stage, elapsed: ElapsedClock, sampledAt: inout Double) -> (Status, Timing?) {
         guard access.permits(stage, authorized: MusicAuthorization.currentStatus == .authorized),
               changes != nil else {
             if access == .denied { changes = nil }
@@ -89,25 +88,26 @@ final class Phone {
         }
         guard !signal.consume() else { return (.changed, nil) }
         let player = SystemMusicPlayer.shared
-        guard let duration = songDuration(player) else {
+        guard let result = PhoneRead.music(song: { song(player) }, now: { elapsed.now },
+                                          position: { player.playbackTime }, sampledAt: &sampledAt) else {
             return (player.state.playbackStatus == .paused ? .paused : .unknown, nil)
         }
-        let timing = Timing(duration: duration, position: player.playbackTime,
-                            rate: Double(player.state.playbackRate))
-        guard songDuration(player) == duration, !signal.consume() else { return (.changed, nil) }
+        guard !signal.consume() else { return (.changed, nil) }
         guard access.permits(stage, authorized: MusicAuthorization.currentStatus == .authorized) else {
             changes = nil
             return (.denied, nil)
         }
-        return timing.valid ? (.playing, timing) : (.unknown, nil)
+        return result
     }
 
     func read(_ request: Request, on bridge: Bridge) -> Sample {
-        let now = bridge.clock.now
-        let (status, timing) = clock.read(at: now) { readMusic(in: bridge.stage) }
+        var sampledAt = bridge.clock.now
+        let (status, timing) = clock.read(at: sampledAt) {
+            readMusic(in: bridge.stage, elapsed: bridge.clock, sampledAt: &sampledAt)
+        }
         answers += 1
         return Sample(request: request, stage: bridge.stage, source: source,
-                      sampledAt: now, status: status, timing: timing)
+                      sampledAt: sampledAt, status: status, timing: timing)
     }
 
     func observe(on bridge: Bridge) async {
@@ -116,9 +116,8 @@ final class Phone {
         let session = AVAudioSession.sharedInstance()
         while observeVolume, bridge.stage == .active, !Task.isCancelled {
             let now = bridge.clock.now
-            let route = Volume.currentRoute(session)
-            let level = session.outputVolume
-            if (0...1).contains(level), route == Volume.currentRoute(session) {
+            if let (route, level) = PhoneRead.volume(outputs: { session.currentRoute.outputs },
+                                                     port: Volume.port, level: { session.outputVolume }) {
                 volume = Volume(readAt: now, level: level, route: route)
                 bridge.record(Event(kind: "volume", age: bridge.clock.now - now,
                                     route: route, level: level))

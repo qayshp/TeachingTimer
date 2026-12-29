@@ -12,7 +12,9 @@ python3 -m unittest discover -s Tests -p 'test_song_bridge*.py' -v
 ```
 
 [SongClock](SongClock.swift) uses separate monotonic time origins on the two
-devices. A Watch request carries a version and a sequence number. The iPhone
+devices. Version 2 adds a random UUID for this Watch launch to each numbered
+request. The UUID stays the same across retries in this process and changes
+on relaunch. It contains no device, account or song identity. The iPhone
 answers with the same request, its app phase, source, read time, status and
 optional timing (duration, position, rate). This requires a fresh read after
 each request. A fresh reply alone cannot establish that MusicKit's underlying
@@ -21,9 +23,14 @@ player data is current.
 The Watch requires two advancing readings for the same source and duration
 at normal speed. It checks the phone's elapsed interval against the possible
 interval between reads, allowing 50 ms of timing error and 200 ms of position
-error. These are experimental thresholds. A small seek within that tolerance
-can escape detection. A player or queue change that produces the same timing
-without a change signal is indistinguishable.
+error. These are experimental thresholds. Each read also bounds the song's
+possible end on the Watch clock. Add the reported remaining duration to the
+send time for the earliest end and to the arrival time for the latest.
+Intersect those ranges across advancing readings. An empty intersection hides
+the number and starts a fresh pair, even for a seek within the movement
+tolerance. Allow 1 ns of floating-point error in the silent preview. A small
+seek with overlapping bounds or a queue change with the same timing and no
+change signal can still escape detection.
 
 Reject a round trip of 800 ms or longer. The Watch schedules a separate
 deadline so stale estimates clear between one-second view updates. Scheduler
@@ -32,10 +39,19 @@ retains its slot until its reply or error callback, preventing a backlog.
 The old callback cannot restore an estimate. If there is no callback the
 run stays blank. Age is bounded from the Watch's send time, including transit.
 Hide at 1.8 s, on a failed request, at a discontinuity,
-when inactive or offline, or as soon as the song could have ended. Estimate
-seconds using the midpoint of the round trip, rounded up. Highlight the final
-ten seconds only once even the latest possible read implies ten or fewer.
-[Checks](ClockChecks.swift) exercise these rules locally without player access.
+when inactive or offline, or at the newest reading's own earliest possible
+end. Round up the time to the latest end still consistent with all readings.
+This can overestimate time left by up to a round trip before rounding, assuming
+accurate player data. Highlight the last ten only when that bound reaches ten.
+On continuous playback neither the number nor this upper bound can increase.
+
+The old per-reply midpoint could change amber 10 to mint 11 while a perfect
+24-second stopwatch continued to advance. In the [regression](ClockChecks.swift)
+the first two trips take 0.5 s and sample at arrival. The third samples at
+send and takes 0.75 s. The new estimate stays amber at 10 both before and
+after that reply. The checks vary sampling and arrival times across 49 more
+combinations, inject seeks and stale data, and send synthetic Swift journal
+events through the offline analyzer. No player or device is needed.
 
 ## Build and operate
 
@@ -90,9 +106,12 @@ process does not establish wake-up after termination.
   while locked is unverified. Simulator hides the permission button.
 - Enable **Observe phone volume** or explicitly launch the phone probe with
   `--observe-volume` for foreground-only [outputVolume](https://developer.apple.com/documentation/avfaudio/avaudiosession/outputvolume)
-  readings, sampled approximately once per second. The app reads the port class
-  before and after, drops changing or invalid readings and clears the displayed
-  value when inactive. Age measures time since the local read. The OS may
+  readings, sampled approximately once per second. Require a single recognized
+  output with the same port class and [port UID](https://developer.apple.com/documentation/avfaudio/avaudiosessionportdescription/uid)
+  before and after the read. Compare the UID only in memory within that read.
+  A2DP, HFP and Bluetooth LE count separately. Empty, multiple, unknown or
+  changing outputs produce an unavailable event. The displayed value clears
+  when inactive. Age measures time since the local read. The OS may
   supply older information. No session activation, category change, output
   selection or volume writes. Never treat this reading as an applied output
   level or use it to restore volume.
@@ -100,7 +119,8 @@ process does not establish wake-up after termination.
 Normal launches replace `Library/Caches/SongBridge.jsonl` per process. Collect privately
 before relaunch. Logs stop after 4,096 events or a write failure. Timestamps
 include monotonic elapsed time and local wall time for offline comparison.
-Logs include phase, connectivity, sequence, status, errors, reply latency and
+Watch rows and phone answer rows carry the Watch launch UUID for offline
+matching. Logs include phase, connectivity, sequence, status, errors, reply latency and
 age, synthetic-only estimates, and optional phone-only levels and coarse route
 classes. No song timing from real playback is written to the journal. There is
 no server, deferred transfer, audio background mode or Watch runtime request.
@@ -118,7 +138,11 @@ synthetic fallback.
 Check the current song, [status](https://developer.apple.com/documentation/musickit/musicplayer/state-swift.class/playbackstatus)
 and [rate](https://developer.apple.com/documentation/musickit/musicplayer/state-swift.class/playbackrate)
 on both sides of the [position read](https://developer.apple.com/documentation/musickit/musicplayer/playbacktime).
-Require a stable duration and discard invalidated queue samples. Missing,
+Compare the [queue entry ID](https://developer.apple.com/documentation/musickit/musicplayer/queue/entry/id)
+and duration on each side, then discard both IDs. Neither these IDs nor
+port UIDs enter messages or logs. Timestamp the position at the midpoint of
+two monotonic clock reads immediately around the getter. This bounds the
+local read only. Discard invalidated queue samples. Missing,
 transient, trimmed, indefinite, paused or non-unit-rate inputs cannot produce
 an estimate. Music needs two advancing readings in one active or background
 phase. Inactive readings fail closed.
@@ -219,13 +243,20 @@ python3 tools/song-bridge/analyze.py --watch "$out/watch.jsonl" --phone "$out/ph
     --simulator-clock --require-both-phases
 ```
 
-The [analyzer](analyze.py) uses one launch per side. Keep matching captures
-together because sequence numbers start over on relaunch. It reports Watch
-request outcomes, phone answers, matched phase/status/source by sequence,
+The [analyzer](analyze.py) uses one journal per side. It matches a unique
+phone answer by Watch launch UUID and sequence, then checks phase, source
+and status. Phone answers from other Watch launches count separately. The
+summary omits the UUID. A shared launch establishes which requests to compare.
+Each reply must still match its answer. The report includes Watch request
+outcomes, unsupported sessions, phone answers, matches by phase,
 reply round-trip and age distributions, and passive volume counts by route.
-Retired callback latency is separate from accepted reply latency. A late
-answer can remain unmatched. The estimate counts describe readings at reply
-time, independent of subsequent rendering.
+Every reply must arrive in less than 800 ms, including waiting or Music
+replies. A steady estimate requires two compatible readings, age equal to
+the round trip and only the fields allowed for that source. A timeout can
+be followed by one retired callback. That callback closes the send slot and
+cannot count as a delivered reply. Retired callback latency is separate from
+accepted reply latency. The estimate counts describe readings at reply time,
+independent of subsequent rendering.
 A reachable flag, an error's response time and an actual reply are different
 measures. A timing estimate in a log is a model result. Check corresponding
 screenshots separately. Use only `--watch` for a Watch-only summary.
@@ -237,6 +268,15 @@ Only use `--simulator-clock` with same-host Simulator captures. It attributes
 send attempts using the latest phone scene transition at the Watch's wall
 timestamp. The two independent journals may stop at different times. Avoid
 drawing conclusions from sends after the phone capture ends.
+
+For archived unversioned logs only, append `--allow-legacy`. The report says
+`legacy-unverified` and lists `unverifiedCandidatesByPhase` separately.
+Sequence numbers alone can coincide across launches. These captures cannot
+pass `--require-both-phases`. Earlier probes could reuse a timed-out slot
+before a callback and log steady without an estimate near the end. Such
+callbacks remain retired and missing estimates stay missing. Never combine
+journal versions, even with this option. Use matching version 2 builds for
+the next supervised pair and collect both journals before either relaunches.
 
 ### Local display check
 

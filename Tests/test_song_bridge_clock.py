@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: MPL-2.0
 
+import json
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -21,3 +23,18 @@ class SongClockChecks(unittest.TestCase):
                 "-o", executable,
             ], cwd=PROBE, check=True, timeout=120)
             subprocess.run([executable], check=True, timeout=10)
+            pair = json.loads(subprocess.check_output([executable, "--emit-fixture"], timeout=10))
+            for role, rows in pair.items():
+                for row in rows:
+                    self.assertFalse({"seconds", "lastTen", "timing", "sampledAt", "position",
+                                      "duration", "id", "uid"}.intersection(row))
+                (Path(output) / role).write_text("".join(json.dumps(row) + "\n" for row in rows))
+            summary = subprocess.check_output([
+                sys.executable, PROBE / "analyze.py", "--watch", "watch", "--phone", "phone",
+                "--require-both-phases",
+            ], cwd=output, timeout=10, text=True)
+            self.assertNotIn(pair["watch"][0]["launch"], summary)
+            result = json.loads(summary)
+            self.assertEqual(result["matchingRepliesByPhase"], {"active": 1, "background": 2})
+            self.assertEqual(result["estimatePhases"], {"background": 1})
+            self.assertEqual(result["silentEstimates"], 0)

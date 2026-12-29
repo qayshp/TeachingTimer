@@ -25,7 +25,142 @@ private enum ClockChecks {
         return state
     }
 
+    static func checkEndBounds() {
+        // A perfect player sampled near the end of two trips, then at the start
+        // of a longer one. A fresh per-trip midpoint used to turn amber 10 into mint 11.
+        var state = SongClock()
+        send(&state, 0, 12, delay: 0.5, stamp: 0.5)
+        send(&state, 1, 13, delay: 0.5, stamp: 1.5)
+        let request = state.begin(at: 2)!
+        let earlier = state.estimate(at: 2.5)!
+        assert(earlier.seconds == 10 && earlier.lastTen)
+        let timing = Timing(duration: 24, position: 13.5, rate: 1)
+        let sample = Sample(request: request, stage: .background, source: .silent,
+                            sampledAt: 2, status: .playing, timing: timing)
+        state.receive(sample, for: request, at: 2.75)
+        let later = state.estimate(at: 2.75)!
+        assert(later.seconds == 10 && later.lastTen)
+
+        // Vary read offset and return latency independently. Even moving the
+        // midpoint of an intersected interval can increase the displayed second.
+        for first in 0...6 {
+            for next in 0...6 {
+                var clock = SongClock()
+                var previous = 24
+                var amber = false
+                for i in 0...11 {
+                    let t = Double(i)
+                    let offset = Double(i < 3 ? first : next) / 10
+                    let sampled = t + offset
+                    let delay = i < 3 ? 0.6 : offset
+                    send(&clock, t, 12 + sampled, delay: delay, stamp: 500 + sampled)
+                    if i == 0 { continue }
+                    for at in [t + delay, t + 0.99] {
+                        guard let estimate = clock.estimate(at: at) else {
+                            // The end may already be inside the latest trip.
+                            assert(at >= 12 - delay)
+                            continue
+                        }
+                        assert(estimate.seconds <= previous && (!amber || estimate.lastTen))
+                        assert(!estimate.lastTen || at >= 2)
+                        previous = estimate.seconds
+                        amber = estimate.lastTen
+                    }
+                }
+                assert(clock.estimate(at: 12) == nil)
+            }
+        }
+        // A 150 ms backward seek satisfies the movement tolerance but is
+        // impossible given the two short flights. Blank until a new pair.
+        state = confirmed()
+        send(&state, 2, 13.85)
+        assert(state.reason == .changed && state.estimate(at: 2.1) == nil)
+        send(&state, 3, 14.85)
+        assert(state.estimate(at: 3.1) != nil)
+        state = confirmed()
+        send(&state, 2, 23.95)
+        assert(state.reason == .ended && state.estimate(at: 2.1) == nil)
+    }
+
+    static func checkPhoneReads() {
+        let first: PhoneRead.Song = ("first", 24)
+        var sampledAt = 0.0
+        func read(_ second: PhoneRead.Song?, _ position: Double = 12) -> (Status, Timing?) {
+            var songs: [PhoneRead.Song?] = [first, second]
+            var timestamps = [51.0, 51.25]
+            return PhoneRead.music(song: { songs.removeFirst() }, now: { timestamps.removeFirst() },
+                                   position: {
+                                       assert(timestamps.count == 1 && songs.count == 1)
+                                       return position
+                                   }, sampledAt: &sampledAt)!
+        }
+        assert(read(first).1?.position == 12 && sampledAt == 51.125)
+        assert(read(("second", 24)).0 == .changed)
+        assert(read(("first", 25)).0 == .changed)
+        assert(read(nil).0 == .changed && read(first, .nan).0 == .unknown)
+
+        let usb: PhoneRead.Port = ("one", "USB")
+        let second: PhoneRead.Port = ("two", "USB")
+        func volume(_ start: [PhoneRead.Port?], _ end: [PhoneRead.Port?],
+                    _ value: Float = 0.12) -> String? {
+            var groups = [start, end]
+            return PhoneRead.volume(outputs: { groups.removeFirst() }, port: { $0 }, level: {
+                assert(groups.count == 1)
+                return value
+            })?.route
+        }
+        assert(volume([usb], [usb]) == "USB")
+        assert(volume([usb], [second]) == nil)
+        assert(volume([("one", "BluetoothLE")], [("one", "BluetoothHFP")]) == nil)
+        for invalid: [PhoneRead.Port?] in [[], [nil], [usb, second], [("", "USB")]] {
+            assert(volume(invalid, [usb]) == nil && volume([usb], invalid) == nil)
+            assert(volume(invalid, invalid) == nil)
+        }
+        for value: Float in [-1, 1.1, .nan, .infinity] {
+            assert(volume([usb], [usb], value) == nil)
+        }
+    }
+
+    // Exercise the actual application wire and journal encoders with invented
+    // Music readings. The Python test runs the offline analyzer on the result.
+    static func emitFixture() throws {
+        var state = SongClock()
+        var watch = [Event(kind: "starting", launch: state.launch, time: 0, wall: 100, phase: .inactive)]
+        var phone = [Event(kind: "starting", time: 0, wall: 500, phase: .inactive)]
+        let encoder = JSONEncoder()
+        for (i, phase) in [Stage.active, .background, .background].enumerated() {
+            let now = Double(i + 1)
+            let request = state.begin(at: now)!
+            watch.append(Event(kind: "send", launch: state.launch, sequence: request.sequence,
+                               time: now, wall: 100 + now, phase: .active))
+            let incoming = try Request.decode(encoder.encode(request))!
+            let sample = Sample(request: incoming, stage: phase, source: .music, sampledAt: now + 50,
+                                status: .playing, timing: Timing(duration: 24, position: now, rate: 1))
+            var answer = Event.answer(sample)
+            answer.time = now + 0.05
+            answer.wall = 500 + now
+            answer.phase = phase
+            phone.append(answer)
+            let received = try JSONDecoder().decode(Sample.self, from: encoder.encode(sample))
+            let arrival = now + 0.1
+            state.receive(received, for: request, at: arrival)
+            var response = Event.response(request, sample: received, reason: state.reason,
+                                          roundTrip: arrival - now, estimate: state.estimate(at: arrival), error: nil)
+            response.time = arrival
+            response.wall = 100 + arrival
+            response.phase = .active
+            watch.append(response)
+        }
+        FileHandle.standardOutput.write(try encoder.encode(["watch": watch, "phone": phone]))
+    }
+
     static func main() throws {
+        if CommandLine.arguments.contains("--emit-fixture") {
+            try emitFixture()
+            return
+        }
+        checkEndBounds()
+        checkPhoneReads()
         var state = confirmed()
         send(&state, 2, 14.05)
         assert(state.estimate(at: 2.1)?.lastTen == true)
@@ -34,12 +169,18 @@ private enum ClockChecks {
         assert(state.estimate(at: .nan) == nil)
         state = confirmed()
         send(&state, 2, 13.99)
-        assert(state.estimate(at: 2.1)?.lastTen == false)
+        // The two earlier readings agree that the end is no later than 12.1.
+        assert(state.estimate(at: 2.1)?.lastTen == true)
         for number in 3...11 {
             send(&state, Double(number), 12 + Double(number))
             assert(state.estimate(at: Double(number) + 0.2)?.seconds == 12 - number)
         }
         assert(state.estimate(at: 12) == nil)
+        state = SongClock()
+        send(&state, 0, 11.99)
+        send(&state, 1, 12.99)
+        send(&state, 2, 13.99)
+        assert(state.estimate(at: 2.1)?.lastTen == false)
 
         for status in [Status.paused, .changed, .unknown, .denied, .ended] {
             state = confirmed()
@@ -205,14 +346,38 @@ private enum ClockChecks {
         fixture.set(.playing, at: 24, position: 0)
         assert(fixture.read(at: 24).0 == .changed)
 
-        let request = Request(version: 1, sequence: 1)
+        var otherLaunch = SongClock()
+        state = SongClock()
+        let request = state.begin(at: 0)!
+        let unrelated = otherLaunch.begin(at: 0)!
+        assert(request.launch != unrelated.launch && request.sequence == unrelated.sequence)
+        let encoded = try JSONEncoder().encode(request)
+        assert(Request.decode(encoded) == request)
+        assert(Request.decode(Data(#"{"version":1,"sequence":1}"#.utf8)) == nil)
+        for bad in [Request(version: 1, launch: request.launch, sequence: 1),
+                    Request(version: 2, launch: request.launch, sequence: 0)] {
+            let data = try JSONEncoder().encode(bad)
+            assert(Request.decode(data) == nil)
+        }
+        let wrong = Sample(request: unrelated, stage: .active, source: .silent, sampledAt: 1,
+                           status: .playing, timing: Timing(duration: 24, position: 12, rate: 1))
+        state.receive(wrong, for: request, at: 0.5)
+        assert(state.reason == .invalid && state.estimate(at: 0.5) == nil)
+        state.clear(.offline)
+        let following = state.begin(at: 2)!
+        assert(following.launch == request.launch && following.sequence == 2)
         let sample = Sample(request: request, stage: .active, source: .music, sampledAt: 13,
                             status: .playing, timing: Timing(duration: 60, position: 21, rate: 1))
         let wire = try JSONEncoder().encode(sample)
         let fields = try JSONSerialization.jsonObject(with: wire) as! [String: Any]
         assert(Set(fields.keys) == Set(["request", "stage", "source", "sampledAt", "status", "timing"]))
         assert(Set((fields["timing"] as! [String: Any]).keys) == Set(["position", "duration", "rate"]))
-        assert(Set((fields["request"] as! [String: Any]).keys) == Set(["version", "sequence"]))
+        assert(Set((fields["request"] as! [String: Any]).keys) == Set(["version", "launch", "sequence"]))
+        let answer = Event(kind: "answer", launch: request.launch, sequence: 1, source: .music,
+                           status: .playing, time: 5, wall: 100, phase: .active)
+        let event = try JSONSerialization.jsonObject(with: JSONEncoder().encode(answer)) as! [String: Any]
+        assert(Set(event.keys) == Set(["version", "launch", "sequence", "kind", "source", "status", "time", "wall", "phase"]))
+        assert(event["launch"] as? String == request.launch.uuidString && event["version"] as? Int == 2)
         let decoded = try JSONDecoder().decode(Sample.self, from: wire)
         assert(decoded.request == request && decoded.timing?.position == 21)
         print("PASS: silent fixture, paired timing bounds, final ten, discontinuities, loss, wire fields")

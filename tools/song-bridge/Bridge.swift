@@ -3,29 +3,6 @@
 import SwiftUI
 import WatchConnectivity
 
-/// A bounded, per-launch local journal. No raw message payloads, error strings or player metadata.
-struct Event: Encodable {
-    let kind: String
-    var sequence: Int?
-    var source: Source?
-    var status: Status?
-    var reason: SongClock.Reason?
-    var roundTrip: Double?
-    var age: Double?
-    var seconds: Int?
-    var lastTen: Bool?
-    var route: String?
-    var level: Float?
-    var code: Int?
-    var time: Double?
-    var wall: Double?
-    var phase: Stage?
-    var peerPhase: Stage?
-    var activation: Int?
-    var reachable: Bool?
-    var installed: Bool?
-}
-
 @MainActor @Observable
 final class Bridge: NSObject, WCSessionDelegate {
     static let shared = Bridge()
@@ -79,6 +56,9 @@ final class Bridge: NSObject, WCSessionDelegate {
     func record(_ event: Event) {
         guard let journal, events < 4096 else { logging = false; return }
         var event = event
+        #if os(watchOS)
+        event.launch = face.model.launch
+        #endif
         event.time = clock.now
         // Wall time is for offline comparison with other local journals only.
         event.wall = Date().timeIntervalSince1970
@@ -157,9 +137,7 @@ final class Bridge: NSObject, WCSessionDelegate {
 
     nonisolated func session(_ session: WCSession, didReceiveMessageData messageData: Data,
                              replyHandler: @escaping (Data) -> Void) {
-        guard messageData.count <= 128,
-              let request = try? JSONDecoder().decode(Request.self, from: messageData),
-              request.version == 1, request.sequence > 0 else {
+        guard let request = Request.decode(messageData) else {
             replyHandler(Data())
             return
         }
@@ -167,8 +145,7 @@ final class Bridge: NSObject, WCSessionDelegate {
         Task { @MainActor in
             let sample = self.phone.read(request, on: self)
             reply.send((try? JSONEncoder().encode(sample)) ?? Data())
-            self.record(Event(kind: "answer", sequence: request.sequence, source: sample.source,
-                              status: sample.status))
+            self.record(.answer(sample))
         }
     }
     #else
