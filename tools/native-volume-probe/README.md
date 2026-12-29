@@ -95,6 +95,9 @@ those dates. The isolated widget does not. There is no on-device pass badge.
 The [offline scorer](VOLUME_SCORING.md) checks a pre-turn card, deduplicates
 overlapping Watch exports and compares the first native request with the
 declared measurements. It keeps clipped writes and missing writes separate.
+The [optical reader](VOLUME_PIXELS.md) checks the visible Watch ring in
+existing PNGs. A clear arc can flag a large disagreement. It cannot verify
+the phone level or clear a turn.
 
 Use the [physical precautions](../../docs/PHYSICAL_MEDIA_TEST_PLAN.md#volume-reads-around-wake)
 and [first-write design](../../docs/MEDIA_DIAGNOSTICS_2026-12-29.md#one-output-three-starting-levels)
