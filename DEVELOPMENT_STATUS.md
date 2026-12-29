@@ -137,6 +137,10 @@ did not access devices, sign for distribution or upload.
   The [Simulator reproduction](docs/MEDIA_DIAGNOSTICS_2026-12-29.md#follow-up-experiments)
   now includes a working standalone reference and a backward jump when playback speeds up.
   The earlier blank-page defect is closed separately.
+- **Song countdown experiment.** On December 29 a [separate Watch probe](docs/MEDIA_DIAGNOSTICS_2026-12-29.md#follow-up-experiments)
+  at `ed2950f` showed Apple Music seconds with the iPhone locked. Some trials
+  missed critical seconds. Battery cost and reliability after idle remain
+  open. Only Simulator tests have put this cue on the teaching dial.
 - **Runtime** has a distinct [awake relaunch rejection](docs/RUNTIME_RECOVERY.md)
   (#27) after the dimmed-start fix. Apple guidance on mindfulness sessions
   for teaching and renewal (#9) remains a release dependency.
