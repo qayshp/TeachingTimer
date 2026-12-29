@@ -81,13 +81,87 @@ initial focus. All returns requested zero delay. This did not reproduce the
 probe's gap. Programmatic page selection in a separate host cannot establish
 behavior under real swipes, Class dismissal, wrist sleep or physical input.
 
-Next compare the unchanged app under repeated swipes and Class dismissal,
-including a media departure during the 250 ms manual refresh. For each
-launch and control, require a recorded resign on departure, rejection of
-a superseded request and one immediate focus on return. Check the page,
-sheet, recovery notice, active state and background revision first. Treat
-absent or truncated journals as unknown. Record physical Crown response and
-the first outgoing scalar separately before considering a product change.
+### Class dismissal and swipes in the teaching app
+
+On December 29 a dedicated unpaired Watch SE 3 **40 mm** Simulator used the
+same Xcode and runtime as above. The teaching app was absent before installing
+the existing Debug build 41. Its revision field was `4c58d873a4cb-dirty`.
+The recorded base and `main` at `4cfaa94` have identical Watch sources and
+project. The installed executable matched the supplied build byte for byte
+before and after both runs. The dirty build label limits source attribution.
+
+[ProductionFocus.swift](ProductionFocus.swift) opens Class options, checks
+the new-class draft, cancels, swipes left and right three times, taps volume
+once, immediately requests three more round trips, then opens and cancels
+Class again. It checks the timer targets on return. It never starts a class
+or requests playback. XCTest and the [journal checker](check_swipes.py)
+must both pass.
+
+| Run | Complete request / call / return triples | Median timer selection observer to API return | Manual request to completion | Manual request to next media selection |
+| --- | ---: | ---: | ---: | ---: |
+| First launch | 19 | 4.803 ms | 257.638 ms | 722.433 ms |
+| Repeat | 19 | 4.646 ms | 263.451 ms | 722.898 ms |
+
+Each run had one control, six media entry reloads, twelve page changes and
+four Class sheet changes. Startup accounted for one focus, Class and media
+for sixteen alternating resign and focus calls, and the refresh for one
+explicit resign and one focus with a requested 250 ms delay. Every normal
+return requested zero delay. SwiftUI can report a sheet change *after*
+the adapter requests focus. The checker allows either order within the
+transition. The recorded intervals measure callback order, excluding the
+gesture and any independent Crown response.
+
+**The pending-refresh race remains untested.** The first selection after
+each tap followed the refresh completion. A deliberately superseded request
+would need a separate check for a skipped stale call and immediate return.
+An incomplete or interrupted journal cannot pass this steady-path test.
+Keep physical focus, input delivery, audio and actual volume unverified.
+
+To repeat, use a fresh disposable, booted and unpaired Watch Simulator.
+Resolve `WATCH` from the live inventory and [build the Debug teaching app](../media-lab/README.md#host-comparisons)
+without installing over an existing app. From the repository root run the
+following in a new shell. Keep the output private.
+
+```sh
+set -eu
+umask 077
+APP=work/app/DerivedData/Build/Products/Debug-watchsimulator/TeachingTimer.app
+BUNDLE=com.qayshp.TeachingTimer
+OUT=work/teaching-swipes
+mkdir "$OUT"
+xcrun simctl listapps "$WATCH" > "$OUT/apps.plist"
+plutil -convert json -o - "$OUT/apps.plist" | python3 -c '
+import json, sys
+apps = json.load(sys.stdin)
+if not apps or "com.qayshp.TeachingTimer" in apps:
+    raise SystemExit("Need a fresh Simulator")
+'
+xcrun simctl install "$WATCH" "$APP"
+cmp "$APP/TeachingTimer" "$(xcrun simctl get_app_container "$WATCH" "$BUNDLE" app)/TeachingTimer"
+DATA=$(xcrun simctl get_app_container "$WATCH" "$BUNDLE" data)
+python3 - "$OUT" <<'PYTEST'
+from pathlib import Path
+import sys
+sys.path.insert(0, "tools/media-lab")
+from snapshots import test_project
+test_project(Path(sys.argv[1]).resolve())
+PYTEST
+cp tools/native-volume-probe/ProductionFocus.swift "$OUT/MediaSnapshots.swift"
+xcodebuild -project "$OUT/MediaSnapshots.xcodeproj" -scheme MediaSnapshots \
+    -destination "platform=watchOS Simulator,id=$WATCH" -parallel-testing-enabled NO \
+    -derivedDataPath "$OUT/build" -resultBundlePath "$OUT/check.xcresult" \
+    -only-testing:MediaSnapshots/MediaSnapshots/testClassAndSwipes \
+    DEVELOPMENT_TEAM= CODE_SIGN_IDENTITY=- SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+    SWIFT_STRICT_CONCURRENCY=complete ARCHS="$(uname -m)" test
+cp "$DATA/Documents/RuntimeDiagnostics.json" "$OUT/journal.json"
+python3 tools/native-volume-probe/check_swipes.py "$OUT/journal.json"
+```
+
+For a second run on that same test install, repeat only the `xcodebuild`
+command with `test-without-building` and a new result bundle name, then
+copy the journal to a different file. Supply the first journal to the
+checker as `--before "$OUT/journal.json"` followed by the new journal.
+It requires the previous contents to be intact and one new launch.
 
 ## Can the native display keep an old value?
 
