@@ -64,6 +64,7 @@ struct SongClock {
     }
 
     private struct Reading {
+        let stage: Stage
         let source: Source
         let timing: Timing
         let sampledAt: Double
@@ -140,12 +141,14 @@ struct SongClock {
         case .ended: clear(.ended)
         case .changed: clear(.changed)
         case .playing:
-            guard sample.source != .unavailable, let timing = sample.timing, timing.valid else {
+            guard sample.source != .unavailable,
+                  sample.source != .music || sample.stage != .inactive,
+                  let timing = sample.timing, timing.valid else {
                 clear(.invalid)
                 return
             }
-            let reading = Reading(source: sample.source, timing: timing, sampledAt: sample.sampledAt,
-                                  sent: pending.sent, received: now)
+            let reading = Reading(stage: sample.stage, source: sample.source, timing: timing,
+                                  sampledAt: sample.sampledAt, sent: pending.sent, received: now)
             defer { last = reading }
             guard let last, now < last.sent + Self.ageLimit,
                   now < last.sent + (last.timing.duration - last.timing.position) else {
@@ -157,6 +160,7 @@ struct SongClock {
             // Each phone read happened somewhere inside its own Watch round trip.
             // Allow 50 ms scheduler/clock error and 200 ms of player quantization.
             guard reading.source == last.source, timing.duration == last.timing.duration,
+                  reading.source != .music || reading.stage == last.stage,
                   elapsed > 0, elapsed >= reading.sent - last.received - 0.05,
                   elapsed <= reading.received - last.sent + 0.05,
                   movement > 0, abs(movement - elapsed) <= 0.2 else {
@@ -243,6 +247,51 @@ struct PhoneSource {
         case .unavailable: return (.unknown, nil)
         case .silent: return fixture.read(at: now)
         case .music: return music()
+        }
+    }
+}
+
+/// OS permission is necessary but does not constitute a fresh in-app opt-in.
+enum MusicAccess {
+    case off, requesting, awaitingForeground, ready, denied
+
+    mutating func begin(in phase: Stage) -> Bool {
+        guard self == .off, phase == .active else { return false }
+        self = .requesting
+        return true
+    }
+
+    mutating func resolve(granted: Bool) {
+        guard self == .requesting else { return }
+        self = granted ? .awaitingForeground : .denied
+    }
+
+    mutating func permits(_ phase: Stage, authorized: @autoclosure () -> Bool) -> Bool {
+        guard phase != .inactive, self == .ready || (self == .awaitingForeground && phase == .active)
+        else { return false }
+        guard authorized() else {
+            self = .denied
+            return false
+        }
+        self = .ready
+        return true
+    }
+}
+
+/// Queue callbacks may arrive off the main actor or while the player is sampled.
+/// The lock protects a single invalidation flag. No queue entry or identifier is retained.
+final class QueueSignal: @unchecked Sendable {
+    private let lock = NSLock()
+    private var changed = true
+
+    func mark() {
+        lock.withLock { changed = true }
+    }
+
+    func consume() -> Bool {
+        lock.withLock {
+            defer { changed = false }
+            return changed
         }
     }
 }

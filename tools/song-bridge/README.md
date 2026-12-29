@@ -30,7 +30,8 @@ deadline so stale estimates clear between one-second view updates. Scheduler
 and rendering delays can still affect the pixels. A timed-out native send
 retains its slot until its reply or error callback, preventing a backlog.
 The old callback cannot restore an estimate. If there is no callback the
-run stays blank. Age is bounded from the Watch's send time, including transit. Hide at 1.8 s, on a failed request, at a discontinuity,
+run stays blank. Age is bounded from the Watch's send time, including transit.
+Hide at 1.8 s, on a failed request, at a discontinuity,
 when inactive or offline, or as soon as the song could have ended. Estimate
 seconds using the midpoint of the round trip, rounded up. Highlight the final
 ten seconds only once even the latest possible read implies ten or fewer.
@@ -84,12 +85,9 @@ process does not establish wake-up after termination.
   untrimmed songs only, invalidates on queue notifications and sends no item
   identifiers or content. A denied request hides estimates. Permission persists
   at OS level. The in-app opt-in remains in memory through background transitions
-  and clears on a new silent test or process restart. Each authorized sample
-  checks the current permission again. If the OS grants execution and delivers a
-  background request the same read path runs. Music availability while locked
-  is unverified. Simulator hides the permission button. Another app's playback, a stale
-  system player or missed queue notifications can make an estimate unreliable.
-  No Amazon Music or global active-player detection is implied.
+  and clears on a new silent test or process restart. If the OS grants execution
+  and delivers a background request the same read path runs. Music availability
+  while locked is unverified. Simulator hides the permission button.
 - Enable **Observe phone volume** or explicitly launch the phone probe with
   `--observe-volume` for foreground-only [outputVolume](https://developer.apple.com/documentation/avfaudio/avaudiosession/outputvolume)
   readings, sampled approximately once per second. The app reads the port class
@@ -99,13 +97,66 @@ process does not establish wake-up after termination.
   selection or volume writes. Never treat this reading as an applied output
   level or use it to restore volume.
 
-Each process replaces `Library/Caches/SongBridge.jsonl` on launch. Collect privately
+Normal launches replace `Library/Caches/SongBridge.jsonl` per process. Collect privately
 before relaunch. Logs stop after 4,096 events or a write failure. Timestamps
 include monotonic elapsed time and local wall time for offline comparison.
 Logs include phase, connectivity, sequence, status, errors, reply latency and
 age, synthetic-only estimates, and optional phone-only levels and coarse route
 classes. No song timing from real playback is written to the journal. There is
 no server, deferred transfer, audio background mode or Watch runtime request.
+
+### Music read boundaries
+
+The [permission request](https://developer.apple.com/documentation/musickit/musicauthorization/request%28%29)
+starts only on explicit foreground action. If authorization resolves while
+inactive, the probe waits for the foreground before accessing the player.
+Permission is checked again before reading and before returning a usable
+result. Revocation disables the read path. Start a new silent test and opt
+in again after restoring permission. A permission denial never selects a
+synthetic fallback.
+
+Check the current song, [status](https://developer.apple.com/documentation/musickit/musicplayer/state-swift.class/playbackstatus)
+and [rate](https://developer.apple.com/documentation/musickit/musicplayer/state-swift.class/playbackrate)
+on both sides of the [position read](https://developer.apple.com/documentation/musickit/musicplayer/playbacktime).
+Require a stable duration and discard invalidated queue samples. Missing,
+transient, trimmed, indefinite, paused or non-unit-rate inputs cannot produce
+an estimate. Music needs two advancing readings in one active or background
+phase. Inactive readings fail closed.
+
+A stale position can be detected when it stops moving or jumps. A stale system
+player that continues reporting plausible progress can pass these checks.
+MusicKit describes the Music app, with no guarantee that this player is the
+one a listener hears. Before any product use compare against an independent
+clock in Music, pause, seek, switch songs of similar lengths, then switch to
+another player. Reject the approach if a convincing but wrong number survives
+outside Music. No Amazon Music or global active-player detection is implied.
+
+### Phone-only synthetic controls
+
+In iOS Simulator launch the installed phone probe with `--phone-checks` for
+two repeatable checks. The alternative launch arguments below run one each.
+Set `PHONE` to a live iPhone Simulator identifier. Neither mode opens a
+Watch Connectivity session or queries Music. The phone runs both ends of
+the timing model locally. It writes only the check outcome to standard
+output. The controls are excluded from device builds.
+
+```sh
+for mode in freeze wake; do
+    xcrun simctl launch --terminate-running-process --stdout="$PWD/work/$mode.log" \
+        "$PHONE" net.qays.SongBridge "--check-$mode"
+    sleep 8
+    cat "work/$mode.log"
+done
+```
+
+Both passed on iPhone 18 Pro Simulator (iOS 27.3, 24C64) on December 29.
+**Frozen position** repeats the last elapsed value with a current timestamp
+and Playing status. The estimate disappeared, stayed hidden on the catch-up
+jump and returned on the next coherent pair. **Delayed wake** waits two
+seconds before reading a fresh position. The expired request could not revive
+the estimate. Both exercises also check that a cold process supplies unknown
+timing before first foreground. These are injected timing scenarios. They
+cannot prove OS wake, locked execution, actual Music data or physical delivery.
 
 ## Simulator observations · December 29, 2026
 

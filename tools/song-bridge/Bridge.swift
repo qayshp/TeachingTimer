@@ -46,6 +46,9 @@ final class Bridge: NSObject, WCSessionDelegate {
 
     override private init() {
         super.init()
+        #if os(iOS) && targetEnvironment(simulator)
+        if PhoneChecks.enabled { return }
+        #endif
         do {
             let url = URL.cachesDirectory.appending(path: "SongBridge.jsonl")
             try Data().write(to: url, options: .atomic)
@@ -92,12 +95,15 @@ final class Bridge: NSObject, WCSessionDelegate {
     }
 
     func change(_ phase: ScenePhase) {
+        #if os(iOS) && targetEnvironment(simulator)
+        if PhoneChecks.enabled { return }
+        #endif
         stage = phase == .active ? .active : phase == .background ? .background : .inactive
         record(Event(kind: "scene"))
         #if os(watchOS)
         if stage != .active { face.reset() }
         #else
-        if stage == .active { phone.clock.foreground(at: clock.now) }
+        if stage == .active { phone.foreground(on: self) }
         else { phone.volume = nil }
         #endif
         refresh()
@@ -210,7 +216,10 @@ struct SongBridgeApp: App {
 
     var body: some Scene {
         WindowGroup {
-            #if os(iOS)
+            #if os(iOS) && targetEnvironment(simulator)
+            if PhoneChecks.enabled { PhoneChecks() }
+            else { PhoneScreen(bridge: bridge) }
+            #elseif os(iOS)
             PhoneScreen(bridge: bridge)
             #else
             WatchScreen(bridge: bridge)

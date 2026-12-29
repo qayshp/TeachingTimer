@@ -6,10 +6,11 @@ import Foundation
 private enum ClockChecks {
     static func send(_ clock: inout SongClock, _ time: Double, _ position: Double,
                      duration: Double = 24, rate: Double = 1, delay: Double = 0.1,
-                     stamp: Double? = nil, source: Source = .silent, status: Status = .playing) {
+                     stamp: Double? = nil, source: Source = .silent, status: Status = .playing,
+                     stage: Stage = .background) {
         let request = clock.begin(at: time)!
         let timing = Timing(duration: duration, position: position, rate: rate)
-        let sample = Sample(request: request, stage: .background, source: source,
+        let sample = Sample(request: request, stage: stage, source: source,
                             sampledAt: stamp ?? (5000 + time), status: status,
                             timing: status == .playing ? timing : nil)
         clock.receive(sample, for: request, at: time + delay)
@@ -125,6 +126,47 @@ private enum ClockChecks {
         state = confirmed()
         send(&state, 3, 15)
         assert(state.estimate(at: 3.11) == nil)
+
+        var access = MusicAccess.off
+        var authorizationChecks = 0
+        func authorized() -> Bool {
+            authorizationChecks += 1
+            return true
+        }
+        assert(!access.permits(.active, authorized: authorized()) && authorizationChecks == 0)
+        assert(!access.begin(in: .background) && !access.begin(in: .inactive))
+        assert(access.begin(in: .active) && !access.begin(in: .active))
+        assert(!access.permits(.active, authorized: authorized()))
+        access.resolve(granted: true)
+        assert(!access.permits(.background, authorized: authorized()))
+        assert(!access.permits(.inactive, authorized: authorized()) && authorizationChecks == 0)
+        assert(access.permits(.active, authorized: authorized()) && authorizationChecks == 1)
+        assert(!access.permits(.inactive, authorized: authorized()))
+        assert(access.permits(.background, authorized: authorized()) && authorizationChecks == 2)
+        assert(!access.permits(.background, authorized: false))
+        assert(access == .denied && !access.permits(.active, authorized: authorized()))
+        access = .off
+        assert(access.begin(in: .active))
+        access.resolve(granted: false)
+        assert(!access.permits(.active, authorized: true))
+        access = .off
+        access.resolve(granted: true)
+        assert(access == .off && authorizationChecks == 2)
+        let signal = QueueSignal()
+        assert(signal.consume() && !signal.consume())
+        signal.mark()
+        assert(signal.consume() && !signal.consume())
+
+        state = SongClock()
+        send(&state, 0, 1, source: .music, stage: .active)
+        send(&state, 1, 2, source: .music, stage: .active)
+        assert(state.estimate(at: 1.1) != nil)
+        send(&state, 2, 3, source: .music, stage: .background)
+        assert(state.estimate(at: 2.1) == nil)
+        send(&state, 3, 4, source: .music, stage: .background)
+        assert(state.estimate(at: 3.1) != nil)
+        send(&state, 4, 5, source: .music, stage: .inactive)
+        assert(state.estimate(at: 4.1) == nil)
 
         var selection = PhoneSource()
         var reads = 0

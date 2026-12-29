@@ -35,59 +35,76 @@ final class Phone {
     var volume: Volume?
     private(set) var answers = 0
     var source: Source { clock.selected }
-    private(set) var requesting = false
-    private var queueChanged = false
+    private(set) var access = MusicAccess.off
+    private let signal = QueueSignal()
     @ObservationIgnored private var changes: AnyCancellable?
 
     func useFixture(on bridge: Bridge) {
         changes = nil
+        access = .off
         clock.restart(at: bridge.clock.now)
         bridge.record(Event(kind: "source", source: source))
     }
 
     func optIn(on bridge: Bridge) async {
-        guard !requesting, bridge.stage == .active else { return }
-        requesting = true
+        guard access.begin(in: bridge.stage) else { return }
         clock.optIn()
-        defer { requesting = false }
         let permission = await MusicAuthorization.request()
-        guard permission == .authorized else {
-            bridge.record(Event(kind: "source", source: .music, status: .denied))
+        access.resolve(granted: permission == .authorized)
+        prepareMusic(on: bridge)
+    }
+
+    func foreground(on bridge: Bridge) {
+        clock.foreground(at: bridge.clock.now)
+        if source == .music { prepareMusic(on: bridge) }
+    }
+
+    private func prepareMusic(on bridge: Bridge) {
+        guard bridge.stage == .active else { return }
+        guard access.permits(.active, authorized: MusicAuthorization.currentStatus == .authorized) else {
+            if access == .denied {
+                changes = nil
+                bridge.record(Event(kind: "source", source: .music, status: .denied))
+            }
             return
         }
-        // Invalidate on any queue notification without retaining an entry or reading its ID.
-        queueChanged = true
-        changes = SystemMusicPlayer.shared.queue.objectWillChange.sink { [weak self] _ in
-            Task { @MainActor in self?.queueChanged = true }
-        }
+        signal.mark()
+        changes = SystemMusicPlayer.shared.queue.objectWillChange.sink { @Sendable [signal] _ in signal.mark() }
         bridge.record(Event(kind: "source", source: .music))
     }
 
-    private func readMusic() -> (Status, Timing?) {
-        guard !requesting, changes != nil, MusicAuthorization.currentStatus == .authorized else {
-            return (.denied, nil)
-        }
-        guard !queueChanged else {
-            queueChanged = false
-            return (.changed, nil)
-        }
-        let player = SystemMusicPlayer.shared
-        guard player.state.playbackStatus == .playing else {
-            return (player.state.playbackStatus == .paused ? .paused : .unknown, nil)
-        }
-        guard let entry = player.queue.currentEntry, !entry.isTransient,
+    private func songDuration(_ player: SystemMusicPlayer) -> Double? {
+        guard player.state.playbackStatus == .playing, player.state.playbackRate == 1,
+              let entry = player.queue.currentEntry, !entry.isTransient,
               case let .song(song)? = entry.item, let duration = song.duration,
-              (entry.startTime ?? 0) == 0, (entry.endTime ?? duration) == duration else {
-            return (.unknown, nil)
+              (entry.startTime ?? 0) == 0, (entry.endTime ?? duration) == duration else { return nil }
+        return duration
+    }
+
+    private func readMusic(in stage: Stage) -> (Status, Timing?) {
+        guard access.permits(stage, authorized: MusicAuthorization.currentStatus == .authorized),
+              changes != nil else {
+            if access == .denied { changes = nil }
+            return (access == .denied ? .denied : .unknown, nil)
+        }
+        guard !signal.consume() else { return (.changed, nil) }
+        let player = SystemMusicPlayer.shared
+        guard let duration = songDuration(player) else {
+            return (player.state.playbackStatus == .paused ? .paused : .unknown, nil)
         }
         let timing = Timing(duration: duration, position: player.playbackTime,
                             rate: Double(player.state.playbackRate))
+        guard songDuration(player) == duration, !signal.consume() else { return (.changed, nil) }
+        guard access.permits(stage, authorized: MusicAuthorization.currentStatus == .authorized) else {
+            changes = nil
+            return (.denied, nil)
+        }
         return timing.valid ? (.playing, timing) : (.unknown, nil)
     }
 
     func read(_ request: Request, on bridge: Bridge) -> Sample {
         let now = bridge.clock.now
-        let (status, timing) = clock.read(at: now, music: readMusic)
+        let (status, timing) = clock.read(at: now) { readMusic(in: bridge.stage) }
         answers += 1
         return Sample(request: request, stage: bridge.stage, source: source,
                       sampledAt: now, status: status, timing: timing)
@@ -148,7 +165,7 @@ struct PhoneScreen: View {
                         }
                     }
                 }
-                .disabled(phone.requesting)
+                .disabled(phone.access == .requesting)
                 Section {
                     Toggle("Observe phone volume", isOn: $phone.observeVolume)
                     if let sample = phone.volume, phone.observeVolume, bridge.stage == .active {
@@ -167,9 +184,11 @@ struct PhoneScreen: View {
                     Text("Music is disabled in Simulator.")
                     #else
                     if phone.source == .music {
-                        Text(phone.requesting ? "Requesting permission…" :
-                            MusicAuthorization.currentStatus == .authorized ?
-                            "Reading Apple Music timing" : "Music access unavailable")
+                        switch phone.access {
+                        case .ready: Text("Apple Music timing enabled")
+                        case .denied: Text("Music unavailable. Check permission in Settings.")
+                        default: Text("Waiting for permission or foreground…")
+                        }
                     } else {
                         Button("Allow Apple Music timing") {
                             Task { await phone.optIn(on: bridge) }
@@ -177,7 +196,7 @@ struct PhoneScreen: View {
                     }
                     #endif
                 } footer: {
-                    Text("Optional. Sends song timing to this Watch until you start a new silent test or quit. No playback commands.")
+                    Text("Optional. Shares Apple Music timing with the Watch until a new silent test or quit. An estimate may be wrong if another player takes over.")
                 }
             }
             .navigationTitle("Song Bridge")
@@ -187,3 +206,89 @@ struct PhoneScreen: View {
         }
     }
 }
+
+#if targetEnvironment(simulator)
+/// No WCSession or player access. The same phone stopwatch and Watch model run in one process.
+struct PhoneChecks: View {
+    private enum Fault: String, CaseIterable {
+        case freeze, wake
+        var title: String { self == .freeze ? "Frozen position" : "Delayed wake" }
+    }
+
+    private static let arguments = ProcessInfo.processInfo.arguments
+    private static let automatic = Fault.allCases.first { arguments.contains("--check-" + $0.rawValue) }
+    static let enabled = automatic != nil || arguments.contains("--phone-checks")
+    @Environment(\.scenePhase) private var phase
+    @State private var test = automatic
+    @State private var message = "Choose a check."
+    @State private var detail = ""
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Local phone checks").font(.headline)
+                Text(message).font(.title3.bold())
+                Text(detail).foregroundStyle(.secondary)
+                ForEach(Fault.allCases, id: \.self) { fault in
+                    Button(fault.title) { test = fault }
+                        .buttonStyle(.bordered)
+                        .disabled(test != nil)
+                }
+                Text("Silent simulation only. No Watch, player or actual device lock.")
+                    .font(.footnote)
+            }
+            .padding()
+        }
+        .task(id: test) {
+            guard let test else { return }
+            do { try await run(test) }
+            catch { message = "Interrupted" }
+            self.test = nil
+        }
+        .onChange(of: phase) { _, next in
+            if next == .background { test = nil }
+        }
+    }
+
+    private func run(_ fault: Fault) async throws {
+        let clock = ElapsedClock()
+        var phone = PhoneSource()
+        var watch = SongClock()
+        var previous: Timing?
+        var trace: [String] = []
+        let cold = phone.read(at: clock.now) { (.denied, nil) }
+        guard cold.0 == .unknown && cold.1 == nil else { message = "Cold launch failed"; return }
+        phone.foreground(at: clock.now)
+        message = fault.title
+        detail = "Starting…"
+        for index in 0...4 {
+            if index > 0 { try await Task.sleep(for: .seconds(1)) }
+            guard let request = watch.begin(at: clock.now) else { message = "Request failed"; return }
+            if index == 2, fault == .wake {
+                // Delay before sampling. A fresh reading can still arrive beyond the request deadline.
+                try await Task.sleep(for: .milliseconds(900))
+                watch.expire(at: clock.now)
+                detail = "Waiting for late sample"
+                try await Task.sleep(for: .milliseconds(1100))
+            }
+            let now = clock.now
+            let (status, timing) = phone.read(at: now) { (.denied, nil) }
+            let sample = Sample(request: request, stage: .active, source: .silent, sampledAt: now,
+                                status: status, timing: fault == .freeze && index == 2 ? previous : timing)
+            previous = timing
+            watch.receive(sample, for: request, at: clock.now)
+            let visible = watch.estimate(at: clock.now) != nil
+            let event = visible ? "visible" : watch.reason.rawValue
+            trace.append(event)
+            detail = visible ? "Estimate shown" : "Hidden · " + event
+            FileHandle.standardOutput.write(Data("PhoneCheck \(fault.rawValue) \(index) \(event)\n".utf8))
+        }
+        let expected = fault == .freeze ? ["waiting", "visible", "changed", "changed", "visible"] :
+            ["waiting", "visible", "timeout", "waiting", "visible"]
+        let pass = trace == expected
+        message = fault.title + (pass ? " passed" : " failed")
+        detail = pass ? "Hidden during the fault. Restored after two fresh readings." : trace.joined(separator: " · ")
+        FileHandle.standardOutput.write(Data("PhoneCheck \(message)\n".utf8))
+    }
+}
+#endif
