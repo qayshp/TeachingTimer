@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: MPL-2.0
+import XCTest
+
+#if !targetEnvironment(simulator)
+#error("These tests may only launch disposable Watch Simulator probes.")
+#endif
+
+@MainActor
+final class MediaSnapshots: XCTestCase {
+    private struct Row: Encodable {
+        let type: UInt
+        let rect: [Double]
+        let label: String?
+        let numericValue: String?
+        let hasOtherValue: Bool
+    }
+
+    private struct Capture: Encodable {
+        let index: Int
+        let started: Double
+        let read: Double
+        let ended: Double
+        let rows: [Row]
+    }
+
+    private func capture(_ app: XCUIApplication, index: Int) throws {
+        XCTAssertEqual(app.state, .runningForeground)
+        let start = Date().timeIntervalSince1970
+        let tree = try app.snapshot()
+        let read = Date().timeIntervalSince1970
+        let screenshot = XCUIScreen.main.screenshot()
+        let end = Date().timeIntervalSince1970
+        var rows: [Row] = []
+        func visit(_ node: any XCUIElementSnapshot) {
+            let frame = node.frame
+            // Only categorical control names and numeric values belong in the summary.
+            let labels = ["play", "pause", "volume", "elapsed time", "remaining time", "progress"]
+            let raw = (node.value as? String) ?? (node.value as? NSNumber)?.stringValue
+            let value = raw.flatMap { s -> String? in
+                let valid = CharacterSet(charactersIn: "0123456789.:,% +-−")
+                return s.count <= 24 && s.unicodeScalars.allSatisfy(valid.contains) ? s : nil
+            }
+            let xywh = [frame.minX, frame.minY, frame.width, frame.height].map { Double($0) }
+            rows.append(Row(type: node.elementType.rawValue, rect: xywh.allSatisfy(\.isFinite) ? xywh : [],
+                            label: labels.first { $0 == node.label.lowercased() },
+                            numericValue: value, hasOtherValue: value == nil && node.value != nil))
+            node.children.forEach { visit($0) }
+        }
+        visit(tree)
+        let sample = Capture(index: index, started: start, read: read, ended: end, rows: rows)
+        let json = XCTAttachment(data: try JSONEncoder().encode(sample), uniformTypeIdentifier: "public.json")
+        let png = XCTAttachment(screenshot: screenshot)
+        for attachment in [json, png] {
+            attachment.name = "sample-\(index)-" + (attachment === json ? "values" : "screen")
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+    }
+
+    private func observe(_ app: XCUIApplication, at offsets: [Double]) async throws {
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        let start = ProcessInfo.processInfo.systemUptime
+        for (index, offset) in offsets.enumerated() {
+            let delay = start + offset - ProcessInfo.processInfo.systemUptime
+            if delay > 0 { try await Task.sleep(for: .seconds(delay)) }
+            try capture(app, index: index)
+        }
+    }
+
+    func testVolume() async throws {
+        continueAfterFailure = false
+        let app = XCUIApplication(bundleIdentifier: "net.qays.TeachingTimer.VolumeProbe")
+        app.launchArguments = ["--retain", "--isolated", "--class-first"]
+        try await observe(app, at: [1, 11, 21])
+    }
+
+    func testBareSeek() async throws { try await playback("seek", explicit: false) }
+    func testBarePlaying() async throws { try await playback("baseline") }
+    func testBarePlayingSeek() async throws { try await playback("seek") }
+    func testBarePlayingUpdate() async throws { try await playback("single") }
+    func testSystemPlaying() async throws { try await playback("baseline", system: true) }
+    func testSystemPlayingSeek() async throws { try await playback("seek", system: true) }
+
+    private func playback(_ arm: String, explicit: Bool = true, system: Bool = false) async throws {
+        continueAfterFailure = false
+        let audio = XCUIApplication(bundleIdentifier: "net.qays.TeachingTimer.WatchAudioProbe")
+        audio.launchArguments = ["--autoplay", "--progress-arm", arm, "--playback-limit-seconds", "65"]
+        if explicit { audio.launchArguments.append("--explicit-playback-state") }
+        audio.launch()
+        defer { audio.terminate() }
+        let host = system ? "com.apple.NanoNowPlaying" : "net.qays.TeachingTimer.NowPlayingProgressProbe"
+        try await observe(XCUIApplication(bundleIdentifier: host), at: [1, 12, 23, 32, 43, 54])
+        // Leave a player heartbeat after the final screenshot to bound its position.
+        try await Task.sleep(for: .seconds(2))
+    }
+}
