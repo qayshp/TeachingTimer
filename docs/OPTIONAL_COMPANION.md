@@ -5,6 +5,27 @@ The published bundle IDs are preserved. TestFlight packaging now embeds the Watc
 in a real iOS support app; the Watch declares independent execution and its existing
 parent identity. Local Debug/Release retain watch-only packaging.
 
+## Optional song countdown on the prototype branch
+
+In **Song Dial** on iPhone, open **Song countdown → Show on Watch** and
+allow Apple Music access. Off is the default. Music permission alone never
+switches this on. Select **On demand** for a 15-second window whenever the
+bright teaching dial opens or returns, or **Continuous** to keep checking
+while the dial is bright and active. Neither mode starts a class, begins
+playback or changes the Crown's purpose. A class can start before music.
+
+Play a normal-speed song in Music on the paired iPhone. Look for the music
+note and estimated minutes and seconds on the dial. The final ten seconds
+turn amber. Allow at least two advancing readings. A missing number means
+the estimate is unavailable or its window ended. Pause, switching players,
+a delayed response or a lost connection can all clear it. Return to the
+dial for another on-demand window. Turning off **Show on Watch** blocks
+timing on the phone immediately. An in-flight reading can take up to 1.8
+seconds to age out. This does not repair the native song progress ring.
+
+See the [comparison procedure](../tools/song-bridge/DIAL_COMPARISON.md)
+and [privacy details](PRIVACY.md#optional-song-countdown).
+
 ## Teaching guides
 
 The [iPhone home screen](../PhoneSupport/SupportApp.swift) opens four

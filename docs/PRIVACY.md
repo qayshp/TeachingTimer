@@ -8,6 +8,22 @@ not request location, contacts, microphone, camera or HealthKit data. Apple's
 native media controls communicate with system media services and the paired
 phone; Apple may separately collect system diagnostics under your Apple settings.
 
+## Optional song countdown
+
+In the Song Dial prototype, **Show on Watch** starts off. If you enable it
+and allow Apple Music access, the iPhone checks playback on Watch requests,
+including when the companion is in the background. The paired apps exchange
+the mode, a random per-launch request identifier and sequence, playback and
+app state, and timing values. Checks compare the queue entry locally.
+The feature sends no title, artwork, queue identity, audio or volume data.
+
+The iPhone saves the mode. Turn **Show on Watch** off to remove that choice
+and stop sharing timing. You can revoke Music access in iPhone Settings.
+Song timing is excluded from support reports. The separately signed study
+build also keeps a local Watch cache of up to 4,096 request and lifecycle
+events, including elapsed time, mode and result codes. It replaces this
+file at launch and omits song position, duration and identifying information.
+
 ## What stays on the Watch
 
 - Current class timing: exact initial Start, scheduled start, duration and end.

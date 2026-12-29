@@ -57,6 +57,13 @@ struct ClassControlsView: View {
     var body: some View { Text("Visual fixture only") }
 }
 
+// This fixture overlays a local scripted estimate. Never activate WCSession.
+struct SongCountdownLayer: View {
+    let date: Date
+    let selected: Bool
+    var body: some View { EmptyView() }
+}
+
 @main
 struct FacePreview: App {
     @State private var page = 0
