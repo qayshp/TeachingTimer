@@ -56,6 +56,25 @@ final class CompanionChecks: XCTestCase {
         XCTAssertTrue(alert.waitForNonExistence(timeout: 5))
     }
 
+    private func checkSongCountdown(large: Bool = false) {
+        let link = app.buttons["song-countdown-settings"]
+        reveal(link)
+        XCTAssertTrue(link.label.contains("Off"))
+        link.tap()
+        let enabled = app.switches["song-countdown-enabled"].firstMatch
+        XCTAssertTrue(enabled.waitForExistence(timeout: 5))
+        XCTAssertFalse(enabled.isEnabled)
+        XCTAssertEqual(enabled.value as? String, "0")
+        checkText("requires a paired iPhone")
+        if large {
+            reveal(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Turn off Show on Watch'")).firstMatch)
+        } else {
+            checkText("15 seconds")
+        }
+        capture(large ? "Song countdown large" : "Song countdown off")
+        back()
+    }
+
     func testGuides() {
         launch()
         capture("Home")
@@ -69,6 +88,7 @@ final class CompanionChecks: XCTestCase {
         back()
         open("guide-teaching-face", showing: "Top left", capture: "Utility")
         back()
+        checkSongCountdown()
         open("support-diagnostics", showing: "Include", capture: "Diagnostics")
         XCTAssertFalse(app.buttons["Get diagnostics from Watch"].isEnabled)
         XCTAssertFalse(app.buttons["Email support"].exists)
@@ -78,6 +98,7 @@ final class CompanionChecks: XCTestCase {
         back()
         open("About & privacy", showing: "No account", capture: "Privacy")
         back()
+        reveal(app.buttons["Contact support"])
         app.buttons["Contact support"].tap()
         checkMailFallback("teachingtimer@qays.net")
         app.terminate()
@@ -119,6 +140,7 @@ final class CompanionChecks: XCTestCase {
         reveal(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Bottom'")).firstMatch)
         capture("Slots large")
         back()
+        checkSongCountdown(large: true)
         let diagnostics = app.buttons["support-diagnostics"]
         reveal(diagnostics)
         diagnostics.tap()

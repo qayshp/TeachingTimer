@@ -249,6 +249,10 @@ class ArtifactChecks(unittest.TestCase):
             cases = {
                 'missing': None,
                 'old watch-only policy': watch_policy,
+                'missing preference reason': plistlib.dumps(dict(companion_policy, NSPrivacyAccessedAPITypes=[])),
+                'wrong preference reason': plistlib.dumps(dict(companion_policy, NSPrivacyAccessedAPITypes=[
+                    {'NSPrivacyAccessedAPIType': 'NSPrivacyAccessedAPICategoryUserDefaults',
+                     'NSPrivacyAccessedAPITypeReasons': ['1C8F.1']}])),
                 'missing type': plistlib.dumps(dict(companion_policy, NSPrivacyCollectedDataTypes=types[1:])),
                 'unlinked': plistlib.dumps(dict(companion_policy, NSPrivacyCollectedDataTypes=[
                     dict(types[0], NSPrivacyCollectedDataTypeLinked=False), *types[1:]])),

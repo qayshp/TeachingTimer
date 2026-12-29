@@ -5,7 +5,7 @@
 
 // Pass as an override to xcodebuild for the paired development trial only.
 // Keep the teaching build, existing probes and all three sets of data separate.
-SONG_DIAL_ID = net.qays.SessionClockCue
+// Specify SONG_DIAL_ID on the command line. Never default to a teaching app ID.
 SONG_DIAL_ID_TeachingTimerDistribution = $(SONG_DIAL_ID)
 SONG_DIAL_ID_TeachingTimer = $(SONG_DIAL_ID).watchkitapp
 SONG_DIAL_ID_TeachingTimerComplications = $(SONG_DIAL_ID).watchkitapp.complications

@@ -41,6 +41,7 @@ MAC_TOOL_FILES = {
 COMPANION_INPUTS = {
     "TeachingTimer/AppIdentity.swift", "TeachingTimer/DiagnosticCompanion.swift",
     "TeachingTimer/DiagnosticRequest.swift", "TeachingTimer/DiagnosticReportFormat.swift",
+    "TeachingTimer/SongMode.swift", "TeachingTimer/SongTiming.swift",
 }
 NATIVE_PROBE_PREFIXES = (
     "tools/crown-event-probe/", "tools/watch-local-volume-probe/",
