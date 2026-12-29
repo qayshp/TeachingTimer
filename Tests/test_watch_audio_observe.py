@@ -27,6 +27,8 @@ def journal(arm="baseline", seconds=60):
             anchor.update(lastMetadataPosition=position, lastMetadataEvent=event,
                           lastMetadataUptime=100 + offset, lastMetadataTimestampUnix=1000 + offset,
                           lastMetadataRate=1, metadataPublishCount=1 if offset == 0 else 2)
+            if event == "scheduled_queue":
+                anchor.update(lastQueueCount=1, lastQueueIndex=0)
         rows.append(dict(runID="one", eventSequence=len(rows) + 1, event=event, progressArm=arm,
                          playerCurrentTime=position, playing=True, timestampUnix=1000 + offset + 0.002,
                          uptime=100 + offset + 0.002, duration=180, trackID=analysis.TRACK, route=["Headphones"],
@@ -46,8 +48,8 @@ def frames():
 
 
 class SourceTests(unittest.TestCase):
-    def test_independent_prerequisites_for_all_three_arms(self):
-        for arm, count in (("baseline", 1), ("single", 2), ("seek", 2)):
+    def test_independent_prerequisites_for_all_arms(self):
+        for arm, count in (("baseline", 1), ("single", 2), ("seek", 2), ("queue", 2)):
             with self.subTest(arm=arm):
                 result = analysis.analyze(journal(arm), arm, "one", frames())
                 self.assertEqual(result["errors"], [])
@@ -58,6 +60,15 @@ class SourceTests(unittest.TestCase):
                 self.assertEqual(result["heartbeatCount"], 60)
                 self.assertEqual(result["lastPosition"], 150 if arm == "seek" else 60)
                 self.assertEqual(result["brackets"][6]["firstPosition"], 122 if arm == "seek" else 32)
+
+    def test_queue_marker_never_counts_as_an_equivalent_update(self):
+        for arm, index in (("queue", 12), ("queue", 42), ("single", 42)):
+            rows = journal(arm)
+            rows[index].update(lastQueueCount=2, lastQueueIndex=1)
+            self.assertFalse(analysis.analyze(rows, arm, "one")["playerGatePassed"])
+        rows = journal("queue")
+        del rows[31]["lastQueueIndex"]
+        self.assertFalse(analysis.analyze(rows, "queue", "one")["playerGatePassed"])
 
     def test_no_image_claim_from_source_only(self):
         rows = journal()

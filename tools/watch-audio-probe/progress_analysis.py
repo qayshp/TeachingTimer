@@ -6,7 +6,7 @@ import json
 import math
 from pathlib import Path
 
-ACTIONS = {"baseline": None, "single": "scheduled_republish", "seek": "scheduled_seek"}
+ACTIONS = {"baseline": None, "single": "scheduled_republish", "seek": "scheduled_seek", "queue": "scheduled_queue"}
 ANCHOR = ("lastMetadataUptime", "lastMetadataTimestampUnix", "lastMetadataPosition",
           "lastMetadataRate", "lastMetadataEvent")
 TRACK = "watch-local-silent-pcm-180"
@@ -82,6 +82,13 @@ def check_publications(rows, arm):
         require(type(row["metadataPublishCount"]) is int and row["metadataPublishCount"] == len(publications)
                 and all(row[k] == publications[-1][k] for k in ANCHOR),
                 "Publication count or timing anchor changed unexpectedly")
+        if row["lastMetadataEvent"] == "scheduled_queue":
+            require(type(row["lastQueueCount"]) is int and row["lastQueueCount"] == 1
+                    and type(row["lastQueueIndex"]) is int and row["lastQueueIndex"] == 0,
+                    "Expected a single-item queue after the marked update")
+        else:
+            require("lastQueueCount" not in row and "lastQueueIndex" not in row,
+                    "Unexpected queue metadata in a control run")
         predicted = row["lastMetadataPosition"] + row["lastMetadataRate"] * (row["uptime"] - row["lastMetadataUptime"])
         delta = abs(predicted - row["playerCurrentTime"])
         require(delta <= MAX_ERROR, "Actual player position disagrees with the last submitted anchor")

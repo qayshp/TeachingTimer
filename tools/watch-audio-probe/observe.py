@@ -67,8 +67,9 @@ def preflight(device, plan):
                 source=app_details(device, BUNDLE), host=app_details(device, plan["hostBundle"]))
     if plan["roundTrip"]:
         plan["otherHost"] = app_details(device, plan["roundTrip"][1])
-    if plan["source"]["build"] != "4":
-        raise ValueError("Install the build 4 silent fixture with Simulator state controls")
+    builds = {"5"} if plan["arm"] == "queue" else {"4", "5"}
+    if plan["source"]["build"] not in builds:
+        raise ValueError("Install silent fixture build 5, or build 4 for a non-queue run")
     data = Path(simctl("get_app_container", device, BUNDLE, "data"))
     return data / "Documents/WatchAudioProbe.jsonl"
 

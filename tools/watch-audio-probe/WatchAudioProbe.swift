@@ -13,6 +13,9 @@ private let trackID = "watch-local-silent-pcm-180"
 
 private enum ProgressArm: String {
     case baseline, single, seek
+    #if targetEnvironment(simulator)
+    case queue
+    #endif
 
     static func selected(from arguments: [String]) -> ProgressArm? {
         let indices = arguments.indices.filter { arguments[$0] == "--progress-arm" }
@@ -172,10 +175,17 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
                 record("scheduled_action_skipped")
                 return
             }
-            if arm == .single {
+            switch arm {
+            case .single:
                 publishTransition("scheduled_republish")
-            } else if arm == .seek {
+            case .seek:
                 seek(to: 120, source: "scheduled_seek")
+            #if targetEnvironment(simulator)
+            case .queue:
+                publishTransition("scheduled_queue")
+            #endif
+            case .baseline, nil:
+                break
             }
         }
     }
@@ -189,7 +199,7 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
         let uptime = ProcessInfo.processInfo.systemUptime
         let timestamp = Date().timeIntervalSince1970
         publishCount += 1
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = [
+        var info: [String: Any] = [
             MPMediaItemPropertyTitle: trackTitle,
             MPMediaItemPropertyArtist: "Local Watch fixture",
             MPMediaItemPropertyAlbumTitle: "Transition metadata only",
@@ -202,10 +212,19 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
             MPNowPlayingInfoPropertyExternalContentIdentifier: trackID
         ]
         #if targetEnvironment(simulator)
+        // An ordinary accurate republish can be coalesced. In a separate arm
+        // also identify the real singleton queue, without changing items.
+        if event == "scheduled_queue" {
+            info[MPNowPlayingInfoPropertyPlaybackQueueCount] = 1
+            info[MPNowPlayingInfoPropertyPlaybackQueueIndex] = 0
+        }
+        #endif
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        #if targetEnvironment(simulator)
         // Apple's documentation limits this to macOS. This opt-in Simulator
         // comparison tests observed behavior and makes no hardware assumption.
         // Never add a state write to the single update or the positive control.
-        if explicitState, event != "scheduled_republish", event != "scheduled_seek" {
+        if explicitState, !event.hasPrefix("scheduled_") {
             let state: MPNowPlayingPlaybackState = rate == 1 ? .playing : .paused
             if lastWrittenState != state {
                 MPNowPlayingInfoCenter.default().playbackState = state
@@ -219,6 +238,10 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
             "lastMetadataUptime": uptime, "lastMetadataTimestampUnix": timestamp,
             "lastMetadataEvent": event, "trackID": trackID
         ]
+        #if targetEnvironment(simulator)
+        metadata["lastQueueCount"] = info[MPNowPlayingInfoPropertyPlaybackQueueCount]
+        metadata["lastQueueIndex"] = info[MPNowPlayingInfoPropertyPlaybackQueueIndex]
+        #endif
         signposter?.emitEvent("Published", "run=\(self.runID, privacy: .public) event=\(event, privacy: .public) elapsed=\(elapsed)")
         record(event)
         // At most one intervention per process, during uninterrupted playback only.

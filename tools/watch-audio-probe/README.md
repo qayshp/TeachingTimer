@@ -52,12 +52,14 @@ long and the limit uses elapsed time since Play, including in the seek arm.
 | `baseline` (default) | None. One publication until a transition or seek. |
 | `single` | Republish the actual player position and rate once, without a seek. |
 | `seek` | Set the player to 120 seconds and publish its actual resulting position once. |
+| `queue` (Simulator build 5+) | Republish the actual position and rate once, adding queue index 0 and count 1. |
 
 The first heartbeat at or after 30 seconds triggers the selected action.
 After a pause, other publication, sampled endpoint change, lost playback,
 large delay or implausible position the action is cancelled or skipped. Start
 a new process for another attempt. Invalid or repeated arm selections block
-setup. Judge timing from `scheduled_republish` or `scheduled_seek` in the journal.
+setup. Judge timing from `scheduled_republish`, `scheduled_seek` or
+`scheduled_queue` in the journal.
 
 Each publication and subsequent sample carries its exact submitted
 `lastMetadataPosition`, `lastMetadataRate`, `duration`, `trackID`, the anchor
@@ -130,6 +132,14 @@ the flag the Simulator fixture makes no such assignment. The state code
 is compiled out of the device app. Apple lists [playbackState](https://developer.apple.com/documentation/mediaplayer/mpnowplayinginfocenter/playbackstate)
 as available on watchOS but describes its effect only for macOS. Recheck
 actual behavior on every runtime. No production app uses this control.
+
+When the equivalent timing update is skipped, run a **separate** comparison
+with `--arm queue --explicit-playback-state` in both hosts. Check that
+`lastQueueCount` and `lastQueueIndex` appear only after the second publication.
+The queue description changes while the track, route, title, player, state
+write count and item identifier stay the same. Look for a corresponding
+service response as well as pixel changes. This tests the combined metadata
+event. It cannot isolate elapsed time alone.
 
 To hold the actual source process, item, playback and output constant,
 run a separate baseline with three visits. This example opens standalone
