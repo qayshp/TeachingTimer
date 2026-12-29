@@ -50,8 +50,9 @@ can be rebuilt from this history.
   The Watch showed amber 10 through 2, then Ended. The next estimate took
   about six seconds to appear. The [other trials](../tools/song-bridge/PHYSICAL.md#what-the-watch-could-show)
   include a gap during the final ten seconds and suppressed estimates during
-  Amazon Music playback. The [teaching layout](../tools/song-bridge/README.md#teaching-face-layout-experiment)
-  has only seen synthetic input. The shipping app has no song countdown.
+  Amazon Music playback. A [subsequent dial prototype](../tools/song-bridge/DIAL_COMPARISON.md#physical-comparison-on-december-29-2026)
+  displayed estimates on the physical Watch, with gaps in both modes.
+  The shipping app has no song countdown.
 - **Phone observations.** During two checks, all 38 passive volume readings
   reported speaker at zero. Adjacent Music screens indicated AirPlay. The
   receiver level was not independently measured. Never restore volume from
@@ -171,6 +172,10 @@ For Apple, preserve a matched good and bad handoff with the client reads,
 first request, phone receipt and applied value. Ask which value the Crown
 calculation used and when it was invalidated. For missing writes ask where
 processing stopped between window delivery, control dispatch and setter.
+Apple documents [focus()](https://developer.apple.com/documentation/watchkit/wkinterfacevolumecontrol/focus%28%29)
+for directing Crown input. Whether that also refreshes the volume used
+for the first adjustment remains an open question for the
+[focused sample](../tools/volume-focus-reproducer/README.md).
 
 **Mitigation experiment if the prior timer level predicts the first write.**
 In a separate probe, compare retaining the control with creating it once at
@@ -291,9 +296,10 @@ presented. This separates input data, time calculation and display failure.
   A phone can answer while reporting the Watch unreachable, and a second
   send [did not guarantee recovery](../tools/song-bridge/STARTUP.md).
   Hide the estimate on stale or ambiguous data. Require two fresh readings
-  before showing seconds again. Compare a
-  short on-demand request after idle with continuous polling and the clock
-  alone. Measure both batteries, missed seconds and first useful reading.
+  before showing seconds again. The [bright-screen comparison](../tools/song-bridge/DIAL_COMPARISON.md)
+  measured requests and delays. Repeat with real wrist wakes after idle,
+  screen sharing off and the clock alone as a control. Measure both
+  batteries, missed seconds and first useful reading.
   Leave teaching independent of the phone. No Amazon Music countdown was
   demonstrated.
 

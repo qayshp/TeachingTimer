@@ -28,6 +28,7 @@ check DiagnosticRequest TeachingTimer/AppIdentity.swift TeachingTimer/Diagnostic
 check DiagnosticReport TeachingTimer/DiagnosticReportFormat.swift TeachingTimer/DiagnosticReport.swift Tests/DiagnosticReportChecks.swift
 check DiagnosticReportFile TeachingTimer/DiagnosticReportFormat.swift TeachingTimer/DiagnosticReportFile.swift Tests/DiagnosticReportFileChecks.swift
 check VolumeDiagnostics TeachingTimer/LandmarkDiagnostics.swift TeachingTimer/RuntimeDiagnostics.swift TeachingTimer/VolumeControlDiagnostics.swift Tests/VolumeControlDiagnosticsChecks.swift
+check SongDial tools/song-bridge/SongClock.swift tools/song-bridge/dial/SongMode.swift tools/song-bridge/dial/SongDial.swift Tests/SongDialChecks.swift
 check MediaReloadPolicy TeachingTimer/MediaReloadPolicy.swift Tests/MediaReloadPolicyChecks.swift
 check VolumeRefresh TeachingTimer/VolumeRefreshState.swift Tests/VolumeRefreshChecks.swift
 check RuntimeRenewal -D CONTROLLER_CHECKS TeachingTimer/PersistenceDiagnostics.swift TeachingTimer/ClassContext.swift TeachingTimer/LandmarkDiagnostics.swift TeachingTimer/RuntimeDiagnostics.swift TeachingTimer/RuntimeRenewalRules.swift TeachingTimer/ExtendedRuntimeController.swift Tests/RuntimeRenewalChecks.swift

@@ -5,6 +5,9 @@ The teaching app, its media controls and its saved state are independent.
 See [the physical Apple Music trials and delay analysis](PHYSICAL.md) for
 what worked with the phone app in the background and where the cue vanished.
 
+The separate [dial comparison](DIAL_COMPARISON.md) measures the integrated
+prototype. Its journal format and persistent opt-in differ from this probe.
+
 ## Timing model
 
 Run the model and synthetic tests from the repository root.
