@@ -141,8 +141,8 @@ Preserve both journals before each relaunch.
   identifiers or content. A denied request hides estimates. Permission persists
   at OS level. The in-app opt-in remains in memory through background transitions
   and clears on a new silent test or process restart. If the OS grants execution
-  and delivers a background request the same read path runs. Music availability
-  while locked is unverified. Simulator hides the permission button.
+  and delivers a background request the same read path runs. The [locked-phone trials](PHYSICAL.md#what-survived-phone-lock)
+  demonstrated short reads on one physical pair. Simulator hides the permission button.
 - Enable **Observe phone volume** or explicitly launch the phone probe with
   `--observe-volume` for foreground-only [outputVolume](https://developer.apple.com/documentation/avfaudio/avaudiosession/outputvolume)
   readings, sampled approximately once per second. Require a single recognized
@@ -381,6 +381,14 @@ time, independent song position or continuous availability. No raw song
 position or identifier is included. An unmatched or legacy pair cannot
 pass. A successful contact-only check may still fail this test.
 
+Use [`--window FIRST LAST`](PHYSICAL.md#recheck-the-two-intervals) to
+compare inclusive ranges in one complete v2 pair. Repeat the option for
+several ranges. Every sequence in a range must be an ordinary send.
+Duplicate answers are counted separately and cannot certify delivery.
+An estimate requires both observations in range. The rest of the report
+still covers the whole launch. Run the whole-launch gates separately.
+Never infer phone lock from a background response.
+
 Only use `--simulator-clock` with same-host Simulator captures. It attributes
 send attempts using the latest phone scene transition at the Watch's wall
 timestamp. The two independent journals may stop at different times. Avoid
@@ -427,13 +435,10 @@ showed **Timeout** with no seconds, **Waiting** with no seconds, then amber
 at 2.051 s could not restore the estimate. The sixth request supplied the
 second fresh reading. This controlled delay does not use Watch Connectivity.
 
-Next, compare the updated deadline and cold-start behavior on a supervised,
-signed pair with the same silent stopwatch. A useful
-run has timely replies while active and backgrounded, a visible final-ten cue,
-and prompt clearing on pause, seek, track replacement, missing input and link
-loss. Repeat after actual phone lock. Measure battery impact separately before
-considering a product change. An authorized Music test also needs a provisioned
-build and a separate check against another player taking over.
+The [supervised hardware runs](PHYSICAL.md) subsequently checked the silent
+stopwatch, Apple Music, a second player, process restart and phone lock.
+Require fresh estimates after an interruption. Long idle intervals, a dimmed
+Watch and battery cost remain separate checks.
 
 ## Teaching face layout experiment
 

@@ -329,11 +329,35 @@ def unmatched_answer_outcomes(counts, matched, sent, timed_out, callbacks, test=
     return outcomes
 
 
-def analyze(watch_path, phone_path=None, simulator_clock=False, allow_legacy=False):
+def request_window(first, last, sent, replies, matched, timed_out, callbacks, candidates):
+    """Summarize complete ordinary request ranges. Never infer lock state from a phone phase."""
+    tokens = {n for n in sent if first <= n <= last}
+    require(tokens and len(tokens) == last - first + 1)
+    answers = [row for row in candidates if row["sequence"] in tokens]
+    counts = Counter(row["sequence"] for row in answers)
+    decoded = [replies[n] for n in tokens if n in replies]
+    paired = {n: matched[n] for n in tokens if n in matched}
+    return {
+        "first": first, "last": last, "sends": len(tokens),
+        "uniquePhoneAnswers": sum(count == 1 for count in counts.values()),
+        "duplicateAnswerSequences": sum(count > 1 for count in counts.values()),
+        "phoneAnswerPhases": Counter(row["phase"] for row in answers),
+        "phoneStatuses": Counter(row["status"] for row in answers),
+        "timeouts": len(tokens.intersection(timed_out)),
+        "sendsWithoutCallback": len(tokens.difference(callbacks)),
+        "decodedReplyReasons": Counter(row["reason"] for row in decoded),
+        "matchingReplies": len(paired),
+        # Require both samples inside this window even if the first reply was steady.
+        "matchedEstimates": matched_estimates(replies, sent, paired),
+    }
+
+
+def analyze(watch_path, phone_path=None, simulator_clock=False, allow_legacy=False, windows=()):
     watch = load(watch_path, "watch", allow_legacy)
     check_order(watch)
     launch = watch[0].get("launch")
     legacy = launch is None
+    require(not windows or (not legacy and phone_path is not None))
     local = watch[0]["kind"] == "previewStart"
     require(not local or (phone_path is None and not simulator_clock))
     first = next((row["time"] for row in watch
@@ -444,6 +468,12 @@ def analyze(watch_path, phone_path=None, simulator_clock=False, allow_legacy=Fal
         "foregroundVolumeByRoute": Counter(row["route"] for row in phone if row["kind"] == "volume"),
         "volumeReadLatency": summary(row["age"] for row in phone if row["kind"] == "volume"),
     })
+    if windows:
+        require(candidates)
+        result["requestWindows"] = [
+            request_window(first, last, sent, replies, matched, timed_out, callbacks, candidates)
+            for first, last in windows
+        ]
     if simulator_clock:
         # Same-host Simulator timestamps are an explicit assumption. Never infer physical lock state.
         for rows in (phone, watch):
@@ -468,9 +498,13 @@ def main():
                         help="Fail unless matching answers and replies exist in active and background phases.")
     parser.add_argument("--require-estimates", choices=("music", "silent"),
                         help="Require a matched two-reading estimate for this source in each phone phase.")
+    parser.add_argument("--window", action="append", nargs=2, type=int, metavar=("FIRST", "LAST"),
+                        help="Also report an inclusive range of ordinary v2 requests. Requires paired journals.")
     args = parser.parse_args()
+    if args.window and (args.require_both_phases or args.require_estimates):
+        parser.error("Run whole-launch verification separately from request windows.")
     try:
-        response = analyze(args.watch, args.phone, args.simulator_clock, args.allow_legacy)
+        response = analyze(args.watch, args.phone, args.simulator_clock, args.allow_legacy, args.window)
     except (OSError, KeyError, TypeError, ValueError, OverflowError, RecursionError):
         print("Cannot verify Song Bridge journals. Check completeness, fields, roles and versions. "
               "Unversioned captures require --allow-legacy.", file=sys.stderr)

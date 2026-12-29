@@ -78,6 +78,45 @@ class SongBridgeAnalysis(unittest.TestCase):
             text=True, capture_output=True, timeout=10,
         )
 
+    def test_window_needs_both_readings_inside_the_range(self):
+        watch, phone = music_trial()
+        self.write(watch, phone)
+        command = [sys.executable, str(PROGRAM), "--watch", self.watch, "--phone", self.phone,
+                   "--window", "2", "3", "--window", "3", "3"]
+        output = subprocess.run(command, text=True, capture_output=True, check=True, timeout=10)
+        both, last = json.loads(output.stdout)["requestWindows"]
+        self.assertEqual(both["matchedEstimates"], {"music": {"background": 1}})
+        self.assertEqual(last["decodedReplyReasons"], {"steady": 1})
+        self.assertEqual(last["matchingReplies"], 1)
+        self.assertEqual(last["matchedEstimates"], {})
+        self.assertNotIn(LAUNCH, output.stdout)
+        self.assertEqual(self.gate("--window", "1", "3").returncode, 2)
+
+    def test_window_distinguishes_answer_callback_and_timeout(self):
+        watch, phone = music_trial()
+        watch[-1] = event("timeout", 3.81, sequence=3, roundTrip=.81)
+        phone.append(phone[-1])
+        self.write(watch, phone)
+        data = analysis.analyze(self.watch, self.phone, windows=[(2, 3)])["requestWindows"][0]
+        self.assertEqual(data["uniquePhoneAnswers"], 1)
+        self.assertEqual(data["duplicateAnswerSequences"], 1)
+        self.assertEqual(data["matchingReplies"], 1)
+        self.assertEqual(data["timeouts"], 1)
+        self.assertEqual(data["sendsWithoutCallback"], 1)
+        self.assertEqual(data["matchedEstimates"], {})
+
+    def test_window_rejects_missing_sequences_and_unpaired_inputs(self):
+        watch, phone = music_trial()
+        self.write(watch, phone)
+        for span in [(1, 4), (2, 1), (0, 3), (4, 4)]:
+            with self.assertRaises(ValueError):
+                analysis.analyze(self.watch, self.phone, windows=[span])
+        with self.assertRaises(ValueError):
+            analysis.analyze(self.watch, windows=[(1, 3)])
+        self.write(watch, [dict(r, launch=OTHER) if r["kind"] == "answer" else r for r in phone])
+        with self.assertRaises(ValueError):
+            analysis.analyze(self.watch, self.phone, windows=[(1, 3)])
+
     def test_startup_comparison_requires_a_real_quiet_period(self):
         watch, _ = trial()
         self.write(watch)

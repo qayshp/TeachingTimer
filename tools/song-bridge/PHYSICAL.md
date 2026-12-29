@@ -1,7 +1,7 @@
 # Apple Music timing on a physical Watch
 
 December 29, 2026 · Watch SE 3 40 mm, watchOS 27.2.1 · iOS 27.3 · Xcode 27.3.
-Development probes from `04747ad`, protocol 2. The phone owner granted Music
+Development probes from `04747ad` and `ed2950f`, protocol 2. The owner granted Music
 access. [Operating instructions](README.md#build-and-operate) and
 [paired analysis](README.md#reproduce-and-analyze) apply. Device Hub was
 sharing both screens. Only timing estimates appeared on the separate Watch
@@ -12,10 +12,10 @@ only seen synthetic input. No change to the published or installed timer.
 
 **A short Apple Music countdown worked with the phone probe in the background.**
 That means the app received a request and recorded its phase as background.
-A foreground-only phone UI is unnecessary for these short runs. This does
-not establish continued execution, a successful cold launch, phone lock,
-battery cost or reliability over a class. The app has no audio background
-mode. The Watch initiated each request.
+The first series (`04747ad`) checked short foreground and background use.
+The [second series](#what-survived-phone-lock) checked cold launch and phone
+lock separately. The app has no audio background mode. The Watch initiated
+each request. Neither series measured power or class-length reliability.
 
 | Trial | Requests | Decoded in time | Retired late | Matched estimates, phone active / background |
 | --- | ---: | ---: | ---: | ---: |
@@ -99,12 +99,94 @@ and 1,184 ms after. These intervals include app and framework work through
 the Watch main actor's clock read. They cannot isolate the network, the
 time of native callback delivery or a single slow component.
 
+## What survived phone lock
+
+A separate series on the same hardware used `ed2950f` on both devices. The
+Watch probe remained active during each check. The iPhone speaker was set
+to zero. The Mac used Device Hub's Lock command with the owner available
+to unlock. The phone reported a passcode was required on repeated checks
+between lock and unlock. This was a supervised screen-sharing session.
+Neither keeping the display dim for a class nor radio sleep was tested.
+
+**Cold start.** The two probe processes were stopped with the developer
+tools, then only the Watch app was launched. The iPhone had no running
+probe at the precheck and started a new process in the background.
+Requests 1–89 all returned **unknown** with an unavailable source. This is
+the intended consent boundary. The first phone foreground started the
+silent stopwatch. Both screens showed 38 seconds left and the logs verified
+9 active and 28 background estimates. The owner had already granted OS
+permission. We selected Music timing once for the two lock tests.
+A developer termination is distinct from a user force-quit. This did not test
+a cold Music read.
+
+**Lock during the song.** There were two startup timeouts before locking.
+The display recovered. Eight captures spanning 34 seconds of reported lock
+showed the estimate falling from 1:37 to 1:03. The iPhone answered each of
+the 45 requests in the approximate wall-time window (183–227). One callback
+took 949 ms and was discarded. A later 794 ms callback met the 800 ms
+deadline on its own. Its arrival was about 1.85 s after the **previous**
+send, outside the 1.8 s age limit. The model required another reading.
+A few successful screenshots can miss such gaps. At the 250 ms margin
+the delay analysis could not place either lock-window timeout wholly
+before or after the reply. The 2.57 s callback **before** lock included
+at least 1.085 s before the phone invoked the reply handler.
+
+**Lock before Watch return.** With the Watch probe in the background, we
+resumed the same song in Music with 44 seconds left. We locked the phone
+before reopening the Watch probe. The first reply said paused, followed by
+playing and then a usable estimate. The request log lacks an independent
+playback clock for that first reply. Keep the two-reading rule.
+
+- Nine consecutive one-second Watch captures showed amber **10 through 2**
+  with the last-ten label. The next said Ended. There was no captured 1.
+- The Watch cleared the number and showed Changed, Timeout and Waiting.
+  The next track's estimate appeared about six seconds after Ended in the
+  captures. A 1.07 s callback was discarded during the change.
+- Music showed a different track after unlock. Pausing on the iPhone
+  cleared the estimate and the Watch showed Paused. A pause action is
+  distinct from a missing data point. There was no audible comparison.
+
+### Recheck the two intervals
+
+Keep one full pair of private v2 journals. Phone background is **not**
+a lock detector. Record permission, lock, unlock and first send separately.
+For this run the Mac sampled lock from about 12:15:43 to 12:16:30 and
+12:18:22 to 12:19:16 Pacific. Trim about two seconds at either end when
+selecting sends and replies to reduce sensitivity to clock differences.
+These are approximate windows. No assumption of synchronized clocks enters
+the pairing or latency calculations.
+
+| Request range, inclusive | Unique phone answers | Accepted matches | Timeouts | Two-reading Music estimates |
+| --- | ---: | ---: | ---: | ---: |
+| 185–225, lock during playback | 41 | 40 | 1 | 37 |
+| 248–292, lock before re-entry | 45 | 44 | 1 | 39 |
+
+All answers in these ranges were from the background. No duplicates or
+missing callbacks remained in the complete capture. Each estimate requires
+**both** matched inputs inside its window. This excludes a steady first
+row relying on an earlier sample. These counts do not measure time with
+the number visible. Ranges are specific to this launch. For new trials
+choose the ranges from independent observations and retain the full logs.
+
+```sh
+python3 tools/song-bridge/analyze.py --watch "$watchLog" --phone "$phoneLog" \
+  --window 1 89 --window 90 160 --window 185 225 --window 248 292
+```
+
+Two attempts to copy a growing Watch journal failed with file transfer
+errors (7000 / 11001). Later copies after polling stopped succeeded.
+The earlier successful phone and Watch captures were exact prefixes of
+the final pair. A failed file copy is not a failed playback request.
+
 ## Decision
 
 Keep the estimate optional and hide it when evidence expires. Extending
 the timeout could display an old song through a pause, seek or switch.
-Before considering product integration, compare end-of-track availability
-with the phone actually locked, the Watch dimmed and a warm return after
-idle. Require fresh timing after interruptions and no credible countdown
-for the wrong player. Measure missing seconds as well as error, and
-separately check class-length power and immediate Crown response.
+The next comparison is a brief on-demand reading after an idle interval,
+with the phone locked and the Watch dimmed between glances. Measure the
+first usable estimate, missing seconds, clock error, wrong-player exposure
+and response to a Crown turn. Compare with continuous polling and the clock
+alone. Keep the same output, duration, display policy and wrist routine,
+disable screen sharing, disconnect chargers and record both devices' battery
+levels independently. Keep playback identical and alternate test order.
+A lower request count by itself is not a battery measurement.
