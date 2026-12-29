@@ -10,6 +10,11 @@ the [Control A and Isolated B comparison](#timer-volume-comparison).
 The [roadmap](ROADMAP.md#next-work) sets priorities. Arrange each physical
 session with the owner first. No unattended test is scheduled.
 
+For shorter diagnostic trials, see the December 29 proposals to
+[vary the prior timer level on one output](MEDIA_DIAGNOSTICS_2026-12-29.md#one-output-three-starting-levels)
+and [republish one accurate position during steady Watch playback](MEDIA_DIAGNOSTICS_2026-12-29.md#one-update-during-steady-playback).
+The latter needs a separate fixture change. Neither trial has run yet.
+
 ## Timer volume comparison
 
 **Question for [#3](https://github.com/qayshp/TeachingTimer/issues/3).** Does

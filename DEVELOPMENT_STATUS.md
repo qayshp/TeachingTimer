@@ -123,11 +123,16 @@ did not access devices, sign for distribution or upload.
   The [retained tap](docs/VOLUME_CONTROL_RECOVERY.md#retained-control-after-refresh--december-11)
   requests focus. Use embedded Now Playing or phone controls if it fails.
   [Host isolation](docs/PHYSICAL_MEDIA_TEST_PLAN.md#timer-volume-comparison) remains experimental.
+  The [December 29 log analysis](docs/MEDIA_DIAGNOSTICS_2026-12-29.md#volume-evidence)
+  found first writes consistent with an older timer value in two classes.
+  The method cannot identify the source of a zero command.
 - **Song progress** (#8) can stall even with Now Playing outside the clock
   timeline. [Bare view and Apple sample](docs/MEDIA_PROGRESS_INCIDENT_2026-11-19.md)
   reproduced it while standalone Now Playing advanced. Entry or a qualified
   [wake refresh](docs/MEDIA_WAKE_REFRESH.md) can catch up once. Response latency
-  still needs measurement. The earlier blank-page defect is closed separately.
+  still needs measurement. [Rechecking the Watch-local source clock](docs/MEDIA_DIAGNOSTICS_2026-12-29.md#song-progress-evidence)
+  found under 44 ms of deviation across 325 playing samples despite the stall.
+  The earlier blank-page defect is closed separately.
 - **Runtime** has a distinct [awake relaunch rejection](docs/RUNTIME_RECOVERY.md)
   (#27) after the dimmed-start fix. Apple guidance on mindfulness sessions
   for teaching and renewal (#9) remains a release dependency.
