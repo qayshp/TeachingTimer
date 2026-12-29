@@ -1,5 +1,7 @@
 # Reading Watch controls without turning the Crown
 
+Start with [results and limitations](RESULTS.md). For a self-contained
+comparison in about 90 seconds, use the [portable source package](../progress-reproducer/README.md).
 The instruments live outside Session Clock. For the hypotheses see
 [volume and progress diagnostics](../../docs/MEDIA_DIAGNOSTICS_2026-12-29.md).
 Use one owner per Simulator, one owner for the physical pair. Keep full screenshots,
