@@ -12,7 +12,7 @@ import subprocess
 import time
 import wave
 
-from progress_analysis import ACTIONS, analyze
+from progress_analysis import ACTIONS, SPEEDS, analyze
 from progress_log import BUNDLE, collect
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -22,6 +22,7 @@ TIMES = (4, 9, 14, 19, 24, 27, 33, 38, 43, 48, 53, 58)
 SPARSE_TIMES = (4, 14, 27, 33, 43, 58)
 ROUND_TRIP_TIMES = (4, 14, 27, 35, 45, 58, 66, 76, 89)
 LATE_ENTRY_TIMES = (27, 33, 43, 58)
+LATE_RATE_TIMES = (17, 22, 27, 35, 46, 58)
 
 
 def simctl(*args):
@@ -150,7 +151,8 @@ def capture(device, out, plan, save):
         plan["sourceRunID"] = first["runID"]
         start = time.monotonic() - (time.time() - first["lastMetadataTimestampUnix"])
         if plan["lateEntry"]:
-            time.sleep(max(0, start + 24 - time.monotonic()))
+            delay = 14 if plan["arm"] in SPEEDS else 24
+            time.sleep(max(0, start + delay - time.monotonic()))
         for index, target in enumerate(plan["targets"]):
             if not plan["deferPlay"] and (index == 0 or (plan["roundTrip"] and index in (3, 6))):
                 bundle = plan["roundTrip"][index // 3] if plan["roundTrip"] else plan["hostBundle"]
@@ -202,7 +204,7 @@ def main(argv=None):
     schedule.add_argument("--round-trip", action="store_true",
                           help="Open the other host and return during one uninterrupted baseline")
     schedule.add_argument("--late-entry", action="store_true",
-                          help="For seek only, open at +24 seconds and get just one pre-event reference")
+                          help="Open at +24 s for a seek, +14 s for a speed change")
     schedule.add_argument("--defer-play", action="store_true",
                           help="Request playback after eight seconds with the comparison host already open")
     parser.add_argument("--execute", action="store_true")
@@ -211,8 +213,8 @@ def main(argv=None):
         parser.error("--round-trip requires --arm baseline")
     if args.seek_target_seconds is not None and args.arm != "seek":
         parser.error("--seek-target-seconds requires --arm seek")
-    if args.late_entry and args.arm != "seek":
-        parser.error("--late-entry requires --arm seek")
+    if args.late_entry and args.arm not in ("seek", *SPEEDS):
+        parser.error("--late-entry requires a seek or speed change")
     if args.defer_play and args.arm != "baseline":
         parser.error("--defer-play requires --arm baseline")
     os.umask(0o077)
@@ -228,7 +230,7 @@ def main(argv=None):
     other = HOSTS["system" if args.host == "bare" else "bare"]
     targets = SPARSE_TIMES if args.sparse_frames or args.defer_play else TIMES
     if args.late_entry:
-        targets = LATE_ENTRY_TIMES
+        targets = LATE_RATE_TIMES if args.arm in SPEEDS else LATE_ENTRY_TIMES
     limit = "96" if args.round_trip else "65"
     plan = {
         "executeRequested": args.execute, "simulator": args.simulator, "sourceBundle": BUNDLE,

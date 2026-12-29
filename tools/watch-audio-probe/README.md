@@ -236,6 +236,33 @@ after attaching to existing playback. Its single pre-event reference
 cannot establish a prior stall. It has a separate label in the report
 and retains the full 20-second post-event timing requirement.
 
+### Repeat the speed change without UI testing
+
+Use player build 9. With `--arm fast` or `--arm half`, `--late-entry`
+requests the host at +14 seconds. This leaves enough time for the initial
+ring to show a backward change without being clipped to zero. Capture
+three pre-change positions at +17, +22 and +27 s, then +35, +46 and +58 s.
+The three reference frames must span at least six seconds before the change.
+The shorter reference tests position only. Keep the full 20-second
+post-change window. There is no accessibility poll, test runner or host
+timer in this comparison.
+
+```sh
+for host in bare system
+do
+    python3 tools/watch-audio-probe/observe.py --simulator "$WATCH_SIMULATOR_UUID" \
+        --host "$host" --arm fast --explicit-playback-state \
+        --late-entry --output "work/ring-speed-new/$host" --execute || break
+done
+```
+
+Use the [offline review](../media-lab/README.md#automated-review) for each
+folder and check the screenshots. Require a verified rate change, advancing
+player positions and unchanged output. A shrinking ring after speeding up
+is the discriminating observation. Treat a missing arc as unscored. Compare
+with the steadily advancing standalone app before attributing a difference
+to the embedded host.
+
 ### Start playback with the host already open
 
 Build 7 adds `--defer-play` for a separate Simulator baseline. Check the

@@ -124,7 +124,7 @@ def check_samples(rows, publications):
     return beats, cut
 
 
-def check_frames(frames, beats, cut_unix, round_trip=None, late_entry=False):
+def check_frames(frames, beats, cut_unix, round_trip=None, late_entry=False, late_rate=False):
     """Bracket the entire screenshot request using measured heartbeats. No interpolated positions."""
     windows = {"before": [], "after": []} if not round_trip else {"first": [], "other": [], "return": []}
     if round_trip:
@@ -155,6 +155,11 @@ def check_frames(frames, beats, cut_unix, round_trip=None, late_entry=False):
                          "firstPosition": left["playerCurrentTime"], "lastPosition": right["playerCurrentTime"],
                          "firstSequence": left["eventSequence"], "lastSequence": right["eventSequence"]})
     for side, window in windows.items():
+        if side == "before" and late_rate:
+            require(len(window) == 3 and 10 <= cut_unix - window[0]["startedUnix"] <= 16
+                    and window[-1]["startedUnix"] - window[0]["endedUnix"] >= 6,
+                    "Need three delayed speed references spanning at least six seconds")
+            continue
         if side == "before" and late_entry:
             require(len(window) == 1 and cut_unix - window[0]["startedUnix"] <= 6,
                     "Need one late-entry reference within six seconds of the seek")
@@ -212,10 +217,13 @@ def analyze(rows, arm, run_id, frames=None, explicit_state=None, round_trip=None
                 require(before_play is not None, "Missing pre-playback reference frame")
                 result["deferredSeconds"] = check_preplay(rows, before_play, window[0])
             require(not round_trip or arm == "baseline", "Round trip requires one uninterrupted baseline")
-            require(type(late_entry) is bool and (not late_entry or arm == "seek"),
-                    "Late entry requires a scheduled seek")
-            result["lateEntrySingleReference"] = late_entry
-            result["brackets"] = check_frames(frames, beats, cut_unix, round_trip, late_entry)
+            require(type(late_entry) is bool and (not late_entry or arm in ("seek", *SPEEDS)),
+                    "Late entry requires a scheduled seek or speed change")
+            late_rate = late_entry and arm in SPEEDS
+            result["lateEntrySingleReference"] = late_entry and not late_rate
+            if late_rate:
+                result["lateRateEntry"] = True
+            result["brackets"] = check_frames(frames, beats, cut_unix, round_trip, late_entry, late_rate)
             result["frameTimingPassed"] = True
     except (ValueError, KeyError, TypeError, IndexError, OverflowError) as error:
         result["errors"].append(str(error))

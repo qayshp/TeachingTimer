@@ -146,7 +146,14 @@ def rate_test(groups, pubs):
             or max(f["angle"] for f in pre) - min(f["angle"] for f in pre) > 2):
         return dict(unscored="no_stable_pre_change_arc")
     if any("percent" not in f for f in pre + post):
-        return dict(unscored="missing_accessible_position")
+        # Unprofiled frames have no accessibility reading. Compare direction
+        # only. Do not reverse engineer a percentage from a rounded arc cap.
+        if (len(post) < 2 or any(f["angle"] is None for f in post)
+                or max(f["angle"] for f in post) - min(f["angle"] for f in post) > 2):
+            return dict(unscored="no_stable_post_change_arc")
+        delta = post[0]["angle"] - pre[-1]["angle"]
+        return dict(unscored="missing_accessible_position", observedChangeDegrees=delta,
+                    direction="backward" if delta < -8 else ("forward" if delta > 8 else "inconclusive"))
     if len({f["percent"] for f in pre}) != 1:
         return dict(unscored="no_stable_pre_change_reading")
     previous, update = pubs
@@ -215,7 +222,7 @@ def review(folder, profile, ring, text):
                             for i, g in enumerate(groups)])
     if report["arm"] in SPEEDS:
         result["rate"] = rate_test(groups, report["publications"])
-    for key in ("seekTargetSeconds", "lateEntrySingleReference", "deferredSeconds"):
+    for key in ("seekTargetSeconds", "lateEntrySingleReference", "lateRateEntry", "deferredSeconds"):
         if key in report:
             result[key] = report[key]
     if report["arm"] == "seek" and len(hosts) == 1:

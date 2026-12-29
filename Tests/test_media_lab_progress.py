@@ -180,6 +180,17 @@ class PixelReviewTests(unittest.TestCase):
         pre[-1]["angle"] = 54
         self.assertIn("unscored", progress.rate_test([pre, post], pubs))
 
+    def test_unprofiled_speed_reports_only_measured_direction_between_stable_arcs(self):
+        pre = [dict(angle=34)] * 3
+        for angle, direction in ((18, "backward"), (42, "inconclusive"), (50, "forward")):
+            post = [dict(angle=angle)] * 3
+            result = progress.rate_test([pre, post], [])
+            self.assertEqual(result["direction"], direction)
+            self.assertEqual(result["observedChangeDegrees"], angle - 34)
+            self.assertNotIn("fitsFixedTime", result)
+        for post in ([], [dict(angle=16)], [dict(angle=16), dict(angle=21)]):
+            self.assertNotIn("direction", progress.rate_test([pre, post], []))
+
     def test_faster_player_discriminates_backward_jump_from_moving_toward_new_anchor(self):
         pubs = [dict(lastMetadataPosition=0, lastMetadataRate=1, lastMetadataUptime=40),
                 dict(lastMetadataPosition=30, lastMetadataRate=1.5, lastMetadataUptime=70)]

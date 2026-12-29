@@ -299,6 +299,23 @@ class ObserverTests(unittest.TestCase):
         for invalid in (shots[:-1], shots[1:], [frames()[1], *shots[1:]]):
             self.assertFalse(analysis.analyze(rows, "seek", "one", invalid, late_entry=True)["frameTimingPassed"])
 
+    def test_delayed_rate_needs_three_references_and_full_post_window(self):
+        self.assertEqual(self.invoke("--arm", "fast", "--late-entry"), 0)
+        plan = json.loads((self.output / "manifest.json").read_text())
+        self.assertEqual(plan["targets"], [17, 22, 27, 35, 46, 58])
+        shots = [dict(file=f"{i}.png", startedUnix=1000 + t, endedUnix=1001 + t)
+                 for i, t in enumerate(plan["targets"])]
+        for arm in analysis.SPEEDS:
+            rows = journal(arm)
+            result = analysis.analyze(rows, arm, "one", shots, late_entry=True)
+            self.assertTrue(result["frameTimingPassed"])
+            self.assertTrue(result["lateRateEntry"])
+            self.assertFalse(result["lateEntrySingleReference"])
+            self.assertFalse(analysis.analyze(rows, arm, "one", shots)["frameTimingPassed"])
+            for invalid in (shots[1:], shots[:-1], [frames()[0], *shots[1:]],
+                            [dict(shots[0], startedUnix=1020, endedUnix=1021.5), *shots[1:]]):
+                self.assertFalse(analysis.analyze(rows, arm, "one", invalid, late_entry=True)["frameTimingPassed"])
+
     def test_deferred_play_requires_pre_play_frame_and_an_on_time_attempt(self):
         self.assertEqual(self.invoke("--defer-play", "--explicit-playback-state"), 0)
         plan = json.loads((self.output / "manifest.json").read_text())

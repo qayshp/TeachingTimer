@@ -225,3 +225,28 @@ before any intervention. Keep the fixture's normal playback state handling.
 A skipped equivalent update leaves the effect of a delivered timing-only
 change unresolved. A stationary standalone reference leaves the comparison
 unresolved as well.
+
+## Follow-up on the 44 mm Simulator
+
+On the same OS build, the [delayed speed comparison](README.md#repeat-the-speed-change-without-ui-testing)
+used Silent Audio build 9 from `9f8ed1f` and the bare build 3 host without
+optional flags. The host opened about 14 s into playback. At 30 s the player
+increased speed from 1× to 1.5× without a pause, seek or track change.
+These runs used no XCTest, accessibility sampling or Instruments.
+They are separate from the 40 mm totals above.
+
+| Host | Before, degrees | After, degrees | Largest player clock error |
+| --- | --- | --- | --- |
+| Embedded | 33, 33, 33 | 17, 17, 17 | 48.97 ms |
+| Standalone | 38, 48, 58 | 79, 112, 147 | 48.72 ms |
+
+The embedded app's service logged a Playing response for this fixture with
+elapsed 29.959 s and rate 1.5. Standalone logged 29.963 s and 1.5 on its
+separate run. Both player clocks kept advancing. In the embedded host the
+arc **moved backward 16°**, then stayed there. The short first window
+measures a reference position only. There are no accessible percentages
+in this test. The [pixel reader](../media-lab/README.md#ring-pixels) measures
+the direction between stable samples, without inferring elapsed time from
+the arc. We rejected the first bare attempt because a screenshot took
+3.17 s, beyond the three-second limit. The repeat and standalone reference
+passed all six capture brackets, source checks and cleanup.

@@ -148,6 +148,12 @@ live position. A tolerance of 1.5 percentage points
 covers whole-percent readings and timing. A match cannot identify Apple's
 internal implementation.
 
+For a [repeat without XCTest](../watch-audio-probe/README.md#repeat-the-speed-change-without-ui-testing),
+compare stable arcs on both sides of a rate change. Without an accessible
+percentage the review reports the signed change in degrees and direction
+only. A change of eight degrees or less is inconclusive. A moving reference
+or missing arc cannot supply a fixed-time prediction.
+
 ## Ring pixels
 
 Build the macOS reader from the repository root. Use only original-sized,
