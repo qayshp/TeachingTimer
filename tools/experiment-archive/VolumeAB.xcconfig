@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: MPL-2.0
+// Historical build 67 Watch-only comparisons. Supply a distinct root and label per arm.
+// Only pass this file to xcodebuild for a disposable Control A or Isolated B export.
+CODE_SIGNING_ALLOWED = NO
+CODE_SIGNING_REQUIRED = NO
+PRODUCT_BUNDLE_IDENTIFIER = $(LOCAL_VOLUME_BUNDLE_$(TARGET_NAME))
+LOCAL_VOLUME_BUNDLE_TeachingTimer = $(LOCAL_VOLUME_BUNDLE_ROOT)
+LOCAL_VOLUME_BUNDLE_TeachingTimerComplications = $(LOCAL_VOLUME_BUNDLE_ROOT).complications
+TEACHING_TIMER_DISPLAY_NAME = $(LOCAL_VOLUME_DISPLAY_NAME)
+WK_WATCH_ONLY = YES
+CURRENT_PROJECT_VERSION = 261126.1.1

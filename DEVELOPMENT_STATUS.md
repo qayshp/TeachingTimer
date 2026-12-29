@@ -27,6 +27,12 @@ and [volume](tools/volume-focus-reproducer/README.md) samples are reproducible
 separately. The [dial comparison](tools/song-bridge/DIAL_COMPARISON.md)
 records the distinct physical builds, trials and outstanding checks.
 
+[December 29 source preservation](docs/DIAGNOSTIC_TOOLING.md#recovering-history)
+keeps the older probes, matched A/B sources and both draft implementations
+recoverable from a full clone of main. Merge `4edf2dd` has the same tree as
+`a70baae`. The shipping app still excludes timer-host isolation and the
+Apple Music countdown. Continue review on the live PRs.
+
 ## Optional companion guides
 
 December 25, 2026. The [guide changes](https://github.com/qayshp/TeachingTimer/commit/6bafb4e757791e7af84d7cc592257204563c98bd)

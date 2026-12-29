@@ -7,7 +7,9 @@ from current guidance ([#54](https://github.com/qayshp/TeachingTimer/issues/54))
 Use the sections below as a reference. Dated reports describe their original
 builds and can contain obsolete procedures.
 
-See [reusable experiments and archived research](DIAGNOSTIC_TOOLING.md) for diagnostic fixtures and their limits.
+See [reusable experiments](DIAGNOSTIC_TOOLING.md) for current probes or
+[recover earlier sources from main](DIAGNOSTIC_TOOLING.md#recovering-history)
+for the original samples, both review snapshots and the physical A/B pair.
 
 ## Resume work
 

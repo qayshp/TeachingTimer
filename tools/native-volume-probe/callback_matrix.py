@@ -9,7 +9,8 @@ import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-ARCHIVE = "219d6367b7ddc0e9461736d2f4f861fe423f4359"
+# Same tree as draft 219d636. This commit is reachable in a main-only clone.
+ARCHIVE = "2e38da3d411317557970bdb666c9f1ace7a96a08"
 BITS = ("capabilities", "availability", "volume", "muted")
 TARGET = 0.625
 

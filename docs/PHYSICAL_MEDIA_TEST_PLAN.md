@@ -13,7 +13,9 @@ session with the owner first. No unattended test is scheduled.
 For shorter diagnostic trials, see the December 29 proposals to
 [vary the prior timer level on one output](MEDIA_DIAGNOSTICS_2026-12-29.md#one-output-three-starting-levels)
 and [republish one accurate position during steady Watch playback](MEDIA_DIAGNOSTICS_2026-12-29.md#one-update-during-steady-playback).
-The latter needs a separate fixture change. Neither trial has run yet.
+The [Simulator comparison](../tools/watch-audio-probe/RESULTS.md#check-the-transport-before-judging-progress)
+now covers the second proposal. An identical publication could be suppressed
+at the source. Check actual delivery and use an advancing reference on hardware.
 
 ## Timer volume comparison
 
@@ -26,10 +28,11 @@ also moves the timer's volume view and static controls. It keeps the native
 companion adapter and focus rules. Other layout and redraw effects could
 contribute to a difference.
 
-1. Obtain the matched Control A and Isolated B builds or their source and
-   provenance from the maintainer. The local comparison was based on build
-   67 source (`f06755f`). Those binaries and the draft's extra tools are
-   outside main. Confirm the installed identities before testing. Preserve
+1. Use the matched physical builds from the maintainer. [Recover both sets
+   of source](DIAGNOSTIC_TOOLING.md#recovering-history) from main for an
+   unsigned rehearsal. Control A is build 67 source (`f06755f`). Isolated B
+   is `8ef9379`. Signed binaries stay private. Confirm both installed
+   identities before testing. Preserve
    the regular teaching app and avoid testing during a live class.
 2. Fix the player and track. Privately identify the room and physical USB-C
    adapter from November 26 when available. [Different adapters can share

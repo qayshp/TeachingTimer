@@ -35,17 +35,75 @@ earlier open questions. Never infer phone volume from focus or Crown sign.
   writer and synthetic events. Verify persistence and eviction before comparing
   timings on the same hardware. Host timings cannot measure Watch battery use.
 
-Run [tool checks](AUTOMATION.md) before device work. The archived
-[Simulator lab](https://github.com/qayshp/TeachingTimer/tree/219d636/tools/watch-media-lab)
-and [original player and observer](https://github.com/qayshp/TeachingTimer/tree/219d636/tools/watch-audio-probe)
-belong to revision `219d636`. Its injected state and private APIs stay outside
-the maintained build. Artificial failures establish possibility only.
+Run [tool checks](AUTOMATION.md) before device work. The original
+[Simulator lab](https://github.com/qayshp/TeachingTimer/tree/2e38da3/tools/watch-media-lab)
+and [player and observer](https://github.com/qayshp/TeachingTimer/tree/2e38da3/tools/watch-audio-probe)
+are available in the isolation snapshot. Keep the lab and its injected state
+in a disposable Simulator. Artificial failures establish possibility only.
 
 ## Recovering history
 
-Fetch tags with `git fetch origin --tags` and inspect
-`git tag -l 'archive/ee5f68d/*'`. Use `git show TAG:path` to inspect historical
-files without switching branches. These snapshots preserve research, including
-the CodeQL architecture benchmark and scheduled scan fallback. They do not
-designate releases. Compare trees and tests before reusing an old implementation,
-including when its commit is an ancestor through a history-only merge.
+December 29, 2026. A full clone of `main` now suffices for the six sets
+below. [History-only merge 4edf2dd](https://github.com/qayshp/TeachingTimer/commit/4edf2dd)
+has the exact tree of its first parent `a70baae`. It preserves earlier work
+without changing the running app. A shallow clone or a downloaded source ZIP
+can lack that history. Use `git fetch --unshallow origin main` in a shallow
+clone on main, or clone the repository with `--single-branch --branch main`
+and no depth limit.
+
+From the Git root with Python 3, Git and tar, run the
+[recovery tool](../tools/experiment-archive/restore.py) with no arguments to
+verify the pinned commits, ancestry and tree IDs offline. Supplying a name
+exports tracked source into a fresh ignored directory under `work/` and prints
+its location. No checkout changes, installs or network access are needed.
+
+```sh
+python3 tools/experiment-archive/restore.py
+early=$(python3 tools/experiment-archive/restore.py early)
+cat "$early/README.md"
+git diff --exit-code 4edf2dd^1 4edf2dd
+```
+
+| Name | Preserved source | What to use it for |
+| --- | --- | --- |
+| `early` | [Recovered sources and limitations](https://github.com/qayshp/TeachingTimer/tree/cd4b8bc/tools/historical-experiments) | Clock and focus experiments, four media recovery variants, two early Xcode projects, local playback and Simulator controls. Read the [correction](APPLE_MEDIA_UPDATE_2026-10-28.md) before using the October results. |
+| `isolation` | [2e38da3](https://github.com/qayshp/TeachingTimer/tree/2e38da3), same tree as `219d636` | [Draft #33](https://github.com/qayshp/TeachingTimer/pull/33), timer volume hosting and the historical [callback comparison](../tools/native-volume-probe/SELECTION.md#reproduce-the-archived-comparison). |
+| `countdown` | [2c208df](https://github.com/qayshp/TeachingTimer/tree/2c208df), same tree as `82a694d` | [Draft #58](https://github.com/qayshp/TeachingTimer/pull/58), iPhone opt-in and Watch dial implementation. [Measured trials](../tools/song-bridge/DIAL_COMPARISON.md) and the independent probes are maintained on main. |
+| `control-a` | [f06755f](https://github.com/qayshp/TeachingTimer/tree/f06755f) | Original build 67 baseline for the physical comparison. |
+| `isolated-b` | [8ef9379](https://github.com/qayshp/TeachingTimer/tree/8ef9379) | Host-isolation change applied to that same baseline. This differs from the older PR #33 head. |
+| `diagnostics` | [f448051](https://github.com/qayshp/TeachingTimer/tree/f448051) plus three local identity edits | Recreate the November 26 companion transfer test with a placeholder namespace. Keeps the teaching installation separate. |
+
+The two review snapshots preserve exact source trees at a point in time.
+Use the live PRs for individual commits, review and later updates. The
+CodeQL architecture experiment `f806b67` and integration trial `1a8e368`
+(including scheduled recovery `05b5304`) are also in main's history.
+Inspect them with `git show`. Earlier `archive/ee5f68d/*` tags remain
+optional provenance. A preserved commit is not a release or approval.
+
+### Rebuild the historical comparisons
+
+With full Xcode selected, the following optional checks each make a new copy.
+They build unsigned for generic destinations and inspect the built Watch
+revision, names, bundle IDs, complication and companion relationship.
+
+```sh
+python3 tools/experiment-archive/restore.py control-a --build
+python3 tools/experiment-archive/restore.py isolated-b --build
+python3 tools/experiment-archive/restore.py diagnostics --build
+```
+
+Use the helper for these checks. The old metadata script can otherwise
+read the enclosing checkout's revision. A and B use [unsigned Watch-only
+settings](../tools/experiment-archive/VolumeAB.xcconfig). The diagnostics
+copy substitutes `org.example.TimerDiagnostics` and `Timer Diagnostics Test`
+in the beta configuration, project and Watch companion plist. Its revision
+gets an `-identity` suffix. The historical TestFlight configuration here is
+a local compiler setting. No upload occurs.
+
+Treat exports as disposable sources, never independent Git checkouts.
+For actual device testing, arrange a [supervised comparison](PHYSICAL_MEDIA_TEST_PLAN.md#timer-volume-comparison)
+and verify real identities separately. Keep installed A/B apps, private
+signing settings, original reports, screenshots and logs with the owner.
+Follow [private artifact guidance](LOCAL_ARTIFACTS.md#when-evidence-is-missing).
+For future work, commit reusable sources and synthetic tests directly.
+Keep a dated snapshot only when a prior variant matters for reproduction.

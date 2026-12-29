@@ -2,9 +2,10 @@
 
 Experiment for [issue #3](https://github.com/qayshp/TeachingTimer/issues/3), based
 on the [November 13 physical incident](VOLUME_INCIDENT_2026-11-13.md). This is a
-candidate mitigation, not a diagnosed framework fix. It remains separate from
-main until reviewed; no physical installation or TestFlight publication is
-implied by this document.
+candidate mitigation. The [archived source and A/B comparison](DIAGNOSTIC_TOOLING.md#recovering-history)
+are available from main's history. The shipping app does not use this design.
+See the [physical plan](PHYSICAL_MEDIA_TEST_PLAN.md#timer-volume-comparison)
+for later trials and their limits.
 
 The later [November 14 comparison](VOLUME_COMPARISON_2026-11-14.md) finds normal
 nonzero requests across a full class with the unchanged production volume code.

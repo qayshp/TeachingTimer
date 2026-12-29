@@ -9,6 +9,11 @@ signed builds, raw captures and inventories private. Ordinary
 Run commands from the directory containing `TeachingTimer.xcodeproj`. Treat
 paths in older incident notes as records of where evidence was collected.
 Cloning the repository or switching worktrees does not copy those files.
+For source that used to exist only in local experiment folders, first try
+[recovering the archived experiments](DIAGNOSTIC_TOOLING.md#recovering-history).
+The December 29 source archive excludes original device evidence, local
+signing profiles, private automation, generated products and Apple's own
+[workout sample](MEDIA_PROGRESS_INCIDENT_2026-11-19.md).
 
 ## When evidence is missing
 

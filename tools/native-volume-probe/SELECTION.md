@@ -225,15 +225,13 @@ physical device missed callbacks or which value a turn would use.
 ### Reproduce the archived comparison
 
 The private-API lab remains outside the maintained build. Use the original
-files together under ignored `work/`. These preparation steps run the archived
-offline tests and write the comparison plan with no Simulator commands.
+files together under ignored `work/`. The [main-only recovery tool](../../docs/DIAGNOSTIC_TOOLING.md#recovering-history)
+exports the exact tree of `219d636` to a fresh folder. These preparation
+steps run the archived offline tests and write a plan without starting a Simulator.
 
 ```sh
-LAB=work/callback-219d636
-mkdir -p "$LAB"
-git archive 219d6367b7ddc0e9461736d2f4f861fe423f4359 -- \
-    tools/watch-media-lab tools/native-volume-probe tools/crown-event-probe \
-    Tests/test_watch_media_lab.py | tar -x -C "$LAB"
+set -eu
+LAB=$(python3 tools/experiment-archive/restore.py isolation)
 (cd "$LAB" && python3 -m unittest discover -s Tests -p test_watch_media_lab.py -v)
 sh "$LAB/tools/watch-media-lab/build.sh" "$LAB/work/lab"
 python3 "$LAB/tools/watch-media-lab/native-state.py" \
@@ -299,7 +297,7 @@ repeating their values would also synchronize the control.
 
 #### Repeat only in a disposable Simulator
 
-Use a full local checkout containing `219d636`. These steps extract only the
+Use a full checkout of main with snapshot `2e38da3`. These steps extract only the
 archived fixture and runner into a **new ignored** directory. No archived
 private API enters the maintained app or a normal build. The Python
 `prepare` and `audit` commands never invoke Simulator tools.
