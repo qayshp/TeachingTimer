@@ -11,8 +11,8 @@ we separated progress, wrong volume writes and missing writes.
 | --- | --- | --- |
 | [Frozen progress #8](https://github.com/qayshp/TeachingTimer/issues/8) | Repeats without a paired phone or the teaching app. A speed increase moved the embedded arc backward. | Run the [source package](../progress-reproducer/README.md) on another runtime. Preserve both hosts and the independent clock. |
 | [Volume drop #3](https://github.com/qayshp/TeachingTimer/issues/3) | Withholding a specific update can separate the native adjustment state from the getter. Recreating the widget did not repair it. | Compare the [first physical request](../native-volume-probe/README.md#one-output-and-three-starting-levels) with three distinct measured levels on a fixed output. |
-| [Missing writes #2](https://github.com/qayshp/TeachingTimer/issues/2) | The regular focus calls returned in the tested class and page transitions. | Verify the first physical turn, write and applied change separately. |
-| Song seconds on the clock | A standalone test could show a countdown while the phone app was backgrounded. The source was a stopwatch. | Recheck both phases on matched version 2 probes, then compare authorized Apple Music timing with an independent player display, including phone lock and a player switch. |
+| [Missing writes #2](https://github.com/qayshp/TeachingTimer/issues/2) | [Retained app journals](../native-volume-probe/RETURN_TIMING.md) show calls during active use, even before missing writes. | Check the first physical turn, write and applied change separately. |
+| Song seconds on the clock | A separate Watch probe showed [Apple Music seconds with the phone locked](../song-bridge/PHYSICAL.md#what-survived-phone-lock). Some time-sensitive readings went missing. | Compare a short request on demand with continuous polling and a clock alone after idle periods. Measure both batteries. |
 
 ## The ring behaves as if it uses an earlier time
 
@@ -122,9 +122,15 @@ separately. No physical speed change was attempted.
   outgoing setters. Ordinary log signatures could not distinguish the two
   states. No proof of a lost callback or a zero-producing gesture on hardware.
 
-**Physical.** The separate class probe ran before any turn. The resting
-control did not provide a trustworthy level. No physical volume comparison
-was scored. Keep both setup orders. A class can start before its audio route
+**Physical.** The [class probe](../native-volume-probe/RETURN_TIMING.md) called
+`focus()` during a brief inactive interval on four returns. The shipping
+code waits before setup. Across 17 returns in retained app journals there
+were no calls to acquire focus between the two activations. All 111 calls
+across those journals returned with the scene and app active. The journals
+cannot establish Crown ownership. Keep the current delay.
+
+We stopped before turning the Crown because the resting probe control did
+not provide a trustworthy level. No physical volume comparison was scored. Keep both setup orders. A class can start before its audio route
 exists. Do not rebuild the production control, automatically restore volume
 or trade reliable first turns for a cosmetic reset on this evidence.
 
@@ -138,15 +144,30 @@ keeps the upper bound on time left from moving later. The
 (`5d27f8e`) exercises it with synthetic timing only. It preserves the dial
 and volume position and hides unavailable timing. The stricter
 [paired analysis](../song-bridge/README.md#reproduce-and-analyze) (`57e938c`)
-requires more than contact. Simulator error 7018, user permission, actual
-Music timing, phone lock, other players and energy cost are separate gates.
-The teaching app still works independently of this experiment.
+requires more than contact. Simulator error 7018 did not predict physical
+Watch Connectivity behavior.
+
+The [physical Music runs](../song-bridge/PHYSICAL.md) used `04747ad` and
+`ed2950f`. A locked iPhone answered the returning Watch. Captures showed
+amber 10 through 2, then Ended. The next song took about six seconds to
+appear. Another trial missed several critical seconds. Switching to Amazon
+Music hid the estimate. All 38 passive phone volume readings during two
+checks reported speaker at zero despite adjacent Music screens showing
+AirPlay. Keep this reading out of both timing and volume recovery.
+
+[Startup comparisons](../song-bridge/STARTUP.md) found a reply despite an
+unreachable flag and a separate pair of sends with no callbacks observed.
+After a cold start the phone answered with no timing until opened.
+Music required a new opt-in in the probe. Keep estimates optional, require two fresh readings
+and check both devices' energy use before considering a teaching feature.
 
 ## Recheck the branch
 
-At `333f0ca` the [repository checks](../../CONTRIBUTING.md#which-checks-to-run),
-16 Swift suites and 591 tooling tests passed locally. The standard Simulator
-fixture build and offline input guards passed. These commands run from the
+At `e082aaa` the [repository checks](../../CONTRIBUTING.md#which-checks-to-run),
+16 Swift suites and 622 tooling tests passed locally. The standard Simulator
+fixture build and offline input guards passed. The revised [probe labels](../song-bridge/README.md#local-display-check)
+were verified in local previews and the unsigned device build compiled.
+The physical pair retained `ed2950f`. These commands run from the
 repository root. Choose a fresh output directory. They do not launch a device.
 
 ```sh
