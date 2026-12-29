@@ -40,7 +40,7 @@ def playing_window(rows, arm, run_id):
     return rows[start:end]
 
 
-def check_publications(rows, arm):
+def check_publications(rows, arm, seek_target):
     """Audit every count and anchor, not just the rows coincident with screenshots."""
     first = rows[0]
     route = first["route"]
@@ -51,6 +51,9 @@ def check_publications(rows, arm):
     max_error = 0.0
     for i, row in enumerate(rows):
         event = row["event"]
+        if arm == "seek":
+            require(row.get("seekTargetSeconds", 120) == seek_target,
+                    "Unexpected seek target or change of target")
         require(row["playing"] is True, "Player was not playing throughout")
         require(row["route"] == route and type(row["routeGeneration"]) is int
                 and row["routeGeneration"] == first["routeGeneration"], "Sampled route changed")
@@ -75,7 +78,7 @@ def check_publications(rows, arm):
                     "Stale or inconsistent publication anchor")
             elapsed = row["lastMetadataUptime"] - first["lastMetadataUptime"]
             require(not publications or 30 <= elapsed <= 32.25, "Intervention outside scheduled interval")
-            target = 120 if event == "scheduled_seek" else elapsed
+            target = seek_target if event == "scheduled_seek" else elapsed
             require(abs(row["lastMetadataPosition"] - target) <= MAX_ERROR,
                     "Unexpected publication position or unverified seek")
             publications.append(row)
@@ -104,7 +107,10 @@ def check_samples(rows, publications):
     previous = rows[0]
     for sample in beats:
         require(sample["uptime"] - previous["uptime"] <= MAX_GAP, "Heartbeat gap over two seconds")
-        require(sample["playerCurrentTime"] > previous["playerCurrentTime"], "Actual player time did not advance")
+        rewind = (sample["lastMetadataEvent"] == "scheduled_seek" and sample.get("seekTargetSeconds") == 10
+                  and sample["metadataPublishCount"] > previous["metadataPublishCount"])
+        require(rewind or sample["playerCurrentTime"] > previous["playerCurrentTime"],
+                "Actual player time did not advance")
         previous = sample
     cut = publications[-1]["lastMetadataUptime"] if len(publications) == 2 else rows[0]["lastMetadataUptime"] + 30
     require(cut - beats[0]["uptime"] >= 20 and beats[-1]["uptime"] - cut >= 20,
@@ -112,7 +118,7 @@ def check_samples(rows, publications):
     return beats, cut
 
 
-def check_frames(frames, beats, cut_unix, round_trip=None):
+def check_frames(frames, beats, cut_unix, round_trip=None, late_entry=False):
     """Bracket the entire screenshot request using measured heartbeats. No interpolated positions."""
     windows = {"before": [], "after": []} if not round_trip else {"first": [], "other": [], "return": []}
     if round_trip:
@@ -143,13 +149,17 @@ def check_frames(frames, beats, cut_unix, round_trip=None):
                          "firstPosition": left["playerCurrentTime"], "lastPosition": right["playerCurrentTime"],
                          "firstSequence": left["eventSequence"], "lastSequence": right["eventSequence"]})
     for side, window in windows.items():
+        if side == "before" and late_entry:
+            require(len(window) == 1 and cut_unix - window[0]["startedUnix"] <= 6,
+                    "Need one late-entry reference within six seconds of the seek")
+            continue
         require(window and (not round_trip or len(window) == 3)
                 and window[-1]["startedUnix"] - window[0]["endedUnix"] >= 20,
                 f"Need 20 seconds of bracketed frames in the {side} window")
     return brackets
 
 
-def analyze(rows, arm, run_id, frames=None, explicit_state=None, round_trip=None):
+def analyze(rows, arm, run_id, frames=None, explicit_state=None, round_trip=None, seek_target=None, late_entry=False):
     result = {"playerGatePassed": False, "frameTimingPassed": None if frames is None else False,
               "errors": [], "nativeProgressVerified": False}
     try:
@@ -165,7 +175,11 @@ def analyze(rows, arm, run_id, frames=None, explicit_state=None, round_trip=None
             result["explicitPlaybackState"] = mode
             if mode:
                 result["centerReportedPlayingThroughout"] = all(r.get("reportedPlayingState") is True for r in window)
-        publications, error = check_publications(window, arm)
+        if arm == "seek":
+            seek_target = seek_target if seek_target is not None else window[0].get("seekTargetSeconds", 120)
+            require(seek_target in (10, 60, 120), "Invalid scheduled seek target")
+            result["seekTargetSeconds"] = seek_target
+        publications, error = check_publications(window, arm, seek_target)
         beats, cut = check_samples(window, publications)
         cut_unix = publications[-1]["lastMetadataTimestampUnix"] + (30 if arm == "baseline" else 0)
         result.update(playerGatePassed=True, runID=run_id, arm=arm, heartbeatCount=len(beats),
@@ -174,7 +188,10 @@ def analyze(rows, arm, run_id, frames=None, explicit_state=None, round_trip=None
                       boundaryUptime=cut, publications=[{k: r[k] for k in ANCHOR} for r in publications])
         if frames is not None:
             require(not round_trip or arm == "baseline", "Round trip requires one uninterrupted baseline")
-            result["brackets"] = check_frames(frames, beats, cut_unix, round_trip)
+            require(type(late_entry) is bool and (not late_entry or arm == "seek"),
+                    "Late entry requires a scheduled seek")
+            result["lateEntrySingleReference"] = late_entry
+            result["brackets"] = check_frames(frames, beats, cut_unix, round_trip, late_entry)
             result["frameTimingPassed"] = True
     except (ValueError, KeyError, TypeError, IndexError, OverflowError) as error:
         result["errors"].append(str(error))
@@ -194,7 +211,8 @@ def main(argv=None):
             require(not args.run_id and not args.arm, "The manifest supplies the run ID and arm")
             plan = json.loads(args.manifest.read_text())
             result = analyze(rows, plan["arm"], plan["sourceRunID"], plan["frames"],
-                             plan.get("explicitPlaybackState"), plan.get("roundTrip"))
+                             explicit_state=plan.get("explicitPlaybackState"), round_trip=plan.get("roundTrip"),
+                             seek_target=plan.get("seekTargetSeconds"), late_entry=plan.get("lateEntry", False))
         else:
             require(args.run_id and args.arm, "Provide a manifest or both --run-id and --arm")
             indices = [i for i, r in enumerate(rows) if r.get("runID") == args.run_id]

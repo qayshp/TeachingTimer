@@ -65,9 +65,22 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
         return min(180, max(1, seconds))
     }
 
+    private var seekTarget: TimeInterval? {
+        #if targetEnvironment(simulator)
+        let args = ProcessInfo.processInfo.arguments
+        let flags = args.indices.filter { args[$0] == "--seek-target-seconds" }
+        if let index = flags.first {
+            guard arm == .seek, flags.count == 1, args.indices.contains(index + 1),
+                  let seconds = Double(args[index + 1]), [10, 60, 120].contains(seconds) else { return nil }
+            return seconds
+        }
+        #endif
+        return 120
+    }
+
     func setUp() {
         guard player == nil else { return }
-        guard arm != nil else {
+        guard arm != nil, seekTarget != nil else {
             record("invalid_progress_arm")
             return
         }
@@ -179,7 +192,7 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
             case .single:
                 publishTransition("scheduled_republish")
             case .seek:
-                seek(to: 120, source: "scheduled_seek")
+                if let seekTarget { seek(to: seekTarget, source: "scheduled_seek") }
             #if targetEnvironment(simulator)
             case .queue:
                 publishTransition("scheduled_queue")
@@ -341,6 +354,7 @@ private final class AudioProbe: NSObject, ObservableObject, AVAudioPlayerDelegat
         #if targetEnvironment(simulator)
         row["explicitPlaybackState"] = explicitState
         row["playbackStateWriteCount"] = stateWriteCount
+        if arm == .seek { row["seekTargetSeconds"] = seekTarget }
         if explicitState, stateWriteCount > 0 {
             row["reportedPlayingState"] = MPNowPlayingInfoCenter.default().playbackState == .playing
         }

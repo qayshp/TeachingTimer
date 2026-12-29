@@ -51,7 +51,7 @@ long and the limit uses elapsed time since Play, including in the seek arm.
 | --- | --- |
 | `baseline` (default) | None. One publication until a transition or seek. |
 | `single` | Republish the actual player position and rate once, without a seek. |
-| `seek` | Set the player to 120 seconds and publish its actual resulting position once. |
+| `seek` | Set the player to 120 seconds by default and publish its actual resulting position once. |
 | `queue` (Simulator build 5+) | Republish the actual position and rate once, adding queue index 0 and count 1. |
 
 The first heartbeat at or after 30 seconds triggers the selected action.
@@ -199,3 +199,31 @@ python3 -m unittest Tests/test_watch_audio_observe.py
   movement separately. A seek that moves the arc establishes response to
   a discontinuity. A skipped single update cannot test whether receiving
   one restarts continuous motion. Keep raw evidence under ignored `work/`.
+
+### Vary the seek distance
+
+Build 6 also accepts `--seek-target-seconds 10`, `60` or `120` for the
+Simulator seek arm. Keep the direction and size of each discontinuity
+separate. Compare the arc with the absolute target and with the starting
+arc plus the change in player time. In this 180-second fixture one second
+corresponds to 2°. A backward seek may expose a lower bound at zero.
+The analyzer permits a backward step only across the single scheduled
+10-second target, still requiring forward motion between all other samples.
+
+```sh
+for target in 60 10; do
+    python3 tools/watch-audio-probe/observe.py --simulator "$WATCH_SIMULATOR_UUID" \
+        --host bare --arm seek --seek-target-seconds "$target" --explicit-playback-state \
+        --sparse-frames --output "work/ring-target-new/bare-$target" --execute || break
+done
+python3 tools/watch-audio-probe/observe.py --simulator "$WATCH_SIMULATOR_UUID" \
+    --host bare --arm seek --seek-target-seconds 10 --explicit-playback-state \
+    --late-entry --output work/ring-target-new/bare-late-10 --execute
+```
+
+For a matched standalone reference use `--host system` and a fresh output
+directory. The **late entry** profile requests the host at +24 seconds
+and captures at +27, +33, +43 and +58 seconds. It tests the first position
+after attaching to existing playback. Its single pre-event reference
+cannot establish a prior stall. It has a separate label in the report
+and retains the full 20-second post-event timing requirement.

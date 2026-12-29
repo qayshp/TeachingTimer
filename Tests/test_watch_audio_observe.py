@@ -18,7 +18,7 @@ with patch.object(sys, "path", [str(PROBES), *sys.path]):
     import progress_log
 
 
-def journal(arm="baseline", seconds=60):
+def journal(arm="baseline", seconds=60, target=120):
     rows = []
     anchor = {}
 
@@ -36,9 +36,12 @@ def journal(arm="baseline", seconds=60):
 
     append("launch_play", 0, 0)
     for t in range(1, seconds + 1):
-        append("heartbeat", t, t + 90 if arm == "seek" and t > 30 else t)
+        append("heartbeat", t, t + target - 30 if arm == "seek" and t > 30 else t)
         if t == 30 and arm != "baseline":
-            append(analysis.ACTIONS[arm], 30.01, 120 if arm == "seek" else 30)
+            append(analysis.ACTIONS[arm], 30.01, target if arm == "seek" else 30)
+    if arm == "seek" and target != 120:
+        for row in rows:
+            row["seekTargetSeconds"] = target
     return rows
 
 
@@ -69,6 +72,26 @@ class SourceTests(unittest.TestCase):
         rows = journal("queue")
         del rows[31]["lastQueueIndex"]
         self.assertFalse(analysis.analyze(rows, "queue", "one")["playerGatePassed"])
+
+    def test_reverse_discontinuity_allowed_only_at_the_annotated_seek(self):
+        for target in (10, 60, 120):
+            rows = journal("seek", target=target)
+            result = analysis.analyze(rows, "seek", "one", frames(), seek_target=target)
+            self.assertTrue(result["frameTimingPassed"])
+            self.assertEqual(result["seekTargetSeconds"], target)
+            self.assertEqual(result["brackets"][6]["firstPosition"], target + 2)
+        rows = journal("seek", target=10)
+        self.assertFalse(analysis.analyze(rows, "seek", "one", frames(), seek_target=120)["playerGatePassed"])
+        rows[36]["seekTargetSeconds"] = 120
+        self.assertFalse(analysis.analyze(rows, "seek", "one", frames(), seek_target=10)["playerGatePassed"])
+        rows = journal("seek", target=10)
+        rows[36]["playerCurrentTime"] = rows[35]["playerCurrentTime"]
+        self.assertFalse(analysis.analyze(rows, "seek", "one", frames(), seek_target=10)["playerGatePassed"])
+
+    def test_manifest_requires_requested_target_even_if_actual_seek_is_self_consistent(self):
+        rows = journal("seek", target=60)
+        self.assertFalse(analysis.analyze(rows, "seek", "one", frames(), seek_target=10)["playerGatePassed"])
+        self.assertFalse(analysis.analyze(journal("seek", target=45), "seek", "one")["playerGatePassed"])
 
     def test_no_image_claim_from_source_only(self):
         rows = journal()
@@ -228,6 +251,35 @@ class ObserverTests(unittest.TestCase):
                 self.invoke("--execute", "--arm", "single", "--round-trip")
             simctl.assert_not_called()
         self.assertFalse(self.output.exists())
+
+    def test_seek_target_only_passed_to_the_seek_source(self):
+        with patch.object(observe, "simctl") as simctl, contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit):
+                self.invoke("--arm", "single", "--seek-target-seconds", "10")
+            with self.assertRaises(SystemExit):
+                self.invoke("--arm", "seek", "--seek-target-seconds", "45")
+            self.assertEqual(self.invoke("--arm", "seek", "--seek-target-seconds", "10"), 0)
+            simctl.assert_not_called()
+        plan = json.loads((self.output / "manifest.json").read_text())
+        self.assertEqual(plan["seekTargetSeconds"], 10)
+        self.assertEqual(plan["sourceFlags"][-2:], ["--seek-target-seconds", "10"])
+        self.assertNotIn("--seek-target-seconds", plan["hostFlags"])
+
+    def test_late_entry_has_separate_coverage_and_retains_full_post_window(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            self.invoke("--arm", "baseline", "--late-entry")
+        self.assertEqual(self.invoke("--arm", "seek", "--late-entry", "--seek-target-seconds", "10"), 0)
+        plan = json.loads((self.output / "manifest.json").read_text())
+        self.assertTrue(plan["lateEntry"])
+        shots = [dict(file=f"{i}.png", startedUnix=1000 + t, endedUnix=1001 + t)
+                 for i, t in enumerate(plan["targets"])]
+        rows = journal("seek", target=10)
+        result = analysis.analyze(rows, "seek", "one", shots, late_entry=True)
+        self.assertTrue(result["lateEntrySingleReference"])
+        self.assertTrue(result["frameTimingPassed"])
+        self.assertFalse(analysis.analyze(rows, "seek", "one", shots)["frameTimingPassed"])
+        for invalid in (shots[:-1], shots[1:], [frames()[1], *shots[1:]]):
+            self.assertFalse(analysis.analyze(rows, "seek", "one", invalid, late_entry=True)["frameTimingPassed"])
 
     def test_reject_output_reuse_outside_work_and_symlinks(self):
         self.output.mkdir()
