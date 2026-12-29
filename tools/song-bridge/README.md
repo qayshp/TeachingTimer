@@ -226,3 +226,71 @@ and prompt clearing on pause, seek, track replacement, missing input and link
 loss. Repeat after actual phone lock. Measure battery impact separately before
 considering a product change. An authorized Music test also needs a provisioned
 build and a separate check against another player taking over.
+
+## Teaching face layout experiment
+
+This [separate Simulator fixture](face/Preview.swift) compiles the unmodified
+[teaching page](../../TeachingTimer/SharedClockPage.swift), hands, class store,
+dial, native companion volume control and Count buttons. A noninteractive
+overlay adds only a note and a synthetic M:SS value. The session, Count state
+and settings sheet are visual stand-ins. The Count arc stays fixed. No runtime,
+haptics, playback, MusicKit or phone connection is needed. The probe has its own
+bundle, preferences and synthetic class. Neither app project includes it.
+
+With `WATCH` set to a dedicated, booted watchOS Simulator from the live device
+list, run from the repository root. The [build](face/build.sh) accepts a new
+output directory and only targets Simulator.
+
+```sh
+out=work/song-face-trial
+sh tools/song-bridge/face/build.sh "$out"
+xcrun simctl install "$WATCH" "$out/SongFacePreview.app"
+xcrun simctl launch --terminate-running-process --stdout="$PWD/$out/live.log" \
+    "$WATCH" net.qays.SongFacePreview --minute 39 --second 51 --left 14 --count --run
+sleep 6
+xcrun simctl io "$WATCH" screenshot "$out/count.png"
+```
+
+For fixed poses omit `--run`. The system clock stays live. Only the teaching
+hands and class date use the supplied minute and second. Omit `--left` for
+absent timing. Zero, negative values and durations above 59:59 also hide.
+Omit `--count` for the idle button. Add `--stopped --maximum-text` to exercise
+the split action row and largest text setting. The small song label uses
+dial-relative sizing. Check legibility with the owner before product use.
+
+[Placement](face/SongPosition.swift) reserves the gear, system time, volume
+tap area, action buttons, outer markers and Count track. Header placement
+is preferred. A crossing hand can move the estimate below the volume control.
+At ten seconds the color changes from mint to amber. The fixture checks
+all ten projected hand positions to select one clear slot through the ending.
+The slot can change at that transition. Clock corrections, seeks and real
+estimate jitter would need a new check. The first placement left too little
+room for a prominent class marker at twelve. The revised header starts below
+that marker and ends above the Count dot.
+
+December 29, 2026. On the SE 3 40 mm Simulator (watchOS 27.3, 24S308),
+idle 1:23, Count active, 0:11 to 0:10, 59:59, a vertical class marker,
+both hand crossings and maximum text with split actions were reviewed.
+Compare the same pose with and without `--left 8` using 324 × 394 captures
+and matching system time. Coordinates below are zero-based, end exclusive.
+
+| Minute, second with `--count` | Slot | Pixel region (x, y) | Changed pixels inside | Outside |
+| --- | --- | --- | ---: | ---: |
+| 48, 17 | Header | 104–182, 44–72 | 550 | 0 |
+| 40, 18 | Header under class marker | 104–182, 44–72 | 550 | 0 |
+| 12, 58 | Left | 48–140, 213–247 | 663 | 0 |
+| 39, 58 | Right | 184–276, 213–247 | 663 | 0 |
+
+Omitted and zero estimates at 48, 17 were byte-identical. In the moving
+trial, sampled frames showed mint 0:11, amber 0:09, 0:06, 0:03 and 0:01
+in one right-hand slot, then an empty slot. During that interval the log
+recorded one control creation, one returned focus call and no teardown.
+This does not establish physical Crown input, output level or dimmed behavior.
+
+The [geometry checks](face/PositionChecks.swift) run with the tests above.
+Across eight dial sizes they exercise 28,800 ordinary poses and 28,800 possible
+ten-second endings, checking all ten samples including hour rollover. The
+40 mm header fit 3,180 of 3,600 ordinary poses and 2,640 complete endings.
+The other seven sizes have geometry coverage only. The next decision is
+whether occasional movement is less distracting than a fixed location
+briefly crossed by a hand, particularly at the last-ten transition.
