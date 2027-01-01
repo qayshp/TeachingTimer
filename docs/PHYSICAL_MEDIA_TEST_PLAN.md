@@ -93,6 +93,26 @@ before testing the first Crown write.
    or screenshot gesture cannot establish a deliberate volume turn. A clean
    run does not rule out the intermittent drop.
 
+### Last timer write and wake timing
+
+The [December 31 field comparison](MEDIA_DIAGNOSTICS_2026-12-29.md#december-31-usb-volume-and-crown-input)
+changed both the time since wake and the preceding page. Test them separately
+outside class with a disconnected or independently limited receiver.
+
+1. Keep the player, route, timer page and retained control fixed. Leave the
+   last timer write at zero or a measured low nonzero level. Use the phone
+   to set the same distinct, low nonzero target in both trials.
+2. After about three minutes dimmed, check the route, phone level and ring.
+   Stop on disagreement. Otherwise try one small, known upward turn on wake.
+   Repeat each starting level with a five-second wait after wake. Record
+   actual timing and any page takeover. Stop on a drop and preserve evidence
+   before recovery.
+3. Compare the [first write](MEDIA_DIAGNOSTICS_2026-12-29.md#one-output-three-starting-levels)
+   and paired output against the previous timer level and the phone target.
+   Score a zero, missing write and correct increase separately. A zero alone
+   cannot identify the starting value. For nonresponse, use a separate trial
+   away from either volume limit with a known direction and working reference.
+
 ## Timing the embedded controls
 
 Use one installed build, track, player, output and comfortable starting level.

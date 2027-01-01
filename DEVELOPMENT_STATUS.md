@@ -86,7 +86,7 @@ See [#53](https://github.com/qayshp/TeachingTimer/issues/53) before reopening.
 | App Store candidate in private testing | **Session Clock 1.0 (261225.1831.99)**, [`6d1333e`](https://github.com/qayshp/TeachingTimer/commit/6d1333e93e39626120b6379aeadea4c066e3f5e0). [Production candidate run](https://github.com/qayshp/TeachingTimer/actions/runs/51884422941) passed. Apple reported valid processing, App Store eligibility and active internal testing. Only the Maintainer pilot was assigned. | Verify the actual build on both devices and complete [physical acceptance](docs/PUBLISHING_READINESS.md#physical-acceptance-for-the-10-candidate). No review submission. |
 | Previous internal beta | **1.0 (261224.0057.97)**, [`9312bbc`](https://github.com/qayshp/TeachingTimer/actions/runs/51550438000). Same app inputs as 99, built with beta branding and internal-only eligibility. | No new media fix in 99. Test the production configuration separately. |
 | Earlier local App Store export | **1.0 (261223.2358.90)** signed locally at `3aa1c69`, the same Git tree as `9312bbc`. The draft screenshots use this version in Simulator. | Superseded by 99 before upload. Refresh the visible phone build numbers for the final candidate. |
-| Physical teaching evidence | The [December 18 recovery](docs/APPLE_FEEDBACK.md#december-18-reversed-volume-recovery) confirms Watch build **1.0 (261212.1432.88)**. The timer raised USB-C volume twice while embedded Now Playing reported 100% and produced no observed writes. | Device inventories on December 29 showed Teaching Timer Beta 88 on both devices. Recheck About on both before the next class. [A previous upgrade left different builds](docs/OPTIONAL_COMPANION.md#connection-and-mail-follow-up--november-11). |
+| Physical teaching evidence | The [December 31 comparison](docs/MEDIA_DIAGNOSTICS_2026-12-29.md#december-31-usb-volume-and-crown-input) confirms Watch build **101** (`fcaf34b`). The timer sent zero over USB-C. The instructor recovered on the iPhone. On [December 18 with build 88](docs/APPLE_FEEDBACK.md#december-18-reversed-volume-recovery) the timer itself restored volume. | The Watch journal supersedes the December 29 inventory for this run. Verify the companion build separately. [A previous upgrade left different builds](docs/OPTIONAL_COMPANION.md#connection-and-mail-follow-up--november-11). |
 | Public TestFlight (legacy) | [GitHub prerelease 1.0 (37)](https://github.com/qayshp/TeachingTimer/releases/tag/v1.0-beta.37), `a36f3be`, was still assigned on December 23; see [public beta status](#public-beta-status). The [build 37 guide](docs/TESTER_GUIDE.md) is historical. | External install, update and support remain unverified ([#11](https://github.com/qayshp/TeachingTimer/issues/11)). |
 | App Store draft | **1.0 (261120.0102.67)**, [`f06755f`](https://github.com/qayshp/TeachingTimer/actions/runs/44707358307), remained selected on December 25. The [listing and reviewer notes](docs/DISTRIBUTION_METADATA.md) now describe Session Clock. Manual release, no submission. | Keep the older selection until the candidate passes the [release gates](docs/PUBLISHING_READINESS.md) and the owner authorizes replacement. |
 
@@ -153,7 +153,10 @@ did not access devices, sign for distribution or upload.
   [Host isolation](docs/PHYSICAL_MEDIA_TEST_PLAN.md#timer-volume-comparison) remains experimental.
   The [December 29 log analysis](docs/MEDIA_DIAGNOSTICS_2026-12-29.md#volume-evidence)
   found first writes consistent with an older timer value in two classes.
-  The method cannot identify the source of a zero command.
+  On December 31 the same control sent zero and later made 31 successful
+  adjustments. Further input at zero is inconclusive for #2. Next, vary
+  [last write and wake timing](docs/PHYSICAL_MEDIA_TEST_PLAN.md#last-timer-write-and-wake-timing)
+  independently.
 - **Song progress** (#8) can stall even with Now Playing outside the clock
   timeline. [Bare view and Apple sample](docs/MEDIA_PROGRESS_INCIDENT_2026-11-19.md)
   reproduced it while standalone Now Playing advanced. Entry or a qualified

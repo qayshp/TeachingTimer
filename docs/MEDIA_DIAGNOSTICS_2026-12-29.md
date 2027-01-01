@@ -3,6 +3,8 @@
 December 29, 2026 · Session Clock source `7e00d40` · Xcode 27.3 (27C47).
 The original review used retained physical evidence and SDK type checks.
 The [follow-up](#follow-up-experiments) adds new trials in separate probes.
+The [December 31 field comparison](#december-31-usb-volume-and-crown-input)
+uses the private Maintainer build on a physical Watch.
 No production change or submission. Times below are Pacific. Keep the raw
 captures, trace exports, exact hardware and app identifiers [private](LOCAL_ARTIFACTS.md#when-evidence-is-missing).
 
@@ -159,6 +161,47 @@ failing build (`bc111bb`) only in comments at this checkpoint.
 and its [support thread](https://forums.pocketcasts.com/forums/topic/apple-watch-app-bug-volume-control-via-digital-crown-will-stop-working/)
 describe similar muting or lost control and some improvement on watchOS 10.5.
 They lack a matched trace establishing a common cause.
+
+### December 31 USB volume and Crown input
+
+December 31, 2026, PST. Session Clock 1.0 (261225.2342.101, `fcaf34b`) on
+watchOS 27.3.1, paired with iOS 27.3.1. Two iPhone captures, one Watch
+capture and the Watch journals cover both classes. The app retained the same
+[companion control](../TeachingTimer/CompanionVolumeControl.swift). Times
+use each device's clock. Levels are software readings.
+
+| PST | Evidence |
+| --- | --- |
+| 10:42:59 | On the iPhone speaker the timer requested zero after reading 12.5%. The phone logged zero shortly afterward. Intent is unknown and we found no matching request ID. This was the last recorded timer write before the afternoon class. |
+| 16:35:20–59 | Apple Music over USB-C. The phone reached 100%. After hours in the background the timer reported several levels including zero, then 100% at 16:35:56.200. Refocus returned before the display dimmed. |
+| 16:39:23.934–24.943 | Wrist raise, then the first timer window input 219 ms later. At 16:39:24.786 the first timer write was zero. The iPhone received the matching request and USB volume fell from 100% to zero. Playback continued. |
+| 16:39:24.800–28.123 | 108 further type 7 window dispatches (12 subtype 200 and 96 subtype 201). No further timer write in this interval. |
+| 16:39:32–41 | The instructor used the iPhone volume buttons. USB volume rose to 6.25% and eventually settled at 87.5%. The first afternoon visit to embedded Now Playing was at 17:00:57. |
+| 17:30:30–43 | After waking on media and returning to the timer, input started 5.243 seconds after wrist raise. The first request was 87.2375%, consistent with seven observed steps below 87.5%. Across 31 writes the level fell gradually to 74.9%. |
+
+**[#3](https://github.com/qayshp/TeachingTimer/issues/3) · Confirmed zero.**
+All 32 afternoon request IDs, message IDs and requested values matched
+across devices. On the iPhone, each local request had a matching USB update
+12–55 ms later. The zero originated on the Watch. The last 100% timer
+reading preceded it by 208.586 seconds. A previous zero write, intervening
+nonzero reads and a zero at the lower limit cannot tell us which value the
+control used at wake. Count one confirmed unexpected drop.
+
+**[#2](https://github.com/qayshp/TeachingTimer/issues/2) · Inconclusive.**
+The zero followed 38 dispatches in 633 ms. The later working adjustment took
+50 dispatches in 841 ms. Count [window dispatches](#input-without-a-write)
+once per event. They establish neither the recipient control nor intended
+direction. At zero, a further decrease could produce no change. The December
+10 trace remains the clearer example of nonresponse.
+
+**Separate morning playback issues.** Amazon Music stopped output 241 ms
+after the 10:37:19 phone lock with the same AirPlay destination selected.
+An earlier stop preceded another lock. The instructor tried both receivers
+and restarted the phone while troubleshooting. After Wi-Fi rejoined, two
+stall records at 11:17 may describe one episode. A system interruption and
+switch to speaker followed at 11:18:53. The captures establish neither a
+repeatable lock regression nor receiver failure. Compare both players
+through lock on one fixed receiver before changing outputs.
 
 ### One output, three starting levels
 
